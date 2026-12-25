@@ -538,21 +538,6 @@ html.dark input[type='time'] {
     justify-content: center;
   }
 
-  .sh-sim-card {
-    padding: 1rem !important;
-    min-width: 0;
-  }
-
-  .sh-sim-date-row {
-    flex-wrap: wrap !important;
-    gap: 0.625rem !important;
-  }
-
-  .sh-sim-date-input {
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-
   .sh-chart-card {
     padding: 1rem !important;
     min-width: 0;
@@ -1864,3 +1849,240 @@ html.dark .sh-tag.is-expired { background: #be123c; color: #ffffff; }
     display: none;
   }
 }
+
+/* ==================== GRÁFICOS ==================== */
+.sh-sim-card {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+}
+
+#simDaysSlider {
+  height: 44px;
+  accent-color: #4f46e5;
+}
+
+.sh-sim-result {
+  padding: 1rem;
+  background: #f8fafc;
+  border-radius: 0.75rem;
+}
+
+.sh-sim-value {
+  display: block;
+  margin: 0.125rem 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+}
+
+.sh-sim-value.is-negative { color: #be123c; }
+
+.sh-sim-warning {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.sh-sim-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.sh-insights {
+  display: grid;
+  gap: 1rem;
+}
+
+/* Prazos: um bloco por crédito em aberto */
+.sh-bucket {
+  --bucket-tone: #4f46e5;
+  --bucket-track: #e0e7ff;
+  padding: 0.75rem 0 0.25rem;
+}
+
+.sh-bucket + .sh-bucket { border-top: 1px solid #f1f5f9; }
+
+@media (min-width: 768px) {
+  .sh-sim-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    padding: 1.25rem;
+  }
+
+  .sh-insights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sh-bucket-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+    max-height: 26rem;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+  }
+
+  .sh-bucket-list > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  .sh-bucket:nth-child(2) {
+    border-top: 0 !important;
+  }
+}
+
+.sh-bucket.is-warning { --bucket-tone: #d97706; --bucket-track: #fef3c7; }
+.sh-bucket.is-expired { --bucket-tone: #be123c; --bucket-track: #ffe4e6; }
+
+.sh-bucket-deadline {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.sh-bucket.is-warning .sh-bucket-deadline { color: #b45309; }
+.sh-bucket.is-expired .sh-bucket-deadline { color: #be123c; }
+
+.sh-bucket-meter {
+  height: 6px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--bucket-track);
+}
+
+.sh-bucket-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--bucket-tone);
+}
+
+.sh-bucket-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.sh-bucket-actions button {
+  min-height: 44px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #4f46e5;
+}
+
+.sh-bucket-actions .writeoff-bucket-btn { color: #64748b; }
+.sh-bucket-actions button:hover { text-decoration: underline; }
+
+/* Resumo das horas */
+.sh-ratio-total {
+  display: block;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.sh-ratio-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.sh-ratio-bar:empty { display: none; }
+
+.sh-ratio-bar > span {
+  flex: 0 1 0%;
+  min-width: 4px;
+}
+
+.sh-ratio-bar > span:first-child { border-radius: 9999px 0 0 9999px; }
+.sh-ratio-bar > span:last-child { border-radius: 0 9999px 9999px 0; }
+.sh-ratio-bar > span:only-child { border-radius: 9999px; }
+
+.sh-ratio-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  font-size: 0.8125rem;
+  color: #475569;
+}
+
+.sh-ratio-list li + li { border-top: 1px solid #f1f5f9; }
+
+.sh-ratio-pct {
+  width: 2.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #64748b;
+}
+
+.sh-key {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+}
+
+p > .sh-key { margin: 0 0.25rem 0 0.5rem; }
+p > .sh-key:first-child { margin-left: 0; }
+
+.is-credit.sh-key,
+.is-safe { background: #059669; }
+.is-debit.sh-key { background: #e11d48; }
+.is-planned.sh-key,
+.is-soon { background: #d97706; }
+.sh-ratio-bar .is-expired,
+.sh-key.is-expired { background: #be123c; }
+.is-used { background: #94a3b8; }
+.is-reserved,
+.is-holiday { background: #4f46e5; }
+.is-upcoming,
+.is-overtime { background: #0891b2; }
+.is-other { background: #d946ef; }
+
+html.dark .sh-sim-card { background: #0f172a; border-color: #1e293b; }
+html.dark #simDaysSlider { accent-color: #818cf8; }
+html.dark .sh-sim-result { background: rgba(30, 41, 59, 0.6); }
+html.dark .sh-sim-value,
+html.dark .sh-ratio-total { color: #ffffff; }
+html.dark .sh-sim-value.is-negative { color: #fda4af; }
+html.dark .sh-sim-warning { background: rgba(136, 19, 55, 0.35); color: #fecdd3; }
+html.dark .sh-bucket { --bucket-tone: #818cf8; --bucket-track: #312e81; }
+html.dark .sh-bucket.is-warning { --bucket-tone: #f59e0b; --bucket-track: #451a03; }
+html.dark .sh-bucket.is-expired { --bucket-tone: #f43f5e; --bucket-track: #4c0519; }
+html.dark .sh-bucket + .sh-bucket,
+html.dark .sh-ratio-list li + li { border-top-color: #1e293b; }
+html.dark .sh-bucket-deadline,
+html.dark .sh-ratio-pct,
+html.dark .sh-bucket-actions .writeoff-bucket-btn { color: #94a3b8; }
+html.dark .sh-bucket.is-warning .sh-bucket-deadline { color: #fbbf24; }
+html.dark .sh-bucket.is-expired .sh-bucket-deadline { color: #fda4af; }
+html.dark .sh-bucket-actions button { color: #a5b4fc; }
+html.dark .sh-ratio-list li { color: #cbd5e1; }
+html.dark .is-credit.sh-key,
+html.dark .is-safe { background: #10b981; }
+html.dark .is-debit.sh-key,
+html.dark .sh-ratio-bar .is-expired,
+html.dark .sh-key.is-expired { background: #f43f5e; }
+html.dark .is-planned.sh-key,
+html.dark .is-soon { background: #f59e0b; }
+html.dark .is-used { background: #64748b; }
+html.dark .is-reserved,
+html.dark .is-holiday { background: #6366f1; }

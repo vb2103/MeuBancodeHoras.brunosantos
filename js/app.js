@@ -753,7 +753,7 @@ function populateYearFilterOptions() {
 }
 
 function formatSimulatedDaysLabel(simDays) {
-  if (simDays === 0.5) return '0,5 dia (meio período)';
+  if (simDays === 0.5) return 'Meio dia';
   if (simDays === 1) return '1 dia';
   return `${String(simDays).replace('.', ',')} dias`;
 }
@@ -813,6 +813,7 @@ function updateSimulator(cachedProjectedMins = null) {
   document.getElementById('simDaysValue').textContent = `${formatSimulatedDaysLabel(simDays)} (${formatVisibleHHMM(-simMins)})`;
   document.getElementById('simRemainingResult').textContent =
     `${formatVisibleHHMM(remainingMins, true)} (${formatVisibleDays(remainingMins, dailyMins)})`;
+  document.getElementById('simRemainingResult').classList.toggle('is-negative', remainingMins < 0);
 
   const negWarning = document.getElementById('simNegativeWarning');
   if (negWarning) {
@@ -1804,8 +1805,8 @@ document.querySelectorAll('.balance-scope-btn').forEach((btn) => {
     document.querySelectorAll('.balance-scope-btn').forEach((b) => {
       const active = b.dataset.balanceScope === analyticsBalanceScope;
       b.className = active
-        ? 'balance-scope-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition'
-        : 'balance-scope-btn px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400 transition';
+        ? 'balance-scope-btn min-h-[36px] px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition'
+        : 'balance-scope-btn min-h-[36px] px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-400 transition';
     });
     renderAnalyticsTab();
   });
@@ -1817,8 +1818,8 @@ document.querySelectorAll('.ratio-mode-btn').forEach((btn) => {
     document.querySelectorAll('.ratio-mode-btn').forEach((b) => {
       const active = b.dataset.ratioMode === analyticsRatioMode;
       b.className = active
-        ? 'ratio-mode-btn px-2 py-1 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition'
-        : 'ratio-mode-btn px-2 py-1 rounded-md text-slate-500 dark:text-slate-400 transition';
+        ? 'ratio-mode-btn min-h-[36px] px-2 py-1 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition'
+        : 'ratio-mode-btn min-h-[36px] px-2 py-1 rounded-md text-slate-600 dark:text-slate-400 transition';
     });
     renderAnalyticsTab();
   });

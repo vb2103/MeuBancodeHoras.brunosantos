@@ -72,7 +72,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./assets/app.css?v=33" />
+  <link rel="stylesheet" href="./assets/app.css?v=34" />
 
   <!-- Bibliotecas críticas pinadas com SRI (Chart.js e jsPDF carregam sob demanda) -->
   <script defer src="https://unpkg.com/lucide@1.81.0/dist/umd/lucide.min.js" integrity="sha384-I2eWHxO0tZqgUh5VERQyal+mmk2fGHjoqeYV3JjQb2aoe800N7hrumBW5rUGaN+b" crossorigin="anonymous"></script>
@@ -468,7 +468,7 @@
               </button>
               <div class="mt-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                 <button type="button" id="checkUpdatesMenuBtn" role="menuitem" class="w-full py-2 px-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  SaldoHoras v1.1.7 • Verificar atualizações
+                  SaldoHoras v1.1.8 • Verificar atualizações
                 </button>
               </div>
             </div>
@@ -849,45 +849,67 @@
 
       <!-- SUB-ABA 1 (MOBILE) / SEÇÃO SUPERIOR (DESKTOP): SIMULADOR, RESUMO & PRAZOS FIFO -->
       <div id="analyticsPanel-simulador" class="space-y-4 sm:space-y-6">
-        <div class="sh-sim-card bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-5 sm:p-6 text-white shadow-lg">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
-            <div class="space-y-1.5 max-w-xl min-w-0">
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                Simulador Rápido de Folgas
+        <section class="sh-sim-card" aria-labelledby="simTitle">
+          <div class="min-w-0">
+            <h3 id="simTitle" class="text-base font-bold text-slate-900 dark:text-white">Simular folga</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Veja quanto sobra antes de marcar</p>
+            <div class="flex items-baseline justify-between gap-2 mt-4">
+              <label for="simDaysSlider" class="text-xs font-medium text-slate-600 dark:text-slate-300">Tempo de folga</label>
+              <span id="simDaysValue" class="text-base font-bold tabular-nums whitespace-nowrap text-slate-900 dark:text-white">1 dia (-08:00)</span>
+            </div>
+            <input type="range" id="simDaysSlider" min="0.5" max="15" step="0.5" value="1" class="w-full cursor-pointer" />
+            <div class="flex items-center justify-between gap-3 text-xs mt-1">
+              <label for="simTargetDate" class="font-medium text-slate-600 dark:text-slate-300">Data (opcional)</label>
+              <input type="date" id="simTargetDate" class="sh-touch-h44 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div class="sh-sim-result">
+            <span class="block text-xs font-medium text-slate-500 dark:text-slate-400">Saldo depois da folga</span>
+            <strong id="simRemainingResult" class="sh-sim-value">+00:00 (0,0 dias)</strong>
+            <span class="block text-xs text-slate-500 dark:text-slate-400">Já conta os lançamentos previstos</span>
+            <p id="simNegativeWarning" class="sh-sim-warning hidden"></p>
+            <div class="sh-sim-actions">
+              <button type="button" id="scheduleFromSimBtn" class="sh-touch-h44 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition inline-flex items-center justify-center gap-1.5">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                <span>Agendar folga</span>
+              </button>
+              <button type="button" id="downloadSimIcsBtn" title="Baixa um arquivo .ics com o lembrete desta folga para a agenda do aparelho" class="sh-touch-h44 px-2 whitespace-nowrap py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs transition inline-flex items-center justify-center gap-1.5">
+                <i data-lucide="calendar-arrow-down" class="w-4 h-4"></i>
+                <span>Salvar na agenda</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Resumo explicativo + prazos de cada crédito em aberto -->
+        <div class="space-y-4 sm:space-y-6">
+          <div class="sh-insights">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-1.5">
+              <div class="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400">
+                <i data-lucide="hourglass" class="w-4 h-4"></i>
+                <span>Como estão seus prazos</span>
               </div>
-              <h3 class="text-lg sm:text-xl font-bold">Planeje seus próximos dias de descanso</h3>
-              <p class="text-xs sm:text-sm text-indigo-100">Arraste para simular folgas e ver quanto sobra no seu saldo.</p>
+              <h4 id="analyticsExpiryTitle" class="text-sm font-bold text-slate-900 dark:text-white">—</h4>
+              <p id="analyticsExpiryText" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">—</p>
             </div>
 
-            <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4 sm:p-5 flex-1 max-w-lg space-y-4 min-w-0">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <label for="simDaysSlider" class="text-xs font-semibold text-indigo-100">Dias de Folga Simulados</label>
-                <span id="simDaysValue" class="text-lg sm:text-xl font-extrabold font-mono tabular-nums">1 dia (-08:00)</span>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-1.5">
+              <div class="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                <i data-lucide="award" class="w-4 h-4"></i>
+                <span>Origem das horas</span>
               </div>
-              <input type="range" id="simDaysSlider" min="0.5" max="15" step="0.5" value="1" class="w-full accent-white cursor-pointer" />
-              <div class="sh-sim-date-row flex items-center justify-between gap-3 text-xs text-indigo-100">
-                <label for="simTargetDate" class="font-medium shrink-0">Data pretendida (opcional):</label>
-                <input type="date" id="simTargetDate" style="color-scheme: dark;" class="sh-sim-date-input sh-touch-h44 px-2.5 py-1.5 rounded-lg bg-white/15 border border-white/25 text-white text-xs font-mono outline-none focus:ring-2 focus:ring-white/60" />
-              </div>
-              <p id="simNegativeWarning" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/30 border border-rose-300/40 text-xs font-medium text-white"></p>
-              <div class="flex flex-wrap items-center justify-between pt-2 border-t border-white/15 text-xs gap-2.5">
-                <div>
-                  <span class="text-indigo-200 block">Saldo Projetado Restante:</span>
-                  <strong id="simRemainingResult" class="text-base font-bold font-mono tabular-nums">+00:00 (0,0 dias)</strong>
-                </div>
-                <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                  <button type="button" id="downloadSimIcsBtn" title="Adicionar lembrete desta folga no calendário do aparelho (.ics)" class="sh-touch-h44 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-xs transition flex items-center gap-1.5">
-                    <i data-lucide="calendar-arrow-down" class="w-4 h-4"></i>
-                    <span>Exportar .ics</span>
-                  </button>
-                  <button type="button" id="scheduleFromSimBtn" class="sh-touch-h44 px-3.5 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-semibold text-xs transition flex items-center gap-1.5">
-                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-                    <span>Agendar Folga</span>
-                  </button>
-                </div>
-              </div>
+              <h4 id="analyticsOriginTitle" class="text-sm font-bold text-slate-900 dark:text-white">—</h4>
+              <p id="analyticsOriginText" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">—</p>
             </div>
+          </div>
+
+          <!-- Horas a Vencer (sem scroll interno preso no mobile) -->
+          <div class="sh-chart-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 min-w-0 flex flex-col">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Prazos das horas</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">As folgas descontam nesta ordem</p>
+            </div>
+            <div id="expiryBreakdownContainer" class="sh-bucket-list"></div>
           </div>
         </div>
 
@@ -910,7 +932,7 @@
                   Nenhum valor é convertido em dinheiro. Cada hora trabalhada extra ou em feriado aumenta o tempo disponível para suas folgas.
                 </div>
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                  <strong class="block text-slate-900 dark:text-white mb-1">2. Bônus de Feriado (ex.: 1.4x)</strong>
+                  <strong class="block text-slate-900 dark:text-white mb-1">2. Bônus de Feriado (ex.: 1,4x)</strong>
                   No Sindpd-SP, trabalhar 08:00 em feriado rende 40% a mais em descanso: entra <strong>11:12</strong> no banco.
                 </div>
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
@@ -925,38 +947,6 @@
             </div>
           </div>
         </div>
-
-        <!-- Resumo Explicativo + Horas a Vencer lado a lado no Desktop (>= 1024px) -->
-        <div class="sh-analytics-pairs space-y-4 sm:space-y-6">
-          <div class="grid grid-cols-1 gap-3.5 sm:gap-4">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-1.5">
-              <div class="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400">
-                <i data-lucide="hourglass" class="w-4 h-4"></i>
-                <span>Prazo das Horas</span>
-              </div>
-              <h4 id="analyticsExpiryTitle" class="text-sm font-bold text-slate-900 dark:text-white">—</h4>
-              <p id="analyticsExpiryText" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">—</p>
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-1.5">
-              <div class="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400">
-                <i data-lucide="award" class="w-4 h-4"></i>
-                <span>Ganho com Multiplicadores</span>
-              </div>
-              <h4 id="analyticsOriginTitle" class="text-sm font-bold text-slate-900 dark:text-white">—</h4>
-              <p id="analyticsOriginText" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">—</p>
-            </div>
-          </div>
-
-          <!-- Horas a Vencer (sem scroll interno preso no mobile) -->
-          <div class="sh-chart-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 min-w-0 flex flex-col">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Horas a Vencer (mais antigas primeiro)</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Lista dos créditos em aberto, do vencimento mais próximo para o mais distante</p>
-            </div>
-            <div id="expiryBreakdownContainer" class="space-y-3 md:max-h-72 md:overflow-y-auto md:pr-1"></div>
-          </div>
-        </div>
       </div>
 
       <!-- SUB-ABA 2 (MOBILE) / SEÇÃO INFERIOR (DESKTOP): GRÁFICOS ANALÍTICOS -->
@@ -965,16 +955,16 @@
           <div class="sh-chart-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col min-w-0">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
               <div class="min-w-0">
-                <h3 id="balanceChartTitle" class="text-sm font-bold text-slate-900 dark:text-white">Caminho do seu Saldo ao Longo do Tempo</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pontos verdes = horas ganhas • Pontos vermelhos = folgas</p>
+                <h3 id="balanceChartTitle" class="text-sm font-bold text-slate-900 dark:text-white">Evolução do saldo</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"><span class="sh-key is-credit"></span>Ganho <span class="sh-key is-debit"></span>Folga <span class="sh-key is-planned"></span>Previsto</p>
               </div>
               <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-semibold shrink-0">
                 <button type="button" data-balance-scope="all" class="balance-scope-btn min-h-[36px] px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition">Tudo</button>
-                <button type="button" data-balance-scope="realized" class="balance-scope-btn min-h-[36px] px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400 transition">Realizado</button>
+                <button type="button" data-balance-scope="realized" class="balance-scope-btn min-h-[36px] px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-400 transition">Realizado</button>
               </div>
             </div>
             <div class="sh-chart-box h-72 relative">
-              <canvas id="balanceChart"></canvas>
+              <canvas id="balanceChart" role="img" aria-label="Gráfico da evolução do saldo de horas"></canvas>
               <div id="balanceChartEmpty" class="hidden h-full flex items-center justify-center text-xs text-slate-400 text-center px-6">
                 Adicione lançamentos no extrato para acompanhar a curva do seu saldo em HH:MM.
               </div>
@@ -984,29 +974,26 @@
           <div class="sh-chart-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col min-w-0">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
               <div class="min-w-0">
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Resumo Visual das Horas</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Quanto já foi usado ou está em aberto</p>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Resumo das horas</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Quanto você usou, quanto resta e de onde veio</p>
               </div>
               <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-semibold shrink-0">
                 <button type="button" data-ratio-mode="composition" class="ratio-mode-btn min-h-[36px] px-2 py-1 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition">Situação</button>
-                <button type="button" data-ratio-mode="origin" class="ratio-mode-btn min-h-[36px] px-2 py-1 rounded-md text-slate-500 dark:text-slate-400 transition">Origem</button>
+                <button type="button" data-ratio-mode="origin" class="ratio-mode-btn min-h-[36px] px-2 py-1 rounded-md text-slate-600 dark:text-slate-400 transition">Origem</button>
               </div>
             </div>
-            <div class="sh-chart-box h-48 relative flex items-center justify-center">
-              <canvas id="ratioChart"></canvas>
-              <div id="ratioChartEmpty" class="hidden text-xs text-slate-400 text-center px-4">
-                Sem movimentações suficientes para exibir proporções.
-              </div>
-            </div>
-            <div id="ratioLegendDetails" class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800/70"></div>
+            <p id="ratioTotalLabel" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+            <strong id="ratioTotalValue" class="sh-ratio-total"></strong>
+            <div id="ratioBar" class="sh-ratio-bar" aria-hidden="true"></div>
+            <ul id="ratioLegendDetails" class="sh-ratio-list"></ul>
           </div>
         </div>
 
         <div class="sh-chart-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 min-w-0">
-          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Comparativo Mês a Mês (Ganhas × Folgas)</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-3">Compare quanto acumulou vs. quanto descansou em cada mês</p>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Ganhos e folgas por mês</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-3">Acima da linha, horas ganhas; abaixo, folgas. Inclui previstos</p>
           <div class="sh-chart-box h-64 relative">
-            <canvas id="monthlyChart"></canvas>
+            <canvas id="monthlyChart" role="img" aria-label="Gráfico de horas ganhas e folgas por mês"></canvas>
             <div id="monthlyChartEmpty" class="hidden h-full flex items-center justify-center text-xs text-slate-400 text-center px-6">
               Nenhum mês registrado ainda.
             </div>
