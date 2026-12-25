@@ -445,10 +445,19 @@ export function setupAuth({
       emailInput.value = '';
       pwdInput.value = '';
       if (confirmInput) confirmInput.value = '';
-      await onSignedOut({ clearStorage: event === 'SIGNED_OUT' });
+      const signedOutInfo = await onSignedOut({ clearStorage: event === 'SIGNED_OUT', keepPendingSync: true });
       onAuthModalOpen?.({ mode: authMode });
       openAnimatedModal(authScreen);
       requestAnimationFrame(() => syncSlidingTabs(authTabs, authMode === 'signup' ? tabSignup : tabLogin, { animate: false }));
+      const pendingCount = Number(signedOutInfo?.pendingCount) || 0;
+      if (pendingCount > 0) {
+        showAuthAlert(
+          pendingCount === 1
+            ? 'Há <strong>1 alteração não enviada</strong> guardada neste aparelho. Entre com a mesma conta para sincronizar.'
+            : `Há <strong>${pendingCount} alterações não enviadas</strong> guardadas neste aparelho. Entre com a mesma conta para sincronizar.`,
+          'warning'
+        );
+      }
       return;
     }
 

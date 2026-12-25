@@ -7,7 +7,7 @@ import { computeChronologicalAndFIFO, formatHHMM } from './time.js';
  * Preserva as sobras exatas dos créditos não compensados e suas datas de vencimento originais.
  */
 export function computeCycleCarryOver(entries, settings, { mode = 'carry', cycleName = '', closingDate = getLocalDateISO() } = {}) {
-  const { chrono, remainingMap, summary } = computeChronologicalAndFIFO(entries || [], closingDate);
+  const { chrono, carryRemainingMap: remainingMap, summary } = computeChronologicalAndFIFO(entries || [], closingDate);
   const firstDate = chrono.length > 0 ? chrono[0].date : closingDate;
   const ruleLabel = getActiveRuleSummary(settings);
   const year = String(closingDate || getLocalDateISO()).slice(0, 4);
@@ -93,6 +93,22 @@ export function computeCycleCarryOver(entries, settings, { mode = 'carry', cycle
   }
 
   return { archivedCycle, nextEntries };
+}
+
+/**
+ * Grava a virada de ciclo na nuvem sem nunca ficar sem os dados: arquiva, insere o novo ciclo e só
+ * então exclui os lançamentos antigos. Erro nos dois primeiros passos sobe com a nuvem ainda íntegra;
+ * erro na exclusão volta como `deletesPending`, para ser concluída depois pela fila.
+ */
+export async function commitCycleRollover({ saveCycles, insertNext, deletePrevious }) {
+  const cycleResult = await saveCycles();
+  await insertNext();
+  try {
+    await deletePrevious();
+  } catch {
+    return { cycleResult, deletesPending: true };
+  }
+  return { cycleResult, deletesPending: false };
 }
 
 export function loadArchivedCycles(userId, storage = globalThis.localStorage) {

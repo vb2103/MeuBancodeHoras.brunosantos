@@ -12,7 +12,7 @@ O produto opera como uma ferramenta utilitária diária:
 ## Regras de Negócio Imutáveis
 1. **Precisão em minutos inteiros (`HH:MM`):** toda conversão usa aritmética inteira de minutos.
 2. **Multiplicadores sindicais (SINDPD-SP e catálogo):** feriado trabalhado no perfil SINDPD-SP aplica fator `1.4x` (`+40%`), ex.: `08:00` trabalhadas = `+11:12` no banco.
-3. **Ordem FIFO de vencimento:** débitos/folgas consomem sempre os créditos abertos que vencem mais cedo.
+3. **Ordem FIFO de vencimento:** débitos/folgas consomem sempre os créditos abertos que vencem mais cedo e ainda são válidos na data da folga; crédito já vencido só é abatido por baixa ou quando a folga realizada não tem outro crédito válido.
 4. **Integridade no Supabase:** `minutes` (`NOT NULL`) e `daily_minutes` (`NOT NULL`) devem estar sempre presentes; RLS garante isolamento por `auth.uid() = user_id`.
 5. **Resiliência offline e subpath:** fila local sincronizada automaticamente quando a rede retorna; caminhos relativos (`./`) obrigatórios para GitHub Pages.
 

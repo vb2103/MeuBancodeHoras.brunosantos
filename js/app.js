@@ -1,7 +1,7 @@
 import { setupAuth } from './auth.js';
 import { destroyCharts, renderCharts } from './charts.js';
 import { APP_PUBLIC_URL, APP_VERSION, ENTRY_CATEGORIES, STORAGE_KEYS, escapeHtml, formatDateBR, getLocalDateISO } from './config.js';
-import { computeCycleCarryOver, loadArchivedCycles, mergeArchivedCycles, saveArchivedCycles } from './cycles.js';
+import { commitCycleRollover, computeCycleCarryOver, loadArchivedCycles, mergeArchivedCycles, saveArchivedCycles } from './cycles.js';
 import {
   clearGuestState,
   computeGuestMigrationPlan,
@@ -25,7 +25,7 @@ import {
 } from './pwa.js';
 import {
   createDefaultSettings,
-  deleteAllEntriesFromCloud,
+  deleteEntriesFromCloud,
   deleteEntryFromCloud,
   loadUserDataFromCloud,
   saveArchivedCyclesToCloud,
@@ -54,6 +54,8 @@ import { findUnionByCode, getActiveRuleSummary } from './rules-catalog.js';
 import { getUserInitials } from './security.js';
 import {
   applyQueueToState,
+  countStoredPendingOps,
+  drainSyncQueue,
   enqueueSyncOp,
   hasCompletedOnboarding,
   isLikelyNetworkError,
@@ -119,7 +121,7 @@ let renderedRemainingMap = new Map();
 let activeDetailEntryId = null;
 let syncAlertDismissedState = null;
 let lastSyncState = 'ok';
-let isFlushingQueue = false;
+let activeFlushRun = null;
 let defaultTemplatesCache = { emailTemplate: '', whatsappTemplate: '' };
 const initialAppLaunch = (() => {
   if (typeof window === 'undefined') {
@@ -225,50 +227,80 @@ function clearSyncedQueueOps(predicate) {
   }
 }
 
-async function flushPendingSyncQueue({ showSyncedToast = false } = {}) {
-  if (!currentUser?.id || isFlushingQueue) return 0;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
+function isBrowserOffline() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
 
-  let queue = loadSyncQueue(currentUser.id);
-  if (!queue.length) {
+/**
+ * Com fila pendente ou envio em andamento, a alteração entra na fila para não ser sobrescrita
+ * por uma versão mais antiga do mesmo lançamento.
+ */
+function shouldQueueChange() {
+  if (isBrowserOffline() || activeFlushRun) return true;
+  return Boolean(currentUser?.id) && loadSyncQueue(currentUser.id).length > 0;
+}
+
+function dispatchQueuedChange() {
+  if (isBrowserOffline()) {
+    setSyncStatus('offline');
+    return;
+  }
+  setSyncStatus('saving');
+  void flushPendingSyncQueue();
+}
+
+function queuedChangeMessage(offlineMessage) {
+  return isBrowserOffline() ? offlineMessage : 'Salvo no aparelho — enviando para a nuvem';
+}
+
+async function sendSyncOp(userId, op) {
+  if (op.kind === 'settings' && op.settings) {
+    await saveSettingsToCloud(userId, op.settings);
+  } else if (op.kind === 'cycles' && Array.isArray(op.cycles)) {
+    await saveArchivedCyclesToCloud(userId, op.cycles);
+  } else if (op.kind === 'upsert' && op.entry) {
+    await upsertEntryToCloud(userId, op.entry);
+  } else if (op.kind === 'delete' && op.id) {
+    await deleteEntryFromCloud(userId, op.id);
+  }
+}
+
+async function flushPendingSyncQueue({ showSyncedToast = false } = {}) {
+  if (!currentUser?.id || activeFlushRun || isBrowserOffline()) return 0;
+
+  const userId = currentUser.id;
+  if (!loadSyncQueue(userId).length) {
     if (lastSyncState === 'offline' || lastSyncState === 'pending') {
       setSyncStatus('ok');
     }
     return 0;
   }
 
-  isFlushingQueue = true;
+  const run = {};
+  const isActive = () => activeFlushRun === run && currentUser?.id === userId;
+  activeFlushRun = run;
   setSyncStatus('saving');
-  let syncedCount = 0;
 
   try {
-    while (queue.length > 0) {
-      const op = queue[0];
-      if (op.kind === 'settings' && op.settings) {
-        await saveSettingsToCloud(currentUser.id, op.settings);
-      } else if (op.kind === 'cycles' && Array.isArray(op.cycles)) {
-        await saveArchivedCyclesToCloud(currentUser.id, op.cycles);
-      } else if (op.kind === 'upsert' && op.entry) {
-        await upsertEntryToCloud(currentUser.id, op.entry);
-      } else if (op.kind === 'delete' && op.id) {
-        await deleteEntryFromCloud(currentUser.id, op.id);
-      }
-      queue = queue.slice(1);
-      saveSyncQueue(currentUser.id, queue);
-      syncedCount += 1;
-    }
+    const { synced, error } = await drainSyncQueue({
+      userId,
+      isActive,
+      send: (op) => sendSyncOp(userId, op)
+    });
+    if (!isActive()) return synced;
 
+    if (error) {
+      setSyncStatus(isLikelyNetworkError(error) ? 'offline' : 'pending');
+      return synced;
+    }
     persistCurrentUserSnapshot();
     setSyncStatus('ok');
-    if (syncedCount > 0 && showSyncedToast) {
+    if (synced > 0 && showSyncedToast) {
       showToast('Dados sincronizados na nuvem', { duration: 3000 });
     }
-    return syncedCount;
-  } catch (err) {
-    setSyncStatus(isLikelyNetworkError(err) ? 'offline' : 'pending');
-    return syncedCount;
+    return synced;
   } finally {
-    isFlushingQueue = false;
+    if (activeFlushRun === run) activeFlushRun = null;
   }
 }
 
@@ -488,12 +520,12 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
     return true;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (shouldQueueChange()) {
     enqueueLocalSync({ kind: 'settings', settings: nextSettings });
     updateHeaderUserInfo();
-    setSyncStatus('offline');
+    dispatchQueuedChange();
     renderAll();
-    if (!silentToast) showToast('Parâmetros salvos no aparelho (aguardando conexão)');
+    if (!silentToast) showToast(queuedChangeMessage('Parâmetros salvos no aparelho (aguardando conexão)'));
     return true;
   }
 
@@ -551,11 +583,11 @@ const modals = createModalManager({
       return true;
     }
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (shouldQueueChange()) {
       enqueueLocalSync({ kind: 'upsert', entry: entryObj });
-      setSyncStatus('offline');
+      dispatchQueuedChange();
       renderAll();
-      showToast('Salvo no aparelho — será enviado ao reconectar');
+      showToast(queuedChangeMessage('Salvo no aparelho — será enviado ao reconectar'));
       return true;
     }
 
@@ -593,9 +625,9 @@ const modals = createModalManager({
       return true;
     }
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (shouldQueueChange()) {
       newEntries.forEach((entry) => enqueueLocalSync({ kind: 'upsert', entry }));
-      setSyncStatus('offline');
+      dispatchQueuedChange();
       renderAll();
       return true;
     }
@@ -633,9 +665,9 @@ const modals = createModalManager({
       return true;
     }
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (shouldQueueChange()) {
       enqueueLocalSync({ kind: 'delete', id });
-      setSyncStatus('offline');
+      dispatchQueuedChange();
       renderAll();
       return true;
     }
@@ -1025,7 +1057,8 @@ function renderAll() {
 
   const alertSummary = buildExpiryAlertSummary(urgentItems, {
     isFilteredExpiring: quickFilter === 'expiring',
-    summaryProjectedMinutes: summary.projectedMinutes
+    summaryProjectedMinutes: summary.projectedMinutes,
+    openMinutes: summary.openMinutes
   });
   const alertBanner = document.getElementById('expiryAlertBanner');
   if (alertSummary && alertBanner) {
@@ -1278,9 +1311,9 @@ async function handleConfirmRealized(id, btn) {
     return;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (shouldQueueChange()) {
     enqueueLocalSync({ kind: 'upsert', entry: updated });
-    setSyncStatus('offline');
+    dispatchQueuedChange();
     renderAll();
     showToast(`"${updated.title}" confirmado no aparelho!`);
     delete btn.dataset.busy;
@@ -1327,9 +1360,9 @@ async function restoreDeletedEntry(deletedItem) {
     return;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (shouldQueueChange()) {
     enqueueLocalSync({ kind: 'upsert', entry: deletedItem });
-    setSyncStatus('offline');
+    dispatchQueuedChange();
     renderAll();
     showToast('Lançamento restaurado no aparelho!');
     return;
@@ -1385,11 +1418,11 @@ async function handleDeleteEntry(id) {
     return;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (shouldQueueChange()) {
     enqueueLocalSync({ kind: 'delete', id });
-    setSyncStatus('offline');
+    dispatchQueuedChange();
     renderAll();
-    showToast(`"${deletedItem.title}" excluído (offline)`, undoToastOpts);
+    showToast(`"${deletedItem.title}" excluído${isBrowserOffline() ? ' (offline)' : ''}`, undoToastOpts);
     return;
   }
 
@@ -2340,10 +2373,10 @@ function handleJsonImportChange(event) {
         return;
       }
 
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (shouldQueueChange()) {
         if (parsed.settings) enqueueLocalSync({ kind: 'settings', settings });
         validEntries.forEach((clean) => enqueueLocalSync({ kind: 'upsert', entry: clean }));
-        setSyncStatus('offline');
+        dispatchQueuedChange();
         updateHeaderUserInfo();
         modals.closeSettingsModal();
         exportModal.closeExportModal();
@@ -2655,6 +2688,13 @@ async function handleExecuteCycleRollover(mode) {
   entries = nextEntries;
   persistCurrentUserSnapshot();
 
+  // Mesma ordem segura do envio direto: arquiva, insere o novo ciclo e só depois exclui os antigos
+  const enqueueRollover = () => {
+    enqueueLocalSync({ kind: 'cycles', cycles: archivedCycles });
+    for (const newItem of nextEntries) enqueueLocalSync({ kind: 'upsert', entry: newItem });
+    for (const oldItem of prevEntries) enqueueLocalSync({ kind: 'delete', id: oldItem.id, guarded: true });
+  };
+
   if (isGuestMode && !currentUser) {
     setSyncStatus('local');
     renderAll();
@@ -2664,11 +2704,9 @@ async function handleExecuteCycleRollover(mode) {
     return;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    for (const oldItem of prevEntries) enqueueLocalSync({ kind: 'delete', id: oldItem.id });
-    for (const newItem of nextEntries) enqueueLocalSync({ kind: 'upsert', entry: newItem });
-    enqueueLocalSync({ kind: 'cycles', cycles: archivedCycles });
-    setSyncStatus('offline');
+  if (shouldQueueChange()) {
+    enqueueRollover();
+    dispatchQueuedChange();
     renderAll();
     renderCyclesModal();
     document.getElementById('newCycleWizard')?.classList.add('hidden');
@@ -2677,23 +2715,24 @@ async function handleExecuteCycleRollover(mode) {
   }
 
   try {
-    await deleteAllEntriesFromCloud(currentUser.id, setSyncStatus);
-    if (nextEntries.length > 0) {
-      await upsertEntriesBatchToCloud(currentUser.id, nextEntries, setSyncStatus);
+    const { cycleResult: cycleCloudRes, deletesPending } = await commitCycleRollover({
+      saveCycles: () => saveArchivedCyclesToCloud(currentUser.id, archivedCycles, setSyncStatus),
+      insertNext: () => upsertEntriesBatchToCloud(currentUser.id, nextEntries, setSyncStatus),
+      deletePrevious: () => deleteEntriesFromCloud(currentUser.id, prevEntries.map((item) => item.id), setSyncStatus)
+    });
+    if (deletesPending) {
+      for (const oldItem of prevEntries) enqueueLocalSync({ kind: 'delete', id: oldItem.id });
+      dispatchQueuedChange();
     }
-    const cycleCloudRes = await saveArchivedCyclesToCloud(currentUser.id, archivedCycles, setSyncStatus);
-    saveSyncQueue(currentUser.id, []);
     renderAll();
     renderCyclesModal();
     document.getElementById('newCycleWizard')?.classList.add('hidden');
     showToast(cycleCloudRes?.schemaPending
       ? 'Ciclo arquivado neste aparelho (execute o SQL archived_cycles para sincronizar histórico na nuvem).'
-      : 'Ciclo arquivado e sincronizado na nuvem!');
+      : (deletesPending ? 'Ciclo arquivado — concluindo a sincronização' : 'Ciclo arquivado e sincronizado na nuvem!'));
   } catch (err) {
     if (isLikelyNetworkError(err)) {
-      for (const oldItem of prevEntries) enqueueLocalSync({ kind: 'delete', id: oldItem.id });
-      for (const newItem of nextEntries) enqueueLocalSync({ kind: 'upsert', entry: newItem });
-      enqueueLocalSync({ kind: 'cycles', cycles: archivedCycles });
+      enqueueRollover();
       setSyncStatus('offline');
       renderAll();
       renderCyclesModal();
@@ -2704,7 +2743,10 @@ async function handleExecuteCycleRollover(mode) {
     archivedCycles = prevCycles;
     saveArchivedCycles(currentUser.id, prevCycles);
     entries = prevEntries;
-    persistCurrentUserSnapshot();
+    // Desfaz na nuvem o que possa ter sido gravado antes da falha; os lançamentos antigos seguem lá
+    enqueueLocalSync({ kind: 'cycles', cycles: prevCycles });
+    for (const newItem of nextEntries) enqueueLocalSync({ kind: 'delete', id: newItem.id });
+    dispatchQueuedChange();
     renderAll();
     showToast('Erro ao sincronizar virada de ciclo — revertido');
   }
@@ -3029,20 +3071,20 @@ authController = setupAuth({
   },
   async onBeforeLogout() {
     if (!currentUser?.id) return true;
-    const pendingQueue = loadSyncQueue(currentUser.id);
-    if (!pendingQueue.length) return true;
+    const pendingCount = countStoredPendingOps();
+    if (!pendingCount) return true;
     return modals.confirmDialog({
       title: 'Alterações ainda não enviadas',
-      message: formatPendingLogoutWarning(pendingQueue.length),
+      message: formatPendingLogoutWarning(pendingCount),
       confirmText: 'Sair mesmo assim',
       cancelText: 'Cancelar',
       variant: 'danger'
     });
   },
-  async onSignedOut({ clearStorage = true } = {}) {
+  async onSignedOut({ clearStorage = true, keepPendingSync = false } = {}) {
     if (clearStorage) {
       clearPendingRulePreset();
-      await clearClientUserStorage();
+      await clearClientUserStorage({ keepPendingSync });
     }
     currentUser = null;
     isGuestMode = false;
@@ -3056,7 +3098,7 @@ authController = setupAuth({
     sortAscending = true;
     entriesVisibleLimit = ENTRIES_PAGE_SIZE;
     lastRenderedRealizedMinutes = null;
-    isFlushingQueue = false;
+    activeFlushRun = null;
     syncAlertDismissedState = null;
     defaultTemplatesCache = { emailTemplate: '', whatsappTemplate: '' };
     renderedChronoById = new Map();
@@ -3084,6 +3126,7 @@ authController = setupAuth({
     if (labelEl) labelEl.textContent = 'Perfil';
     if (menuFullName) menuFullName.textContent = 'Minha Conta';
     if (menuSubInfo) menuSubInfo.textContent = 'Backup automático na nuvem';
+    return { pendingCount: countStoredPendingOps() };
   },
   async onSessionReady(user, meta = {}) {
     currentUser = user;

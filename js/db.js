@@ -8,6 +8,8 @@ import {
 } from './config.js';
 import { minutesToDecimalHours } from './time.js';
 
+const DELETE_BATCH_SIZE = 100;
+
 export const supabaseClient = globalThis.window?.supabase
   ? globalThis.window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
@@ -301,17 +303,24 @@ export async function deleteEntryFromCloud(userId, entryId, onStatus) {
   onStatus?.('ok');
 }
 
-export async function deleteAllEntriesFromCloud(userId, onStatus) {
+/**
+ * Exclui somente os lançamentos informados, em lotes (o filtro viaja na URL).
+ */
+export async function deleteEntriesFromCloud(userId, entryIds, onStatus) {
   const uid = assertAuthenticatedUserId(userId);
+  const ids = (entryIds || []).filter(isValidUUID);
   onStatus?.('saving');
-  const { error } = await supabaseClient
-    .from('bh_entries')
-    .delete()
-    .eq('user_id', uid);
+  for (let i = 0; i < ids.length; i += DELETE_BATCH_SIZE) {
+    const { error } = await supabaseClient
+      .from('bh_entries')
+      .delete()
+      .eq('user_id', uid)
+      .in('id', ids.slice(i, i + DELETE_BATCH_SIZE));
 
-  if (error) {
-    onStatus?.('error');
-    throw error;
+    if (error) {
+      onStatus?.('error');
+      throw error;
+    }
   }
   onStatus?.('ok');
 }

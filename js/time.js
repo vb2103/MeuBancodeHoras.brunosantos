@@ -161,12 +161,13 @@ export function getExpiryBadge(expiryIso, remainingMinutes = null, todayIso = ge
 /**
  * Monta mensagem curta e estado visual da faixa compacta de vencimentos/expirados.
  */
-export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring = false, summaryProjectedMinutes = 0 } = {}) {
+export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring = false, summaryProjectedMinutes = 0, openMinutes = null } = {}) {
   const validItems = Array.isArray(urgentItems)
     ? urgentItems.filter((item) => (Number(item?.remainingMinutes) || 0) > 0)
     : [];
 
-  if (validItems.length === 0 || summaryProjectedMinutes <= 0) {
+  // Horas em aberto têm prioridade sobre o saldo projetado: uma folga marcada para depois do prazo zera o projetado, mas não salva as horas
+  if (validItems.length === 0 || (openMinutes ?? summaryProjectedMinutes) <= 0) {
     return null;
   }
 
@@ -244,8 +245,30 @@ export function formatUrgentExpiryCardNote(item, remainingMinutes, todayIso = ge
 }
 
 /**
+ * Abate minutos nos créditos em aberto (já ordenados pelo vencimento mais próximo)
+ * e devolve o que não coube. Com `minExpiryIso`, ignora créditos vencidos antes dessa data.
+ */
+function consumeFromBuckets(buckets, minutes, remainingMap, minExpiryIso = '') {
+  let pending = minutes;
+  for (const bucket of buckets) {
+    if (pending <= 0) break;
+    if (minExpiryIso && bucket.expiry && bucket.expiry < minExpiryIso) continue;
+    const available = remainingMap.get(bucket.id) || 0;
+    const consumed = Math.min(available, pending);
+    if (consumed <= 0) continue;
+    remainingMap.set(bucket.id, available - consumed);
+    pending -= consumed;
+  }
+  return pending;
+}
+
+/**
  * Calcula saldo acumulado em minutos inteiros e abate débitos via FIFO
  * nos créditos ordenados pelo vencimento mais próximo.
+ *
+ * Uma folga só compensa créditos ainda válidos na data dela. Assim, folga marcada para depois
+ * do vencimento não esconde o alerta. `carryRemainingMap` abate também essas folgas previstas
+ * e mantém a soma igual ao saldo projetado (usado na virada de ciclo).
  */
 export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO()) {
   const sorted = [...entries].sort(compareEntriesChrono);
@@ -266,14 +289,8 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
     };
   });
 
-  const totalDebitsMinutes = chrono
-    .filter((e) => e.type === 'debit')
-    .reduce((acc, e) => acc + e.minutes, 0);
-
-  let debitPool = totalDebitsMinutes;
   const creditBuckets = chrono
     .filter((e) => e.type === 'credit')
-    .map((e) => ({ ...e, remainingMinutes: e.minutes }))
     .sort((a, b) => {
       const expA = a.expiry || '9999-12-31';
       const expB = b.expiry || '9999-12-31';
@@ -281,21 +298,36 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
       return cmp !== 0 ? cmp : compareEntriesChrono(a, b);
     });
 
-  const remainingMap = new Map();
+  const remainingMap = new Map(creditBuckets.map((bucket) => [bucket.id, bucket.minutes]));
+  let realizedOverflow = 0;
+  let plannedOverflow = 0;
+
+  for (const debit of chrono) {
+    if (debit.type !== 'debit') continue;
+    // Baixas são lançadas depois do vencimento justamente para encerrar o crédito vencido
+    const minExpiryIso = isWriteOffEntry(debit) ? '' : debit.date;
+    const overflow = consumeFromBuckets(creditBuckets, debit.minutes, remainingMap, minExpiryIso);
+    if (debit.status === 'planned') plannedOverflow += overflow;
+    else realizedOverflow += overflow;
+  }
+
+  // Folga já tirada saiu do saldo de qualquer forma: sem crédito válido, abate dos vencidos
+  consumeFromBuckets(creditBuckets, realizedOverflow, remainingMap);
+
+  const carryRemainingMap = new Map(remainingMap);
+  consumeFromBuckets(creditBuckets, plannedOverflow, carryRemainingMap);
+
   const urgentItems = [];
+  let openMinutes = 0;
 
-  for (const bucket of creditBuckets) {
-    if (debitPool > 0) {
-      const consumed = Math.min(bucket.remainingMinutes, debitPool);
-      bucket.remainingMinutes -= consumed;
-      debitPool -= consumed;
-    }
-    remainingMap.set(bucket.id, bucket.remainingMinutes);
-    if (bucket.remainingMinutes <= 0 || !bucket.expiry) continue;
+  for (const credit of creditBuckets) {
+    const remainingMinutes = remainingMap.get(credit.id) || 0;
+    openMinutes += remainingMinutes;
+    if (remainingMinutes <= 0 || !credit.expiry) continue;
 
-    const badge = getExpiryBadge(bucket.expiry, bucket.remainingMinutes, todayIso);
+    const badge = getExpiryBadge(credit.expiry, remainingMinutes, todayIso);
     if (badge.isAlert) {
-      urgentItems.push({ ...bucket, diffDays: badge.daysRemaining, expiryBadge: badge });
+      urgentItems.push({ ...credit, remainingMinutes, diffDays: badge.daysRemaining, expiryBadge: badge });
     }
   }
 
@@ -321,10 +353,12 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
   return {
     chrono,
     remainingMap,
+    carryRemainingMap,
     urgentItems,
     summary: {
       realizedMinutes,
       projectedMinutes,
+      openMinutes,
       creditsMinutes,
       creditsCount,
       debitsMinutes,
