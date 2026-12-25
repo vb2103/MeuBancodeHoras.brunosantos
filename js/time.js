@@ -245,30 +245,13 @@ export function formatUrgentExpiryCardNote(item, remainingMinutes, todayIso = ge
 }
 
 /**
- * Abate minutos nos créditos em aberto (já ordenados pelo vencimento mais próximo)
- * e devolve o que não coube. Com `minExpiryIso`, ignora créditos vencidos antes dessa data.
- */
-function consumeFromBuckets(buckets, minutes, remainingMap, minExpiryIso = '') {
-  let pending = minutes;
-  for (const bucket of buckets) {
-    if (pending <= 0) break;
-    if (minExpiryIso && bucket.expiry && bucket.expiry < minExpiryIso) continue;
-    const available = remainingMap.get(bucket.id) || 0;
-    const consumed = Math.min(available, pending);
-    if (consumed <= 0) continue;
-    remainingMap.set(bucket.id, available - consumed);
-    pending -= consumed;
-  }
-  return pending;
-}
-
-/**
  * Calcula saldo acumulado em minutos inteiros e abate débitos via FIFO
  * nos créditos ordenados pelo vencimento mais próximo.
  *
- * Uma folga só compensa créditos ainda válidos na data dela. Assim, folga marcada para depois
- * do vencimento não esconde o alerta. `carryRemainingMap` abate também essas folgas previstas
- * e mantém a soma igual ao saldo projetado (usado na virada de ciclo).
+ * Folga já tirada desconta primeiro das horas vencidas, que ficam no saldo até serem usadas.
+ * Folga prevista segue a mesma ordem, mas as horas que vencem antes dela continuam em aberto em
+ * `remainingMap` (com alerta) até a folga ser realizada. `carryRemainingMap` já abate todas as
+ * folgas e mantém a soma igual ao saldo projetado (usado na virada de ciclo).
  */
 export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO()) {
   const sorted = [...entries].sort(compareEntriesChrono);
@@ -299,23 +282,27 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
     });
 
   const remainingMap = new Map(creditBuckets.map((bucket) => [bucket.id, bucket.minutes]));
-  let realizedOverflow = 0;
-  let plannedOverflow = 0;
-
-  for (const debit of chrono) {
-    if (debit.type !== 'debit') continue;
-    // Baixas são lançadas depois do vencimento justamente para encerrar o crédito vencido
-    const minExpiryIso = isWriteOffEntry(debit) ? '' : debit.date;
-    const overflow = consumeFromBuckets(creditBuckets, debit.minutes, remainingMap, minExpiryIso);
-    if (debit.status === 'planned') plannedOverflow += overflow;
-    else realizedOverflow += overflow;
-  }
-
-  // Folga já tirada saiu do saldo de qualquer forma: sem crédito válido, abate dos vencidos
-  consumeFromBuckets(creditBuckets, realizedOverflow, remainingMap);
-
   const carryRemainingMap = new Map(remainingMap);
-  consumeFromBuckets(creditBuckets, plannedOverflow, carryRemainingMap);
+  const debits = chrono.filter((e) => e.type === 'debit');
+
+  for (const debit of [
+    ...debits.filter((e) => e.status !== 'planned'),
+    ...debits.filter((e) => e.status === 'planned')
+  ]) {
+    let pending = debit.minutes;
+    for (const credit of creditBuckets) {
+      if (pending <= 0) break;
+      const consumed = Math.min(carryRemainingMap.get(credit.id), pending);
+      if (consumed <= 0) continue;
+      pending -= consumed;
+      carryRemainingMap.set(credit.id, carryRemainingMap.get(credit.id) - consumed);
+
+      const expiresBeforeLeave = debit.status === 'planned' && credit.expiry && credit.expiry < debit.date;
+      if (!expiresBeforeLeave) {
+        remainingMap.set(credit.id, remainingMap.get(credit.id) - consumed);
+      }
+    }
+  }
 
   const urgentItems = [];
   let openMinutes = 0;

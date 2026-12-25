@@ -987,7 +987,7 @@ function createMemoryStorage(initial = {}) {
   };
 }
 
-test('folga só compensa crédito válido na data dela e não esconde o alerta de vencimento', () => {
+test('folga desconta primeiro das horas vencidas, sem perder minutos nem esconder o alerta', () => {
   const today = '2026-12-25';
   const expiring = { id: 'a', date: '2026-07-10', title: 'Plantão', type: 'credit', minutes: 480, status: 'realized', expiry: '2027-01-06' };
   const alertFor = (state) => buildExpiryAlertSummary(state.urgentItems, {
@@ -1013,27 +1013,29 @@ test('folga só compensa crédito válido na data dela e não esconde o alerta d
   assert.equal(inTime.remainingMap.get('a'), 0);
   assert.equal(alertFor(inTime), null);
 
-  // Folga já tirada desconta das horas válidas; as vencidas continuam visíveis como vencidas
-  const expired = { id: 'old', date: '2026-01-01', title: 'Feriado', type: 'credit', minutes: 480, status: 'realized', expiry: '2026-03-01' };
-  const valid = { id: 'new', date: '2026-05-01', title: 'Feriado', type: 'credit', minutes: 480, status: 'realized', expiry: '2027-10-31' };
-  const leave = { id: 'l', date: '2026-06-01', title: 'Folga', type: 'debit', minutes: 480, status: 'realized' };
-  const taken = computeChronologicalAndFIFO([expired, valid, leave], today);
-  assert.equal(taken.remainingMap.get('old'), 480);
-  assert.equal(taken.remainingMap.get('new'), 0);
-  assert.equal(taken.summary.realizedMinutes, 480);
-  assert.equal(alertFor(taken).tone, 'expired');
+  // Horas vencidas ficam no saldo até a folga ser tirada, e são as primeiras a sair
+  const expired = { id: 'old', date: '2026-01-01', title: 'Feriado', type: 'credit', minutes: 487, status: 'realized', expiry: '2026-03-01' };
+  const valid = { id: 'new', date: '2026-10-01', title: 'Feriado', type: 'credit', minutes: 480, status: 'realized', expiry: '2027-10-31' };
+  const leave = (minutes, status = 'realized', date = today) => ({ id: `l-${status}`, date, title: 'Folga', type: 'debit', minutes, status });
+  const stateOf = (...items) => {
+    const { remainingMap, summary } = computeChronologicalAndFIFO([expired, valid, ...items], today);
+    return [summary.realizedMinutes, remainingMap.get('old'), remainingMap.get('new')];
+  };
+  assert.deepEqual(stateOf(), [967, 487, 480]);
+  assert.deepEqual(stateOf(leave(240)), [727, 247, 480]);
+  assert.deepEqual(stateOf(leave(720)), [247, 0, 247]);
+  assert.deepEqual(stateOf(leave(967)), [0, 0, 0]);
 
-  // Sem crédito válido, a folga já tirada abate do vencido
-  assert.equal(computeChronologicalAndFIFO([expired, leave], today).remainingMap.get('old'), 0);
+  // Folga só prevista não encerra as vencidas nem consome as válidas no lugar delas
+  assert.deepEqual(stateOf(leave(480, 'planned', '2027-02-01')), [967, 487, 480]);
+  // Ao ser realizada, sai das vencidas
+  assert.deepEqual(stateOf(leave(480, 'realized', '2027-02-01')), [487, 7, 480]);
 
   // Baixa por vencimento encerra o crédito vencido sem consumir o válido
-  const writtenOff = computeChronologicalAndFIFO([
-    expired,
-    valid,
-    { id: 'w', date: today, title: 'Baixa por vencimento — Feriado', category: 'adjustment', type: 'debit', minutes: 480, status: 'realized' }
-  ], today);
-  assert.equal(writtenOff.remainingMap.get('old'), 0);
-  assert.equal(writtenOff.remainingMap.get('new'), 480);
+  assert.deepEqual(
+    stateOf({ id: 'w', date: today, title: 'Baixa por vencimento — Feriado', category: 'adjustment', type: 'debit', minutes: 487, status: 'realized' }),
+    [480, 0, 480]
+  );
 
   // Virada de ciclo transporta exatamente o saldo projetado, mesmo com folga após o prazo
   const carry = computeCycleCarryOver([
