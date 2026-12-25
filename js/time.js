@@ -161,12 +161,13 @@ export function getExpiryBadge(expiryIso, remainingMinutes = null, todayIso = ge
 /**
  * Monta mensagem curta e estado visual da faixa compacta de vencimentos/expirados.
  */
-export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring = false, summaryProjectedMinutes = 0 } = {}) {
+export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring = false, summaryProjectedMinutes = 0, openMinutes = null } = {}) {
   const validItems = Array.isArray(urgentItems)
     ? urgentItems.filter((item) => (Number(item?.remainingMinutes) || 0) > 0)
     : [];
 
-  if (validItems.length === 0 || summaryProjectedMinutes <= 0) {
+  // Horas em aberto têm prioridade sobre o saldo projetado: uma folga marcada para depois do prazo zera o projetado, mas não salva as horas
+  if (validItems.length === 0 || (openMinutes ?? summaryProjectedMinutes) <= 0) {
     return null;
   }
 
@@ -190,7 +191,7 @@ export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring =
 
   let text = '';
   if (hasExpired && !hasUpcoming) {
-    text = `${formatHHMM(totalUrgentMinutes)} expirados (${expiredItems.length} ${expiredItems.length === 1 ? 'item' : 'itens'})`;
+    text = `${formatHHMM(totalUrgentMinutes)} vencidas • use primeiro`;
   } else if (!hasExpired && hasUpcoming) {
     if (upcomingItems.length === 1) {
       const days = upcomingItems[0].expiryBadge?.daysRemaining ?? 0;
@@ -201,7 +202,7 @@ export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring =
       text = `${formatHHMM(totalUrgentMinutes)} vencendo em breve`;
     }
   } else {
-    text = `${formatHHMM(totalUrgentMinutes)} vencidos ou vencendo`;
+    text = `${formatHHMM(totalUrgentMinutes)} vencidas ou vencendo`;
   }
 
   return {
@@ -246,6 +247,11 @@ export function formatUrgentExpiryCardNote(item, remainingMinutes, todayIso = ge
 /**
  * Calcula saldo acumulado em minutos inteiros e abate débitos via FIFO
  * nos créditos ordenados pelo vencimento mais próximo.
+ *
+ * Folga já tirada desconta primeiro das horas vencidas, que ficam no saldo até serem usadas.
+ * Folga prevista segue a mesma ordem, mas as horas que vencem antes dela continuam em aberto em
+ * `remainingMap` (com alerta) até a folga ser realizada. `carryRemainingMap` já abate todas as
+ * folgas e mantém a soma igual ao saldo projetado (usado na virada de ciclo).
  */
 export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO()) {
   const sorted = [...entries].sort(compareEntriesChrono);
@@ -266,14 +272,8 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
     };
   });
 
-  const totalDebitsMinutes = chrono
-    .filter((e) => e.type === 'debit')
-    .reduce((acc, e) => acc + e.minutes, 0);
-
-  let debitPool = totalDebitsMinutes;
   const creditBuckets = chrono
     .filter((e) => e.type === 'credit')
-    .map((e) => ({ ...e, remainingMinutes: e.minutes }))
     .sort((a, b) => {
       const expA = a.expiry || '9999-12-31';
       const expB = b.expiry || '9999-12-31';
@@ -281,21 +281,40 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
       return cmp !== 0 ? cmp : compareEntriesChrono(a, b);
     });
 
-  const remainingMap = new Map();
-  const urgentItems = [];
+  const remainingMap = new Map(creditBuckets.map((bucket) => [bucket.id, bucket.minutes]));
+  const carryRemainingMap = new Map(remainingMap);
+  const debits = chrono.filter((e) => e.type === 'debit');
 
-  for (const bucket of creditBuckets) {
-    if (debitPool > 0) {
-      const consumed = Math.min(bucket.remainingMinutes, debitPool);
-      bucket.remainingMinutes -= consumed;
-      debitPool -= consumed;
+  for (const debit of [
+    ...debits.filter((e) => e.status !== 'planned'),
+    ...debits.filter((e) => e.status === 'planned')
+  ]) {
+    let pending = debit.minutes;
+    for (const credit of creditBuckets) {
+      if (pending <= 0) break;
+      const consumed = Math.min(carryRemainingMap.get(credit.id), pending);
+      if (consumed <= 0) continue;
+      pending -= consumed;
+      carryRemainingMap.set(credit.id, carryRemainingMap.get(credit.id) - consumed);
+
+      const expiresBeforeLeave = debit.status === 'planned' && credit.expiry && credit.expiry < debit.date;
+      if (!expiresBeforeLeave) {
+        remainingMap.set(credit.id, remainingMap.get(credit.id) - consumed);
+      }
     }
-    remainingMap.set(bucket.id, bucket.remainingMinutes);
-    if (bucket.remainingMinutes <= 0 || !bucket.expiry) continue;
+  }
 
-    const badge = getExpiryBadge(bucket.expiry, bucket.remainingMinutes, todayIso);
+  const urgentItems = [];
+  let openMinutes = 0;
+
+  for (const credit of creditBuckets) {
+    const remainingMinutes = remainingMap.get(credit.id) || 0;
+    openMinutes += remainingMinutes;
+    if (remainingMinutes <= 0 || !credit.expiry) continue;
+
+    const badge = getExpiryBadge(credit.expiry, remainingMinutes, todayIso);
     if (badge.isAlert) {
-      urgentItems.push({ ...bucket, diffDays: badge.daysRemaining, expiryBadge: badge });
+      urgentItems.push({ ...credit, remainingMinutes, diffDays: badge.daysRemaining, expiryBadge: badge });
     }
   }
 
@@ -305,10 +324,16 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
   let creditsCount = 0;
   let debitsMinutes = 0;
   let debitsCount = 0;
+  let realizedCreditsMinutes = 0;
+  let realizedDebitsMinutes = 0;
 
   for (const item of chrono) {
     projectedMinutes += item.deltaMinutes;
-    if (item.status === 'realized') realizedMinutes += item.deltaMinutes;
+    if (item.status === 'realized') {
+      realizedMinutes += item.deltaMinutes;
+      if (item.type === 'credit') realizedCreditsMinutes += item.minutes;
+      else realizedDebitsMinutes += item.minutes;
+    }
     if (item.type === 'credit') {
       creditsMinutes += item.minutes;
       creditsCount += 1;
@@ -321,14 +346,18 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
   return {
     chrono,
     remainingMap,
+    carryRemainingMap,
     urgentItems,
     summary: {
       realizedMinutes,
       projectedMinutes,
+      openMinutes,
       creditsMinutes,
       creditsCount,
       debitsMinutes,
-      debitsCount
+      debitsCount,
+      realizedCreditsMinutes,
+      realizedDebitsMinutes
     }
   };
 }

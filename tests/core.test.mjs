@@ -41,6 +41,8 @@ import {
 } from '../js/guest.js';
 import {
   applyQueueToState,
+  countStoredPendingOps,
+  drainSyncQueue,
   enqueueSyncOp,
   hasCompletedOnboarding,
   isLikelyNetworkError,
@@ -52,7 +54,7 @@ import {
 } from '../js/sync-queue.js';
 import { prefersReducedMotion, readCssMs } from '../js/ui-motion.js';
 import { PINNED_VENDORS } from '../js/vendor-loader.js';
-import { computeCycleCarryOver, mergeArchivedCycles } from '../js/cycles.js';
+import { commitCycleRollover, computeCycleCarryOver, mergeArchivedCycles } from '../js/cycles.js';
 import {
   applyMultiplierToMinutes,
   buildExpiryAlertSummary,
@@ -412,7 +414,7 @@ test('buildExpiryAlertSummary e formatUrgentExpiryCardNote exibem mensagens exat
   ];
   const { chrono, remainingMap, urgentItems, summary } = computeChronologicalAndFIFO(sample, '2026-11-26');
   const alertObj = buildExpiryAlertSummary(urgentItems, { isFilteredExpiring: false, summaryProjectedMinutes: summary.projectedMinutes });
-  assert.equal(alertObj.text, '09:36 expirados (1 item)');
+  assert.equal(alertObj.text, '09:36 vencidas • use primeiro');
   assert.equal(alertObj.actionLabel, 'Ver ›');
   assert.equal(alertObj.tone, 'expired');
 
@@ -949,12 +951,12 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
   assert.match(swSource, /'\.\/assets\/landing\.css\?v=31'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=31'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=33'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.png'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=31"/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=33"/);
   assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
   assert.match(appHtmlSource, /sm:grid-cols-12/);
   assert.match(appHtmlSource, /sm:col-span-8/);
@@ -972,4 +974,191 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
     maskPrivacyTemplateText('Saldo: +11:12 (1,4 dias)\nFolga: -08:00\nData: 20/11/2026'),
     'Saldo: ••••• (•• dias)\nFolga: •••••\nData: 20/11/2026'
   );
+});
+
+function createMemoryStorage(initial = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    get length() { return map.size; },
+    key: (i) => [...map.keys()][i] ?? null,
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k)
+  };
+}
+
+test('folga desconta primeiro das horas vencidas, sem perder minutos nem esconder o alerta', () => {
+  const today = '2026-12-25';
+  const expiring = { id: 'a', date: '2026-07-10', title: 'Plantão', type: 'credit', minutes: 480, status: 'realized', expiry: '2027-01-06' };
+  const alertFor = (state) => buildExpiryAlertSummary(state.urgentItems, {
+    summaryProjectedMinutes: state.summary.projectedMinutes,
+    openMinutes: state.summary.openMinutes
+  });
+
+  // Folga prevista para depois do prazo: saldo projetado zera, mas o alerta continua
+  const late = computeChronologicalAndFIFO([
+    expiring,
+    { id: 'd', date: '2027-03-10', title: 'Folga', type: 'debit', minutes: 480, status: 'planned' }
+  ], today);
+  assert.equal(late.summary.projectedMinutes, 0);
+  assert.equal(late.remainingMap.get('a'), 480);
+  assert.equal(late.carryRemainingMap.get('a'), 0);
+  assert.equal(alertFor(late)?.text, '08:00 vencem em 12 dias');
+
+  // Folga prevista até o último dia do prazo compensa normalmente
+  const inTime = computeChronologicalAndFIFO([
+    expiring,
+    { id: 'd', date: '2027-01-06', title: 'Folga', type: 'debit', minutes: 480, status: 'planned' }
+  ], today);
+  assert.equal(inTime.remainingMap.get('a'), 0);
+  assert.equal(alertFor(inTime), null);
+
+  // Horas vencidas ficam no saldo até a folga ser tirada, e são as primeiras a sair
+  const expired = { id: 'old', date: '2026-01-01', title: 'Feriado', type: 'credit', minutes: 487, status: 'realized', expiry: '2026-03-01' };
+  const valid = { id: 'new', date: '2026-10-01', title: 'Feriado', type: 'credit', minutes: 480, status: 'realized', expiry: '2027-10-31' };
+  const leave = (minutes, status = 'realized', date = today) => ({ id: `l-${status}`, date, title: 'Folga', type: 'debit', minutes, status });
+  const stateOf = (...items) => {
+    const { remainingMap, summary } = computeChronologicalAndFIFO([expired, valid, ...items], today);
+    return [summary.realizedMinutes, remainingMap.get('old'), remainingMap.get('new')];
+  };
+  assert.deepEqual(stateOf(), [967, 487, 480]);
+  assert.deepEqual(stateOf(leave(240)), [727, 247, 480]);
+  assert.deepEqual(stateOf(leave(720)), [247, 0, 247]);
+  assert.deepEqual(stateOf(leave(967)), [0, 0, 0]);
+
+  // Folga só prevista não encerra as vencidas nem consome as válidas no lugar delas
+  assert.deepEqual(stateOf(leave(480, 'planned', '2027-02-01')), [967, 487, 480]);
+  // Ao ser realizada, sai das vencidas
+  assert.deepEqual(stateOf(leave(480, 'realized', '2027-02-01')), [487, 7, 480]);
+
+  // Baixa por vencimento encerra o crédito vencido sem consumir o válido
+  assert.deepEqual(
+    stateOf({ id: 'w', date: today, title: 'Baixa por vencimento — Feriado', category: 'adjustment', type: 'debit', minutes: 487, status: 'realized' }),
+    [480, 0, 480]
+  );
+
+  // Entradas − folgas tiradas fecha com o saldo atual, mesmo com folga prevista
+  const { summary: split } = computeChronologicalAndFIFO([expired, valid, leave(240), leave(480, 'planned', '2027-02-01')], today);
+  assert.equal(split.realizedCreditsMinutes - split.realizedDebitsMinutes, split.realizedMinutes);
+  assert.deepEqual([split.realizedDebitsMinutes, split.debitsMinutes - split.realizedDebitsMinutes], [240, 480]);
+
+  // Virada de ciclo transporta exatamente o saldo projetado, mesmo com folga após o prazo
+  const carry = computeCycleCarryOver([
+    expiring,
+    { ...valid, minutes: 300 },
+    { id: 'd', date: '2027-12-01', title: 'Folga', type: 'debit', minutes: 200, status: 'planned' }
+  ], {}, { closingDate: today });
+  assert.equal(carry.nextEntries.reduce((sum, e) => sum + e.minutes, 0), 580);
+});
+
+test('commitCycleRollover só exclui os lançamentos antigos depois de gravar o novo ciclo', async () => {
+  const run = async (failAt) => {
+    const calls = [];
+    const step = (name) => async () => {
+      calls.push(name);
+      if (name === failAt) throw new Error('internal error');
+      return name;
+    };
+    const outcome = await commitCycleRollover({
+      saveCycles: step('cycles'),
+      insertNext: step('insert'),
+      deletePrevious: step('delete')
+    }).catch((err) => err);
+    return { calls, outcome };
+  };
+
+  const ok = await run(null);
+  assert.deepEqual(ok.calls, ['cycles', 'insert', 'delete']);
+  assert.deepEqual(ok.outcome, { cycleResult: 'cycles', deletesPending: false });
+
+  const cyclesFail = await run('cycles');
+  assert.deepEqual(cyclesFail.calls, ['cycles']);
+  assert.ok(cyclesFail.outcome instanceof Error);
+
+  const insertFail = await run('insert');
+  assert.deepEqual(insertFail.calls, ['cycles', 'insert']);
+  assert.ok(insertFail.outcome instanceof Error);
+
+  assert.equal((await run('delete')).outcome.deletesPending, true);
+});
+
+test('drainSyncQueue respeita alterações feitas durante o envio e nunca descarta o que falhou', async () => {
+  const upsert = (id, title) => ({ kind: 'upsert', entry: { id, title }, ts: 1 });
+  const storageWith = (ops) => {
+    const storage = createMemoryStorage();
+    saveSyncQueue('u1', ops.reduce((queue, op) => enqueueSyncOp(queue, op), []), storage);
+    return storage;
+  };
+  const label = (op) => `${op.kind}:${op.id || ''}:${op.entry?.title || ''}`;
+
+  // Excluir B e editar A enquanto a versão antiga de A está sendo enviada
+  let storage = storageWith([upsert('a', 'A antigo'), upsert('b', 'B antigo')]);
+  let sent = [];
+  let result = await drainSyncQueue({
+    userId: 'u1',
+    storage,
+    send: async (op) => {
+      sent.push(label(op));
+      if (sent.length === 1) {
+        let queue = enqueueSyncOp(loadSyncQueue('u1', storage), { kind: 'delete', id: 'b', ts: 2 });
+        queue = enqueueSyncOp(queue, { ...upsert('a', 'A novo'), ts: 2 });
+        saveSyncQueue('u1', queue, storage);
+      }
+    }
+  });
+  assert.deepEqual(sent, ['upsert:a:A antigo', 'delete:b:', 'upsert:a:A novo']);
+  assert.equal(result.error, null);
+  assert.equal(loadSyncQueue('u1', storage).length, 0);
+
+  // Recusa do servidor não trava os demais, mas segura as exclusões da virada de ciclo
+  storage = storageWith([
+    upsert('ruim', 'X'),
+    upsert('bom', 'Y'),
+    { kind: 'delete', id: 'antigo', guarded: true, ts: 1 },
+    { kind: 'delete', id: 'avulso', ts: 1 }
+  ]);
+  sent = [];
+  result = await drainSyncQueue({
+    userId: 'u1',
+    storage,
+    send: async (op) => {
+      sent.push(op.id);
+      if (op.id === 'ruim') throw new Error('internal error');
+    }
+  });
+  assert.deepEqual(sent, ['ruim', 'bom', 'avulso']);
+  assert.equal(result.synced, 2);
+  assert.deepEqual(loadSyncQueue('u1', storage).map((op) => op.id), ['ruim', 'antigo']);
+
+  // Queda de rede interrompe e mantém tudo
+  storage = storageWith([upsert('a', 'A'), upsert('b', 'B')]);
+  sent = [];
+  await drainSyncQueue({
+    userId: 'u1',
+    storage,
+    send: async (op) => {
+      sent.push(op.id);
+      throw new Error('Failed to fetch');
+    }
+  });
+  assert.deepEqual(sent, ['a']);
+  assert.equal(loadSyncQueue('u1', storage).length, 2);
+});
+
+test('sessão que cai sozinha preserva a fila não enviada; sair por vontade própria limpa tudo', async () => {
+  const seed = {
+    [`${STORAGE_KEYS.QUEUE_PREFIX}u1`]: '[{"kind":"delete","id":"x","ts":1}]',
+    [`${STORAGE_KEYS.CACHE_PREFIX}u1`]: '{"entries":[1]}',
+    'sb-projeto-auth-token': '{}'
+  };
+
+  const dropped = createMemoryStorage(seed);
+  await clearClientUserStorage({ local: dropped, session: null, idb: null, keepPendingSync: true });
+  assert.equal(dropped.length, 1);
+  assert.equal(countStoredPendingOps(dropped), 1);
+
+  const loggedOut = createMemoryStorage(seed);
+  await clearClientUserStorage({ local: loggedOut, session: null, idb: null });
+  assert.equal(loggedOut.length, 0);
+  assert.equal(countStoredPendingOps(loggedOut), 0);
 });

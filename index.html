@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
-  <meta name="description" content="SaldoHoras — Controle exato de banco de horas em HH:MM, feriados e horas extras por sindicato, alertas FIFO e folgas compensatórias." />
+  <meta name="description" content="SaldoHoras — Controle exato de banco de horas em HH:MM, feriados e horas extras por sindicato, alertas de vencimento e folgas compensatórias." />
   <title>SaldoHoras — Seu Banco de Horas &amp; Folgas no Controle Exato</title>
 
   <!-- Favicon SVG dedicado -->
@@ -15,7 +15,7 @@
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:site_name" content="SaldoHoras" />
   <meta property="og:title" content="SaldoHoras — Banco de Horas &amp; Folgas em HH:MM" />
-  <meta property="og:description" content="Calcule feriados e extras pela regra do seu sindicato (1,4x no SINDPD-SP), acompanhe prazos em ordem FIFO e use no celular ou computador." />
+  <meta property="og:description" content="Calcule feriados e extras pela regra do seu sindicato (1,4x no SINDPD-SP), veja quais horas vencem primeiro e use no celular ou computador." />
   <meta property="og:url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/" />
   <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.png" />
   <meta property="og:image:secure_url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.png" />
@@ -165,7 +165,7 @@
           <a href="#simulador" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Simulador de Feriados e Extras</a>
           <a href="#recursos" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Recursos</a>
           <a href="#comparativo" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Comparativo</a>
-          <a href="#instalar" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Instalar PWA</a>
+          <a href="#instalar" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Instalar no celular</a>
           <a href="#faq" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Dúvidas frequentes</a>
           <div class="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-2">
             <a id="mobile-login-btn" href="app.html?mode=login" class="sh-session-hide py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-700 dark:text-slate-200">Entrar</a>
@@ -257,7 +257,7 @@
                   <rect x="7" y="2" width="10" height="20" rx="2" />
                   <path stroke-linecap="round" d="M12 18h.01" />
                 </svg>
-                <span>Celular (PWA)</span>
+                <span>Celular</span>
               </button>
               <button
                 type="button"
@@ -322,7 +322,7 @@
                           <span class="w-2 h-2 rounded-full bg-rose-400"></span>
                           09:36 vencendo em breve
                         </span>
-                        <span class="text-rose-300 font-bold">FIFO &rsaquo;</span>
+                        <span class="text-rose-300 font-bold">Ver &rsaquo;</span>
                       </div>
 
                       <div class="space-y-2">
@@ -800,7 +800,7 @@
               </div>
             </div>
 
-            <p id="preview-device-hint" class="mt-3 text-[11px] font-medium text-slate-600 dark:text-slate-400 flex items-center gap-1.5 text-center">
+            <p id="preview-device-hint" class="mt-3 text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-1.5 text-center">
               <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
               <span>Toque em <strong>Extrato</strong>, <strong>Feriados</strong>, <strong>Gráficos</strong> ou <strong>RH</strong> no celular acima</span>
             </p>
@@ -851,7 +851,7 @@
             <div>
               <div class="flex items-center justify-between mb-1.5">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Tempo trabalhado</span>
-                <span class="text-[11px] font-medium text-slate-600 dark:text-slate-400">Atalhos</span>
+                <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Atalhos</span>
               </div>
               <div class="flex flex-wrap gap-1.5 mb-3">
                 <button type="button" data-quick-h="4" data-quick-m="0" class="quick-shift-btn px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-surface-950 hover:border-indigo-500 text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer">04:00</button>
@@ -911,7 +911,7 @@
               <a
                 id="demo-guest-link"
                 href="app.html?mode=guest&amp;preset=sindpd&amp;cat=holiday&amp;h=8&amp;m=0"
-                class="sh-session-hide w-full inline-flex items-center justify-center py-1.5 text-[11px] font-semibold text-indigo-100 hover:text-white underline decoration-white/40 transition"
+                class="sh-session-hide w-full inline-flex items-center justify-center py-1.5 text-xs font-semibold text-indigo-100 hover:text-white underline decoration-white/40 transition"
               >
                 Pré-lançar agora sem criar conta
               </a>
@@ -946,7 +946,7 @@
             </div>
             <h3 class="text-base font-bold text-slate-900 dark:text-white">Acordos &amp; Modo Personalizado</h3>
             <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Presets de sindicatos e ramos prontos para uso, com liberdade para ajustar jornada diária, fatores e validade do seu acordo.
+              Regras de sindicatos e ramos já prontas, com liberdade para ajustar a jornada, o bônus e a validade do seu acordo.
             </p>
           </div>
 
@@ -964,9 +964,9 @@
             <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center">
               <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Vencimentos FIFO Reais</h3>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">O que vence primeiro, sai primeiro</h3>
             <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Folgas tiradas quitam os saldos mais antigos primeiro. O alerta só acende quando realmente existe crédito em aberto prestes a vencer.
+              Suas folgas descontam primeiro as horas que vencem antes. O alerta só acende quando realmente existe crédito em aberto prestes a vencer.
             </p>
           </div>
 
@@ -984,7 +984,7 @@
             <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
               <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
             </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Offline Real + Modo Discreto</h3>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Sem Internet + Modo Discreto</h3>
             <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               Funciona sem internet com sincronização automática ao reconectar e botão rápido para ocultar saldos em telas compartilhadas.
             </p>
@@ -1039,16 +1039,16 @@
                 <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">✓</span>
                 <div>
                   <h3 class="text-base font-bold text-slate-900 dark:text-white">SaldoHoras</h3>
-                  <p class="text-xs text-indigo-700 dark:text-indigo-300 font-medium">Web + App PWA sincronizado</p>
+                  <p class="text-xs text-indigo-700 dark:text-indigo-300 font-medium">Celular e computador sincronizados</p>
                 </div>
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold">Gratuito</span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs font-bold">Gratuito</span>
             </div>
             <ul class="space-y-2.5 text-sm text-slate-700 dark:text-slate-200">
-              <li>• Motor em minutos exatos com bônus aplicados automaticamente.</li>
-              <li>• Histórico e fila FIFO atualizados em tempo real a cada lançamento.</li>
+              <li>• Conta em minutos exatos, com os bônus já aplicados.</li>
+              <li>• Mostra na hora quais horas vencem primeiro.</li>
               <li>• App instalável no iPhone e Android + painel amplo em 2 colunas no PC.</li>
-              <li>• Seus dados isolados por conta (RLS) e exportáveis a qualquer momento.</li>
+              <li>• Só você vê seus dados, e pode exportar quando quiser.</li>
             </ul>
           </div>
         </div>
@@ -1057,7 +1057,7 @@
         <div id="instalar" class="scroll-mt-20 reveal rounded-3xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-7 space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Sem loja de aplicativos</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Sem loja de aplicativos</span>
               <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Instale direto na tela inicial do celular</h3>
             </div>
             <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-surface-950 border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
@@ -1131,7 +1131,7 @@
             </button>
             <div class="faq-panel">
               <div class="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Não. Cada conta possui isolamento estrito em banco de dados (RLS no Supabase): somente você acessa seus horários, ajustes e exportações.
+                Não. Cada conta é separada das outras: somente você acessa seus horários, ajustes e exportações.
               </div>
             </div>
           </div>
@@ -1215,7 +1215,7 @@
         <a href="#simulador" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Simulador</a>
         <a href="#recursos" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Recursos</a>
         <a href="#comparativo" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Comparativo</a>
-        <a href="#instalar" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Instalar PWA</a>
+        <a href="#instalar" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Instalar no celular</a>
         <a href="app.html?mode=login" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Entrar no App</a>
       </div>
     </div>

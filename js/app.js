@@ -1,7 +1,7 @@
 import { setupAuth } from './auth.js';
 import { destroyCharts, renderCharts } from './charts.js';
 import { APP_PUBLIC_URL, APP_VERSION, ENTRY_CATEGORIES, STORAGE_KEYS, escapeHtml, formatDateBR, getLocalDateISO } from './config.js';
-import { computeCycleCarryOver, loadArchivedCycles, mergeArchivedCycles, saveArchivedCycles } from './cycles.js';
+import { commitCycleRollover, computeCycleCarryOver, loadArchivedCycles, mergeArchivedCycles, saveArchivedCycles } from './cycles.js';
 import {
   clearGuestState,
   computeGuestMigrationPlan,
@@ -25,7 +25,7 @@ import {
 } from './pwa.js';
 import {
   createDefaultSettings,
-  deleteAllEntriesFromCloud,
+  deleteEntriesFromCloud,
   deleteEntryFromCloud,
   loadUserDataFromCloud,
   saveArchivedCyclesToCloud,
@@ -54,6 +54,8 @@ import { findUnionByCode, getActiveRuleSummary } from './rules-catalog.js';
 import { getUserInitials } from './security.js';
 import {
   applyQueueToState,
+  countStoredPendingOps,
+  drainSyncQueue,
   enqueueSyncOp,
   hasCompletedOnboarding,
   isLikelyNetworkError,
@@ -100,7 +102,9 @@ import { ensureChartJs, ensureJsPdf } from './vendor-loader.js';
 const ENTRIES_PAGE_SIZE = 50;
 let currentUser = null;
 let isGuestMode = false;
-let sortAscending = true;
+const MONTH_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+let sortAscending = false;
 let quickFilter = 'all';
 let entriesVisibleLimit = ENTRIES_PAGE_SIZE;
 let searchDebounceTimer = null;
@@ -119,7 +123,7 @@ let renderedRemainingMap = new Map();
 let activeDetailEntryId = null;
 let syncAlertDismissedState = null;
 let lastSyncState = 'ok';
-let isFlushingQueue = false;
+let activeFlushRun = null;
 let defaultTemplatesCache = { emailTemplate: '', whatsappTemplate: '' };
 const initialAppLaunch = (() => {
   if (typeof window === 'undefined') {
@@ -225,50 +229,80 @@ function clearSyncedQueueOps(predicate) {
   }
 }
 
-async function flushPendingSyncQueue({ showSyncedToast = false } = {}) {
-  if (!currentUser?.id || isFlushingQueue) return 0;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
+function isBrowserOffline() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
 
-  let queue = loadSyncQueue(currentUser.id);
-  if (!queue.length) {
+/**
+ * Com fila pendente ou envio em andamento, a alteração entra na fila para não ser sobrescrita
+ * por uma versão mais antiga do mesmo lançamento.
+ */
+function shouldQueueChange() {
+  if (isBrowserOffline() || activeFlushRun) return true;
+  return Boolean(currentUser?.id) && loadSyncQueue(currentUser.id).length > 0;
+}
+
+function dispatchQueuedChange() {
+  if (isBrowserOffline()) {
+    setSyncStatus('offline');
+    return;
+  }
+  setSyncStatus('saving');
+  void flushPendingSyncQueue();
+}
+
+function queuedChangeMessage(offlineMessage) {
+  return isBrowserOffline() ? offlineMessage : 'Salvo no aparelho — enviando para a nuvem';
+}
+
+async function sendSyncOp(userId, op) {
+  if (op.kind === 'settings' && op.settings) {
+    await saveSettingsToCloud(userId, op.settings);
+  } else if (op.kind === 'cycles' && Array.isArray(op.cycles)) {
+    await saveArchivedCyclesToCloud(userId, op.cycles);
+  } else if (op.kind === 'upsert' && op.entry) {
+    await upsertEntryToCloud(userId, op.entry);
+  } else if (op.kind === 'delete' && op.id) {
+    await deleteEntryFromCloud(userId, op.id);
+  }
+}
+
+async function flushPendingSyncQueue({ showSyncedToast = false } = {}) {
+  if (!currentUser?.id || activeFlushRun || isBrowserOffline()) return 0;
+
+  const userId = currentUser.id;
+  if (!loadSyncQueue(userId).length) {
     if (lastSyncState === 'offline' || lastSyncState === 'pending') {
       setSyncStatus('ok');
     }
     return 0;
   }
 
-  isFlushingQueue = true;
+  const run = {};
+  const isActive = () => activeFlushRun === run && currentUser?.id === userId;
+  activeFlushRun = run;
   setSyncStatus('saving');
-  let syncedCount = 0;
 
   try {
-    while (queue.length > 0) {
-      const op = queue[0];
-      if (op.kind === 'settings' && op.settings) {
-        await saveSettingsToCloud(currentUser.id, op.settings);
-      } else if (op.kind === 'cycles' && Array.isArray(op.cycles)) {
-        await saveArchivedCyclesToCloud(currentUser.id, op.cycles);
-      } else if (op.kind === 'upsert' && op.entry) {
-        await upsertEntryToCloud(currentUser.id, op.entry);
-      } else if (op.kind === 'delete' && op.id) {
-        await deleteEntryFromCloud(currentUser.id, op.id);
-      }
-      queue = queue.slice(1);
-      saveSyncQueue(currentUser.id, queue);
-      syncedCount += 1;
-    }
+    const { synced, error } = await drainSyncQueue({
+      userId,
+      isActive,
+      send: (op) => sendSyncOp(userId, op)
+    });
+    if (!isActive()) return synced;
 
+    if (error) {
+      setSyncStatus(isLikelyNetworkError(error) ? 'offline' : 'pending');
+      return synced;
+    }
     persistCurrentUserSnapshot();
     setSyncStatus('ok');
-    if (syncedCount > 0 && showSyncedToast) {
+    if (synced > 0 && showSyncedToast) {
       showToast('Dados sincronizados na nuvem', { duration: 3000 });
     }
-    return syncedCount;
-  } catch (err) {
-    setSyncStatus(isLikelyNetworkError(err) ? 'offline' : 'pending');
-    return syncedCount;
+    return synced;
   } finally {
-    isFlushingQueue = false;
+    if (activeFlushRun === run) activeFlushRun = null;
   }
 }
 
@@ -387,7 +421,7 @@ function setSyncStatus(state) {
     text.textContent = statusLabel;
     badge.title = statusLabel;
     badge.setAttribute('aria-label', `Sincronização: ${statusLabel}`);
-    badge.className = `sh-sync-badge sh-mobile-hide inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${cfg.badge}`;
+    badge.className = `sh-sync-badge sh-mobile-hide inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${cfg.badge}`;
     if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${cfg.dot}`;
   }
 
@@ -396,7 +430,7 @@ function setSyncStatus(state) {
   const menuText = document.getElementById('userMenuSyncText');
   if (menuText) menuText.textContent = statusLabel;
   if (menuBadge) {
-    menuBadge.className = `mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border ${cfg.badge}`;
+    menuBadge.className = `mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border ${cfg.badge}`;
   }
   if (menuDot) menuDot.className = `w-1.5 h-1.5 rounded-full ${cfg.dot}`;
 
@@ -488,12 +522,12 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
     return true;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (shouldQueueChange()) {
     enqueueLocalSync({ kind: 'settings', settings: nextSettings });
     updateHeaderUserInfo();
-    setSyncStatus('offline');
+    dispatchQueuedChange();
     renderAll();
-    if (!silentToast) showToast('Parâmetros salvos no aparelho (aguardando conexão)');
+    if (!silentToast) showToast(queuedChangeMessage('Parâmetros salvos no aparelho (aguardando conexão)'));
     return true;
   }
 
@@ -551,11 +585,11 @@ const modals = createModalManager({
       return true;
     }
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (shouldQueueChange()) {
       enqueueLocalSync({ kind: 'upsert', entry: entryObj });
-      setSyncStatus('offline');
+      dispatchQueuedChange();
       renderAll();
-      showToast('Salvo no aparelho — será enviado ao reconectar');
+      showToast(queuedChangeMessage('Salvo no aparelho — será enviado ao reconectar'));
       return true;
     }
 
@@ -593,9 +627,9 @@ const modals = createModalManager({
       return true;
     }
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (shouldQueueChange()) {
       newEntries.forEach((entry) => enqueueLocalSync({ kind: 'upsert', entry }));
-      setSyncStatus('offline');
+      dispatchQueuedChange();
       renderAll();
       return true;
     }
@@ -633,9 +667,9 @@ const modals = createModalManager({
       return true;
     }
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (shouldQueueChange()) {
       enqueueLocalSync({ kind: 'delete', id });
-      setSyncStatus('offline');
+      dispatchQueuedChange();
       renderAll();
       return true;
     }
@@ -766,6 +800,10 @@ function updateSimulator(cachedProjectedMins = null) {
   const slider = document.getElementById('simDaysSlider');
   const maxSuggestedDays = Math.max(15, Math.min(60, Math.ceil(Math.max(0, projectedMins) / dailyMins) + 5));
   slider.max = String(maxSuggestedDays);
+  if (!slider.dataset.touched) {
+    // Valor inicial: 1 dia, ou meio período quando o saldo não cobre um dia inteiro
+    slider.value = projectedMins >= dailyMins ? '1' : '0.5';
+  }
   if (parseFloat(slider.value) > maxSuggestedDays) slider.value = String(maxSuggestedDays);
 
   const simDays = Math.max(0.5, parseFloat(slider.value) || 1);
@@ -826,14 +864,14 @@ function getFilteredEntriesState() {
 
 function buildCategoryBadgeHtml(item, extraClass = 'ml-1.5') {
   if (isInitialBalanceEntry(item)) {
-    return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">Saldo Inicial</span>`;
+    return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">Saldo Inicial</span>`;
   }
   if (isWriteOffEntry(item)) {
-    return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Encerramento / Baixa</span>`;
+    return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Encerramento / Baixa</span>`;
   }
   if (!item.category || item.category === 'manual') return '';
   const label = ENTRY_CATEGORIES[item.category]?.label || item.category;
-  return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(label)}</span>`;
+  return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(label)}</span>`;
 }
 
 function buildWorkedSubtextHtml(item) {
@@ -841,7 +879,7 @@ function buildWorkedSubtextHtml(item) {
   const worked = Number(item.workedMinutes);
   const mult = Number(item.multiplier || 1);
   if (!worked || (worked === Number(item.minutes) && mult === 1)) return '';
-  return `<div class="text-[10px] font-normal text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">Trab. ${formatVisibleHHMM(worked)} × ${mult}x</div>`;
+  return `<div class="text-[11px] font-normal text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">Trab. ${formatVisibleHHMM(worked)} × ${mult}x</div>`;
 }
 
 function buildActionButtonsHtml(item) {
@@ -885,6 +923,88 @@ function getMobileCompactTitle(item) {
     if (cleaned) return cleaned;
   }
   return raw;
+}
+
+// Verde = ganho, vermelho = folga tirada, laranja = previsto
+function getEntryAmountClass(item) {
+  if (item.status !== 'realized') return 'text-amber-700 dark:text-amber-400';
+  return item.type === 'credit' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+}
+
+function formatMonthHeading(isoDate) {
+  const [year, month] = String(isoDate).split('-');
+  return `${MONTH_NAMES[Number(month) - 1] || month} ${year}`;
+}
+
+function getWeekdayShort(isoDate) {
+  const [year, month, day] = String(isoDate).split('-').map(Number);
+  return WEEKDAY_SHORT[new Date(year, month - 1, day).getDay()] || '';
+}
+
+function buildEntryRowHtml(item, remainingMap, todayISO) {
+  const isCredit = item.type === 'credit';
+  const isRealized = item.status === 'realized';
+  const urgentNote = isCredit ? formatUrgentExpiryCardNote(item, remainingMap.get(item.id) ?? item.minutes, todayISO) : null;
+  const indicatorColor = !isRealized ? 'bg-amber-500' : isCredit ? 'bg-emerald-500' : 'bg-rose-500';
+  const displayTitle = getMobileCompactTitle(item);
+  const category = getMobileCompactCategoryLabel(item);
+  const urgentText = urgentNote && privacyMode ? urgentNote.text.replace(/\d{2,}:\d{2}/g, '••:••') : urgentNote?.text;
+  const meta = [
+    category.toLowerCase() === displayTitle.toLowerCase() ? '' : `<span class="truncate">${escapeHtml(category)}</span>`,
+    isRealized ? '' : '<span class="sh-tag is-planned">Previsto</span>',
+    urgentNote?.isExpired ? '<span class="sh-tag is-expired">Vencida</span>' : '',
+    item.isDemo ? '<span class="sh-tag">Exemplo</span>' : ''
+  ].join('');
+
+  return `
+    <button type="button" data-entry-id="${escapeHtml(item.id)}" class="mobile-entry-card">
+      <span aria-hidden="true" class="sh-entry-indicator ${indicatorColor}"></span>
+      <span class="sr-only">${formatDateBR(item.date)}</span>
+      <span aria-hidden="true" class="sh-entry-day"><strong>${escapeHtml(item.date.slice(8, 10))}</strong>${getWeekdayShort(item.date)}</span>
+      <span class="sh-entry-body">
+        <span class="sh-entry-title">${escapeHtml(displayTitle)}</span>
+        ${meta ? `<span class="sh-entry-meta">${meta}</span>` : ''}
+        ${urgentNote ? `<span class="sh-entry-expiry ${urgentNote.isExpired ? 'is-expired' : ''}">${escapeHtml(urgentText)}</span>` : ''}
+      </span>
+      <span class="sh-entry-amount ${getEntryAmountClass(item)}">${formatVisibleHHMM(item.deltaMinutes, true)}</span>
+    </button>`;
+}
+
+function buildEntryMonthsHtml(rows, remainingMap, todayISO) {
+  const months = [];
+  for (const item of rows) {
+    const key = item.date.slice(0, 7);
+    if (months[months.length - 1]?.key !== key) months.push({ key, items: [] });
+    months[months.length - 1].items.push(item);
+  }
+  return months.map(({ key, items }) => `
+    <section class="sh-entry-month" aria-label="${escapeHtml(formatMonthHeading(key))}">
+      <h3>${escapeHtml(formatMonthHeading(key))}</h3>
+      <div class="sh-entry-group">${items.map((item) => buildEntryRowHtml(item, remainingMap, todayISO)).join('')}</div>
+    </section>`).join('');
+}
+
+// Mesma ordem usada no desconto das folgas: o que vence antes sai primeiro
+function renderAsideDeadlines(chrono, remainingMap, todayISO) {
+  const section = document.getElementById('asideDeadlines');
+  const list = document.getElementById('asideDeadlinesList');
+  if (!section || !list) return;
+  const open = chrono
+    .filter((item) => item.type === 'credit' && item.expiry && (remainingMap.get(item.id) || 0) > 0)
+    .sort((a, b) => a.expiry.localeCompare(b.expiry))
+    .slice(0, 4);
+  section.classList.toggle('hidden', open.length === 0);
+  list.innerHTML = open.map((item) => {
+    const isExpired = item.expiry < todayISO;
+    return `
+      <li>
+        <span class="sh-entry-body">
+          <span class="sh-entry-title">${escapeHtml(getMobileCompactTitle(item))}</span>
+          <span class="sh-entry-expiry ${isExpired ? 'is-expired' : 'is-neutral'}">${isExpired ? 'Venceu' : 'Vence'} em ${formatDateBR(item.expiry)}</span>
+        </span>
+        <span class="sh-entry-amount text-slate-800 dark:text-slate-200">${formatVisibleHHMM(remainingMap.get(item.id))}</span>
+      </li>`;
+  }).join('');
 }
 
 function syncMobileFilterIndicators() {
@@ -935,7 +1055,7 @@ function syncSearchPlaceholder() {
   if (!input) return;
   input.placeholder = window.innerWidth < 768
     ? 'Buscar...'
-    : 'Buscar por evento, feriado ou observação... (atalho: /)';
+    : 'Buscar lançamento';
 }
 
 // ==================== RENDERIZAÇÃO PRINCIPAL ====================
@@ -982,11 +1102,11 @@ function renderAll() {
   const heroDaysEl = document.getElementById('heroRealizedDays');
   if (heroRealizedEl) {
     if (summary.realizedMinutes > 0) {
-      heroRealizedEl.className = 't-subtle-number text-3xl font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 tracking-tight';
+      heroRealizedEl.className = 't-subtle-number sh-hero-value font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 tracking-tight';
     } else if (summary.realizedMinutes < 0) {
-      heroRealizedEl.className = 't-subtle-number text-3xl font-extrabold font-mono tabular-nums text-rose-600 dark:text-rose-400 tracking-tight';
+      heroRealizedEl.className = 't-subtle-number sh-hero-value font-extrabold font-mono tabular-nums text-rose-600 dark:text-rose-400 tracking-tight';
     } else {
-      heroRealizedEl.className = 't-subtle-number text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight';
+      heroRealizedEl.className = 't-subtle-number sh-hero-value font-extrabold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight';
     }
     setSubtleNumberValue(heroRealizedEl, nextRealizedText, prevRealizedMins, summary.realizedMinutes);
   }
@@ -997,24 +1117,33 @@ function renderAll() {
       ? 'text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 tabular-nums'
       : 'text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 tabular-nums';
   }
-  const heroProjRow = document.getElementById('heroProjectedRow');
   const heroProjHoursEl = document.getElementById('heroProjectedHours');
-  if (heroProjRow && heroProjHoursEl) {
-    const hasProjectedDiff = summary.projectedMinutes !== summary.realizedMinutes;
-    heroProjRow.classList.toggle('hidden', !hasProjectedDiff);
-    heroProjHoursEl.textContent = formatVisibleHHMM(summary.projectedMinutes, true);
-  }
+  if (heroProjHoursEl) heroProjHoursEl.textContent = formatVisibleHHMM(summary.projectedMinutes, true);
   const heroCreditsEl = document.getElementById('heroCreditsHours');
   const heroDebitsEl = document.getElementById('heroDebitsHours');
-  if (heroCreditsEl) heroCreditsEl.textContent = formatVisibleHHMM(summary.creditsMinutes, true);
-  if (heroDebitsEl) heroDebitsEl.textContent = formatVisibleHHMM(-summary.debitsMinutes, false);
+  if (heroCreditsEl) heroCreditsEl.textContent = formatVisibleHHMM(summary.realizedCreditsMinutes, true);
+  if (heroDebitsEl) heroDebitsEl.textContent = formatVisibleHHMM(-summary.realizedDebitsMinutes, false);
+  // Previstos ficam em linha própria para que entradas − folgas tiradas feche com o saldo atual
+  const plannedCredits = summary.creditsMinutes - summary.realizedCreditsMinutes;
+  const plannedDebits = summary.debitsMinutes - summary.realizedDebitsMinutes;
+  document.getElementById('heroPlannedRow')?.classList.toggle('hidden', plannedCredits <= 0 && plannedDebits <= 0);
+  const plannedCreditsEl = document.getElementById('heroPlannedCreditsHours');
+  const plannedDebitsEl = document.getElementById('heroPlannedDebitsHours');
+  if (plannedCreditsEl) {
+    plannedCreditsEl.textContent = formatVisibleHHMM(plannedCredits, true);
+    plannedCreditsEl.classList.toggle('hidden', plannedCredits <= 0);
+  }
+  if (plannedDebitsEl) {
+    plannedDebitsEl.textContent = formatVisibleHHMM(-plannedDebits, false);
+    plannedDebitsEl.classList.toggle('hidden', plannedDebits <= 0);
+  }
 
   const secHoursEl = document.getElementById('mobileSecondaryBalanceHours');
   const secDaysEl = document.getElementById('mobileSecondaryBalanceDays');
   if (secHoursEl) {
     secHoursEl.textContent = formatVisibleHHMM(summary.realizedMinutes, true);
     secHoursEl.className = summary.realizedMinutes > 0
-      ? 'font-mono font-bold text-emerald-600 dark:text-emerald-400'
+      ? 'font-mono font-bold text-emerald-700 dark:text-emerald-400'
       : summary.realizedMinutes < 0
         ? 'font-mono font-bold text-rose-600 dark:text-rose-400'
         : 'font-mono font-bold text-slate-900 dark:text-white';
@@ -1025,27 +1154,18 @@ function renderAll() {
 
   const alertSummary = buildExpiryAlertSummary(urgentItems, {
     isFilteredExpiring: quickFilter === 'expiring',
-    summaryProjectedMinutes: summary.projectedMinutes
+    summaryProjectedMinutes: summary.projectedMinutes,
+    openMinutes: summary.openMinutes
   });
   const alertBanner = document.getElementById('expiryAlertBanner');
   if (alertSummary && alertBanner) {
-    const toneClasses = alertSummary.tone === 'filtered'
-      ? 'min-h-[42px] w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-medium cursor-pointer hover:bg-slate-200/70 dark:hover:bg-slate-800/80 transition'
-      : alertSummary.tone === 'expired'
-        ? 'min-h-[42px] w-full rounded-xl border border-rose-200/80 dark:border-rose-800/60 bg-rose-50/80 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200 px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-medium cursor-pointer hover:bg-rose-100/70 dark:hover:bg-rose-950/50 transition'
-        : 'min-h-[42px] w-full rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/25 text-amber-900 dark:text-amber-200 px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-medium cursor-pointer hover:bg-amber-100/70 dark:hover:bg-amber-950/45 transition';
-    alertBanner.className = toneClasses;
+    alertBanner.className = `sh-hero-alert is-${alertSummary.tone}`;
     alertBanner.setAttribute('aria-pressed', String(quickFilter === 'expiring'));
 
     const iconWrap = document.getElementById('expiryAlertIconWrap');
     if (iconWrap) {
       const iconName = alertSummary.tone === 'filtered' ? 'filter' : 'alert-triangle';
-      const iconColor = alertSummary.tone === 'filtered'
-        ? 'text-indigo-500 dark:text-indigo-400'
-        : alertSummary.tone === 'expired'
-          ? 'text-rose-500 dark:text-rose-400'
-          : 'text-amber-500 dark:text-amber-400';
-      iconWrap.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 ${iconColor}"></i>`;
+      iconWrap.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
     }
     const textEl = document.getElementById('expiryAlertText');
     if (textEl) {
@@ -1056,17 +1176,13 @@ function renderAll() {
     const actionEl = document.getElementById('expiryAlertActionLabel');
     if (actionEl) {
       actionEl.textContent = alertSummary.actionLabel;
-      actionEl.className = alertSummary.tone === 'filtered'
-        ? 'shrink-0 text-xs font-semibold text-indigo-600 dark:text-indigo-400 whitespace-nowrap'
-        : alertSummary.tone === 'expired'
-          ? 'shrink-0 text-xs font-semibold text-rose-700 dark:text-rose-300 whitespace-nowrap'
-          : 'shrink-0 text-xs font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap';
     }
   } else if (alertBanner) {
     alertBanner.className = 'hidden';
   }
 
   syncExpiringQuickPill(alertSummary);
+  renderAsideDeadlines(chrono, remainingMap, todayISO);
 
   document.getElementById('clearFiltersBtn').classList.toggle('hidden', !hasActiveFilters);
 
@@ -1091,6 +1207,9 @@ function renderAll() {
   const emptyOnboarding = document.getElementById('emptyOnboarding');
   const emptyFiltered = document.getElementById('emptyFiltered');
 
+  // Sem lançamentos não há o que filtrar: mostra só as opções para começar
+  document.getElementById('tabPanel-extrato')?.classList.toggle('sh-no-entries', chrono.length === 0 && !hasActiveFilters);
+
   if (visibleRows.length === 0) {
     tbody.innerHTML = '';
     mobileContainer.innerHTML = '';
@@ -1112,7 +1231,7 @@ function renderAll() {
         ? `${formatDateBR(item.expiry)}${expInfo.isExpired ? ' (Vencido)' : ''}`
         : expInfo.label;
       const multTag = isCredit && item.multiplier && Number(item.multiplier) !== 1
-        ? `<span class="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 ml-1">(${item.multiplier}x)</span>`
+        ? `<span class="text-xs font-mono text-indigo-600 dark:text-indigo-400 ml-1">(${item.multiplier}x)</span>`
         : '';
       const catBadge = buildCategoryBadgeHtml(item);
       const workedSub = buildWorkedSubtextHtml(item);
@@ -1132,7 +1251,7 @@ function renderAll() {
               ${isRealized ? 'Realizado' : 'Previsto'}
             </span>
           </td>
-          <td class="py-3.5 px-4 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+          <td class="py-3.5 px-4 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap ${getEntryAmountClass(item)}">
             <div>${formatVisibleHHMM(item.deltaMinutes, true)}${multTag}</div>
             ${workedSub}
           </td>
@@ -1141,7 +1260,7 @@ function renderAll() {
           </td>
           <td class="py-3.5 px-4 whitespace-nowrap">
             ${isCredit && item.expiry
-          ? `<span class="inline-block px-2 py-0.5 rounded-md border text-[11px] font-medium tabular-nums ${expInfo.badgeClass}">${escapeHtml(expLabel)}</span>`
+          ? `<span class="inline-block px-2 py-0.5 rounded-md border text-xs font-medium tabular-nums ${expInfo.badgeClass}">${escapeHtml(expLabel)}</span>`
           : '<span class="text-xs text-slate-400">—</span>'}
           </td>
           <td class="py-3.5 px-4 text-right whitespace-nowrap">
@@ -1153,54 +1272,7 @@ function renderAll() {
       `;
     }).join('');
 
-    mobileContainer.innerHTML = pagedRows.map((item) => {
-      const safeId = escapeHtml(item.id);
-      const isCredit = item.type === 'credit';
-      const isRealized = item.status === 'realized';
-      const remMins = remainingMap.get(item.id) ?? item.minutes;
-      const urgentNote = isCredit ? formatUrgentExpiryCardNote(item, remMins, todayISO) : null;
-      const indicatorColor = !isRealized
-        ? 'bg-amber-500'
-        : isCredit
-          ? 'bg-emerald-500'
-          : 'bg-rose-500';
-      const displayTitle = getMobileCompactTitle(item);
-      const simpleCat = getMobileCompactCategoryLabel(item);
-      const plannedPill = isRealized
-        ? ''
-        : '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 shrink-0">Previsto</span>';
-      const demoPill = item.isDemo
-        ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 shrink-0">Exemplo</span>'
-        : '';
-      const urgentDisplayText = urgentNote
-        ? (privacyMode ? urgentNote.text.replace(/\d{2,}:\d{2}/g, '••:••') : urgentNote.text)
-        : '';
-      const urgentLineHtml = urgentNote
-        ? `<div class="mt-1 flex items-center gap-1.5 text-[11px] font-medium ${urgentNote.isExpired ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'} min-w-0">
-             <span class="w-1.5 h-1.5 rounded-full ${urgentNote.isExpired ? 'bg-rose-500' : 'bg-amber-500'} shrink-0"></span>
-             <span class="truncate">${escapeHtml(urgentDisplayText)}</span>
-           </div>`
-        : '';
-
-      return `
-        <button type="button" data-entry-id="${safeId}" class="mobile-entry-card w-full min-h-[64px] text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-3 active:scale-[0.99] hover:bg-slate-50/70 dark:hover:bg-slate-800/60 transition min-w-0">
-          <span aria-hidden="true" class="sh-entry-indicator ${indicatorColor}"></span>
-          <div class="min-w-0 flex-1">
-            <div class="font-semibold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(displayTitle)}</div>
-            <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5 min-w-0">
-              <span class="font-mono tabular-nums shrink-0">${formatDateBR(item.date)}</span>
-              <span aria-hidden="true" class="shrink-0">•</span>
-              <span class="truncate">${escapeHtml(simpleCat)}</span>
-              ${plannedPill}${demoPill}
-            </div>
-            ${urgentLineHtml}
-          </div>
-          <div class="font-mono text-sm font-extrabold tabular-nums whitespace-nowrap shrink-0 ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
-            ${formatVisibleHHMM(item.deltaMinutes, true)}
-          </div>
-        </button>
-      `;
-    }).join('');
+    mobileContainer.innerHTML = buildEntryMonthsHtml(pagedRows, remainingMap, todayISO);
 
     if (paginationBar && loadMoreBtn) {
       paginationBar.classList.toggle('hidden', remainingHiddenCount === 0);
@@ -1278,9 +1350,9 @@ async function handleConfirmRealized(id, btn) {
     return;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (shouldQueueChange()) {
     enqueueLocalSync({ kind: 'upsert', entry: updated });
-    setSyncStatus('offline');
+    dispatchQueuedChange();
     renderAll();
     showToast(`"${updated.title}" confirmado no aparelho!`);
     delete btn.dataset.busy;
@@ -1327,9 +1399,9 @@ async function restoreDeletedEntry(deletedItem) {
     return;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (shouldQueueChange()) {
     enqueueLocalSync({ kind: 'upsert', entry: deletedItem });
-    setSyncStatus('offline');
+    dispatchQueuedChange();
     renderAll();
     showToast('Lançamento restaurado no aparelho!');
     return;
@@ -1385,11 +1457,11 @@ async function handleDeleteEntry(id) {
     return;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (shouldQueueChange()) {
     enqueueLocalSync({ kind: 'delete', id });
-    setSyncStatus('offline');
+    dispatchQueuedChange();
     renderAll();
-    showToast(`"${deletedItem.title}" excluído (offline)`, undoToastOpts);
+    showToast(`"${deletedItem.title}" excluído${isBrowserOffline() ? ' (offline)' : ''}`, undoToastOpts);
     return;
   }
 
@@ -1469,8 +1541,8 @@ function openEntryDetailModal(item) {
   const statusBadge = document.getElementById('entryDetailStatusBadge');
   statusBadge.textContent = isRealized ? 'Realizado' : 'Previsto';
   statusBadge.className = isRealized
-    ? 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-    : 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
+    ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+    : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
 
   document.getElementById('entryDetailTypeLabel').textContent = isCredit ? 'Crédito no banco' : 'Folga / saída';
   const deltaEl = document.getElementById('entryDetailDelta');
@@ -1687,8 +1759,8 @@ function switchMainTab(tabName, { animate = true } = {}) {
     const mobBtn = document.getElementById(`mobileNavBtn-${t}`);
     if (mobBtn) {
       mobBtn.className = t === tabName
-        ? 'mobile-nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 min-w-0'
-        : 'mobile-nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 min-w-0';
+        ? 'mobile-nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 min-w-0'
+        : 'mobile-nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 min-w-0';
       const pill = mobBtn.querySelector('.mobile-nav-pill');
       if (pill) {
         pill.className = t === tabName
@@ -1770,6 +1842,7 @@ document.getElementById('expiryBreakdownContainer')?.addEventListener('click', (
   const slider = document.getElementById('simDaysSlider');
   if (Number(slider.max) < suggestedDays) slider.max = String(Math.ceil(suggestedDays));
   slider.value = String(suggestedDays);
+  slider.dataset.touched = 'true';
   updateSimulator();
   slider.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
   showToast(`Simulador ajustado para ${formatSimulatedDaysLabel(suggestedDays)} (${formatVisibleHHMM(remMins)} a vencer)`);
@@ -1850,9 +1923,7 @@ document.getElementById('statusFilter').addEventListener('change', () => {
   renderAll();
 });
 
-function toggleSortOrder() {
-  sortAscending = !sortAscending;
-  entriesVisibleLimit = ENTRIES_PAGE_SIZE;
+function syncSortOrderUI() {
   const label = sortAscending ? 'Mais antigos' : 'Mais recentes';
   document.getElementById('sortOrderLabel').textContent = label;
   const mirrorBtn = document.getElementById('mobileSortMirrorBtn');
@@ -1860,6 +1931,12 @@ function toggleSortOrder() {
     mirrorBtn.title = label;
     mirrorBtn.setAttribute('aria-label', `Ordenação: ${label}`);
   }
+}
+
+function toggleSortOrder() {
+  sortAscending = !sortAscending;
+  entriesVisibleLimit = ENTRIES_PAGE_SIZE;
+  syncSortOrderUI();
   renderAll();
 }
 
@@ -1906,7 +1983,10 @@ document.getElementById('openHolidaysBtn').addEventListener('click', () => modal
 document.getElementById('mobileNavHolidaysBtn')?.addEventListener('click', () => modals.openHolidaysModal());
 
 // Simulador
-document.getElementById('simDaysSlider').addEventListener('input', () => updateSimulator());
+document.getElementById('simDaysSlider').addEventListener('input', (e) => {
+  e.currentTarget.dataset.touched = 'true';
+  updateSimulator();
+});
 document.getElementById('scheduleFromSimBtn').addEventListener('click', () => {
   const simDays = Math.max(0.5, parseFloat(document.getElementById('simDaysSlider').value) || 1);
   const dailyMins = Number(settings.dailyMinutes) || 480;
@@ -2340,10 +2420,10 @@ function handleJsonImportChange(event) {
         return;
       }
 
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (shouldQueueChange()) {
         if (parsed.settings) enqueueLocalSync({ kind: 'settings', settings });
         validEntries.forEach((clean) => enqueueLocalSync({ kind: 'upsert', entry: clean }));
-        setSyncStatus('offline');
+        dispatchQueuedChange();
         updateHeaderUserInfo();
         modals.closeSettingsModal();
         exportModal.closeExportModal();
@@ -2540,16 +2620,16 @@ function renderCyclesModal() {
     } else {
       listEl.innerHTML = archivedCycles.map((c) => {
         const bal = Number(c.finalBalanceMinutes) || 0;
-        const balCls = bal < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400';
+        const balCls = bal < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400';
         return `
           <button type="button" data-cycle-id="${escapeHtml(c.id)}" class="cycle-history-item w-full min-h-[56px] p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center justify-between gap-3 text-left transition">
             <div class="min-w-0 flex-1">
               <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(c.name)}</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(c.ruleSummary || '')} • Encerrado em ${formatDateBR(c.closedAt)}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(c.ruleSummary || '')} • Encerrado em ${formatDateBR(c.closedAt)}</p>
             </div>
             <div class="shrink-0 text-right">
               <span class="font-mono text-xs sm:text-sm font-extrabold tabular-nums ${balCls}">${formatVisibleHHMM(bal, true)}</span>
-              <span class="block text-[10px] text-slate-400">${c.entriesCount || 0} reg.</span>
+              <span class="block text-[11px] text-slate-400">${c.entriesCount || 0} reg.</span>
             </div>
           </button>
         `;
@@ -2603,9 +2683,9 @@ function openCycleDetailModal(cycle) {
           <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
             <div class="min-w-0 flex-1">
               <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(item.title)}</p>
-              <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">${formatDateBR(item.date)}</p>
+              <p class="text-xs font-mono text-slate-500 dark:text-slate-400">${formatDateBR(item.date)}</p>
             </div>
-            <span class="font-mono text-xs font-bold tabular-nums shrink-0 ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatVisibleHHMM(delta, true)}</span>
+            <span class="font-mono text-xs font-bold tabular-nums shrink-0 ${isCredit ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatVisibleHHMM(delta, true)}</span>
           </div>
         `;
       }).join('');
@@ -2655,6 +2735,13 @@ async function handleExecuteCycleRollover(mode) {
   entries = nextEntries;
   persistCurrentUserSnapshot();
 
+  // Mesma ordem segura do envio direto: arquiva, insere o novo ciclo e só depois exclui os antigos
+  const enqueueRollover = () => {
+    enqueueLocalSync({ kind: 'cycles', cycles: archivedCycles });
+    for (const newItem of nextEntries) enqueueLocalSync({ kind: 'upsert', entry: newItem });
+    for (const oldItem of prevEntries) enqueueLocalSync({ kind: 'delete', id: oldItem.id, guarded: true });
+  };
+
   if (isGuestMode && !currentUser) {
     setSyncStatus('local');
     renderAll();
@@ -2664,11 +2751,9 @@ async function handleExecuteCycleRollover(mode) {
     return;
   }
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    for (const oldItem of prevEntries) enqueueLocalSync({ kind: 'delete', id: oldItem.id });
-    for (const newItem of nextEntries) enqueueLocalSync({ kind: 'upsert', entry: newItem });
-    enqueueLocalSync({ kind: 'cycles', cycles: archivedCycles });
-    setSyncStatus('offline');
+  if (shouldQueueChange()) {
+    enqueueRollover();
+    dispatchQueuedChange();
     renderAll();
     renderCyclesModal();
     document.getElementById('newCycleWizard')?.classList.add('hidden');
@@ -2677,23 +2762,24 @@ async function handleExecuteCycleRollover(mode) {
   }
 
   try {
-    await deleteAllEntriesFromCloud(currentUser.id, setSyncStatus);
-    if (nextEntries.length > 0) {
-      await upsertEntriesBatchToCloud(currentUser.id, nextEntries, setSyncStatus);
+    const { cycleResult: cycleCloudRes, deletesPending } = await commitCycleRollover({
+      saveCycles: () => saveArchivedCyclesToCloud(currentUser.id, archivedCycles, setSyncStatus),
+      insertNext: () => upsertEntriesBatchToCloud(currentUser.id, nextEntries, setSyncStatus),
+      deletePrevious: () => deleteEntriesFromCloud(currentUser.id, prevEntries.map((item) => item.id), setSyncStatus)
+    });
+    if (deletesPending) {
+      for (const oldItem of prevEntries) enqueueLocalSync({ kind: 'delete', id: oldItem.id });
+      dispatchQueuedChange();
     }
-    const cycleCloudRes = await saveArchivedCyclesToCloud(currentUser.id, archivedCycles, setSyncStatus);
-    saveSyncQueue(currentUser.id, []);
     renderAll();
     renderCyclesModal();
     document.getElementById('newCycleWizard')?.classList.add('hidden');
     showToast(cycleCloudRes?.schemaPending
       ? 'Ciclo arquivado neste aparelho (execute o SQL archived_cycles para sincronizar histórico na nuvem).'
-      : 'Ciclo arquivado e sincronizado na nuvem!');
+      : (deletesPending ? 'Ciclo arquivado — concluindo a sincronização' : 'Ciclo arquivado e sincronizado na nuvem!'));
   } catch (err) {
     if (isLikelyNetworkError(err)) {
-      for (const oldItem of prevEntries) enqueueLocalSync({ kind: 'delete', id: oldItem.id });
-      for (const newItem of nextEntries) enqueueLocalSync({ kind: 'upsert', entry: newItem });
-      enqueueLocalSync({ kind: 'cycles', cycles: archivedCycles });
+      enqueueRollover();
       setSyncStatus('offline');
       renderAll();
       renderCyclesModal();
@@ -2704,7 +2790,10 @@ async function handleExecuteCycleRollover(mode) {
     archivedCycles = prevCycles;
     saveArchivedCycles(currentUser.id, prevCycles);
     entries = prevEntries;
-    persistCurrentUserSnapshot();
+    // Desfaz na nuvem o que possa ter sido gravado antes da falha; os lançamentos antigos seguem lá
+    enqueueLocalSync({ kind: 'cycles', cycles: prevCycles });
+    for (const newItem of nextEntries) enqueueLocalSync({ kind: 'delete', id: newItem.id });
+    dispatchQueuedChange();
     renderAll();
     showToast('Erro ao sincronizar virada de ciclo — revertido');
   }
@@ -3029,20 +3118,20 @@ authController = setupAuth({
   },
   async onBeforeLogout() {
     if (!currentUser?.id) return true;
-    const pendingQueue = loadSyncQueue(currentUser.id);
-    if (!pendingQueue.length) return true;
+    const pendingCount = countStoredPendingOps();
+    if (!pendingCount) return true;
     return modals.confirmDialog({
       title: 'Alterações ainda não enviadas',
-      message: formatPendingLogoutWarning(pendingQueue.length),
+      message: formatPendingLogoutWarning(pendingCount),
       confirmText: 'Sair mesmo assim',
       cancelText: 'Cancelar',
       variant: 'danger'
     });
   },
-  async onSignedOut({ clearStorage = true } = {}) {
+  async onSignedOut({ clearStorage = true, keepPendingSync = false } = {}) {
     if (clearStorage) {
       clearPendingRulePreset();
-      await clearClientUserStorage();
+      await clearClientUserStorage({ keepPendingSync });
     }
     currentUser = null;
     isGuestMode = false;
@@ -3053,10 +3142,11 @@ authController = setupAuth({
     activeDetailCycle = null;
     pendingMigrationState = null;
     quickFilter = 'all';
-    sortAscending = true;
+    sortAscending = false;
+    syncSortOrderUI();
     entriesVisibleLimit = ENTRIES_PAGE_SIZE;
     lastRenderedRealizedMinutes = null;
-    isFlushingQueue = false;
+    activeFlushRun = null;
     syncAlertDismissedState = null;
     defaultTemplatesCache = { emailTemplate: '', whatsappTemplate: '' };
     renderedChronoById = new Map();
@@ -3084,6 +3174,7 @@ authController = setupAuth({
     if (labelEl) labelEl.textContent = 'Perfil';
     if (menuFullName) menuFullName.textContent = 'Minha Conta';
     if (menuSubInfo) menuSubInfo.textContent = 'Backup automático na nuvem';
+    return { pendingCount: countStoredPendingOps() };
   },
   async onSessionReady(user, meta = {}) {
     currentUser = user;

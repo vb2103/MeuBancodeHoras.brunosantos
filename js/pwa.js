@@ -229,10 +229,11 @@ export function collectUserStorageKeysToClear(storage) {
   return keys;
 }
 
-function removeKeysFromStorage(storage) {
+function removeKeysFromStorage(storage, { keepPendingSync = false } = {}) {
   if (!storage) return 0;
   try {
-    const toRemove = collectUserStorageKeysToClear(storage);
+    const toRemove = collectUserStorageKeysToClear(storage)
+      .filter((key) => !(keepPendingSync && key.startsWith(STORAGE_KEYS.QUEUE_PREFIX)));
     for (const key of toRemove) {
       storage.removeItem(key);
     }
@@ -279,13 +280,15 @@ function deleteIdbDatabaseSafe(idb, dbName) {
 /**
  * Limpa integralmente chaves de usuário em localStorage, sessionStorage e bancos IndexedDB.
  * Mantém intacto o Cache Storage do Service Worker.
+ * `keepPendingSync` preserva alterações não enviadas quando a sessão cai sem o usuário pedir para sair.
  */
 export async function clearClientUserStorage({
   local = typeof globalThis.localStorage !== 'undefined' ? globalThis.localStorage : null,
   session = typeof globalThis.sessionStorage !== 'undefined' ? globalThis.sessionStorage : null,
-  idb = typeof globalThis.indexedDB !== 'undefined' ? globalThis.indexedDB : null
+  idb = typeof globalThis.indexedDB !== 'undefined' ? globalThis.indexedDB : null,
+  keepPendingSync = false
 } = {}) {
-  const removedLocal = removeKeysFromStorage(local);
+  const removedLocal = removeKeysFromStorage(local, { keepPendingSync });
   const removedSession = removeKeysFromStorage(session);
 
   let clearedIdbNames = [];

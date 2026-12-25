@@ -32,7 +32,7 @@ export function enqueueSyncOp(queue = [], op) {
 
   if (op.kind === 'delete' && op.id) {
     const filtered = list.filter((item) => !(item.kind !== 'settings' && item.kind !== 'cycles' && (item.id === op.id || item.entry?.id === op.id)));
-    filtered.push({ kind: 'delete', id: op.id, ts: op.ts || Date.now() });
+    filtered.push({ kind: 'delete', id: op.id, ts: op.ts || Date.now(), ...(op.guarded ? { guarded: true } : {}) });
     return filtered;
   }
 
@@ -120,6 +120,59 @@ export function saveSyncQueue(userId, queue, storageOverride) {
       storage.setItem(`${STORAGE_KEYS.QUEUE_PREFIX}${userId}`, JSON.stringify(queue));
     }
   } catch { /* ignore quota error */ }
+}
+
+/**
+ * Envia a fila item a item, relendo o armazenamento a cada passo para respeitar o que o usuário
+ * alterou durante o envio (nunca reenvia uma versão que já foi substituída).
+ * - Falha de rede interrompe; recusa do servidor mantém o item na fila e segue para os demais.
+ * - Itens `guarded` (exclusões da virada de ciclo) só saem se nada falhou antes deles.
+ */
+export async function drainSyncQueue({ userId, send, isActive = () => true, storage } = {}) {
+  const attempted = new Set();
+  let synced = 0;
+  let error = null;
+
+  while (isActive()) {
+    const op = loadSyncQueue(userId, storage).find(
+      (item) => !attempted.has(JSON.stringify(item)) && !(error && item?.guarded)
+    );
+    if (!op) break;
+    const fingerprint = JSON.stringify(op);
+    attempted.add(fingerprint);
+
+    try {
+      await send(op);
+    } catch (err) {
+      error = err;
+      if (isLikelyNetworkError(err)) break;
+      continue;
+    }
+
+    const remaining = loadSyncQueue(userId, storage).filter((item) => JSON.stringify(item) !== fingerprint);
+    saveSyncQueue(userId, remaining, storage);
+    synced += 1;
+  }
+
+  return { synced, error };
+}
+
+/**
+ * Conta alterações ainda não enviadas guardadas neste aparelho (qualquer conta).
+ */
+export function countStoredPendingOps(storageOverride) {
+  const storage = getSafeStorage(storageOverride);
+  if (!storage) return 0;
+  let total = 0;
+  try {
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
+      if (key?.startsWith(STORAGE_KEYS.QUEUE_PREFIX)) {
+        total += loadSyncQueue(key.slice(STORAGE_KEYS.QUEUE_PREFIX.length), storage).length;
+      }
+    }
+  } catch { /* ignore */ }
+  return total;
 }
 
 export function hasCompletedOnboarding(userId, storageOverride) {

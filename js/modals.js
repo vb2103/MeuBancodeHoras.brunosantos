@@ -369,7 +369,7 @@ export function createModalManager(ctx) {
       const btnCls = isSelected
         ? 'min-h-[40px] w-full rounded-xl bg-rose-600 text-white font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition'
         : isWeekend
-          ? 'min-h-[40px] w-full rounded-xl bg-white/80 dark:bg-slate-900/70 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 dark:text-slate-500 font-medium text-xs flex flex-col items-center justify-center gap-0.5 transition'
+          ? 'min-h-[40px] w-full rounded-xl bg-white/80 dark:bg-slate-900/70 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-500 dark:text-slate-400 font-medium text-xs flex flex-col items-center justify-center gap-0.5 transition'
           : 'min-h-[40px] w-full rounded-xl bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-800 dark:text-slate-100 font-semibold text-xs flex flex-col items-center justify-center gap-0.5 border border-slate-200/70 dark:border-slate-700/70 transition';
 
       const dotHtml = isHoliday
@@ -450,8 +450,8 @@ export function createModalManager(ctx) {
 
   const CHIP_ACTIVE_CLS = 'duration-chip min-h-[44px] px-1 rounded-xl border border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-200 ring-1 ring-indigo-500/40 text-xs font-semibold whitespace-nowrap flex items-center justify-center transition';
   const CHIP_INACTIVE_CLS = 'duration-chip min-h-[44px] px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap flex items-center justify-center transition';
-  const DATE_SHORTCUT_ACTIVE_CLS = 'px-2.5 py-1 rounded-lg border border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-200 text-[11px] font-semibold transition';
-  const DATE_SHORTCUT_INACTIVE_CLS = 'px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+  const DATE_SHORTCUT_ACTIVE_CLS = 'px-2.5 py-1 rounded-lg border border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-200 text-xs font-semibold transition';
+  const DATE_SHORTCUT_INACTIVE_CLS = 'px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
 
   function setDurationParts(totalMinutes) {
     const safeMins = Math.max(0, Math.round(Number(totalMinutes) || 0));
@@ -505,8 +505,8 @@ export function createModalManager(ctx) {
 
     if (halfBtn) {
       halfBtn.className = matchedHalf
-        ? CHIP_ACTIVE_CLS.replace('text-xs', 'text-[11px] sm:text-xs')
-        : CHIP_INACTIVE_CLS.replace('text-xs', 'text-[11px] sm:text-xs');
+        ? CHIP_ACTIVE_CLS.replace('text-xs', 'text-xs')
+        : CHIP_INACTIVE_CLS.replace('text-xs', 'text-xs');
       halfBtn.setAttribute('aria-pressed', String(matchedHalf));
     }
     if (fullBtn) {
@@ -545,7 +545,7 @@ export function createModalManager(ctx) {
         `Trabalhado ${formatHHMM(baseMins)} × ${mult}x = ${formattedCredited}`;
 
       if (liveSummary) {
-        liveSummary.innerHTML = `Vai entrar <strong class="font-mono font-bold text-emerald-600 dark:text-emerald-400">${escapeHtml(formattedCredited)}</strong> no banco`;
+        liveSummary.innerHTML = `Vai entrar <strong class="font-mono font-bold text-emerald-700 dark:text-emerald-400">${escapeHtml(formattedCredited)}</strong> no banco`;
       }
       if (liveSub) {
         const expVal = document.getElementById('entryExpiry')?.value;
@@ -824,8 +824,8 @@ export function createModalManager(ctx) {
     document.querySelectorAll('[data-punch-break]').forEach((btn) => {
       const isSelected = btn.dataset.punchBreak === selectedPunchBreakMode;
       btn.className = isSelected
-        ? 'sh-touch-h44 px-2 py-1.5 rounded-xl border border-indigo-500 bg-indigo-600 text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap transition'
-        : 'sh-touch-h44 px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] sm:text-xs font-medium whitespace-nowrap transition';
+        ? 'sh-touch-h44 px-2 py-1.5 rounded-xl border border-indigo-500 bg-indigo-600 text-white text-xs font-semibold whitespace-nowrap transition'
+        : 'sh-touch-h44 px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium whitespace-nowrap transition';
     });
   }
 
@@ -1354,7 +1354,7 @@ export function createModalManager(ctx) {
     if (bridgesBanner) {
       if (bridgeSuggestions.length > 0) {
         const previewBtns = bridgeSuggestions.slice(0, 3).map((b) => `
-          <button type="button" data-bridge-holiday-date="${b.holidayDate}" data-bridge-date="${b.bridgeDate}" data-bridge-holiday-name="${escapeHtml(b.holidayName)}" class="schedule-bridge-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 hover:bg-amber-100/70 dark:hover:bg-amber-900/50 text-[11px] font-semibold text-amber-900 dark:text-amber-200 transition">
+          <button type="button" data-bridge-holiday-date="${b.holidayDate}" data-bridge-date="${b.bridgeDate}" data-bridge-holiday-name="${escapeHtml(b.holidayName)}" class="schedule-bridge-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 hover:bg-amber-100/70 dark:hover:bg-amber-900/50 text-xs font-semibold text-amber-900 dark:text-amber-200 transition">
             ${escapeHtml(b.bridgeLabel)} (${formatDateBR(b.bridgeDate).slice(0, 5)}) — ${escapeHtml(b.holidayName)}
           </button>
         `).join('');
@@ -1395,19 +1395,19 @@ export function createModalManager(ctx) {
 
       let timingBadge = '';
       if (h.isToday) {
-        timingBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Hoje</span>';
+        timingBadge = '<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Hoje</span>';
       } else if (!h.isPast && h.daysDiff <= 45) {
-        timingBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">Em ${h.daysDiff}d</span>`;
+        timingBadge = `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">Em ${h.daysDiff}d</span>`;
       }
 
       const scopeTag = h.scope && h.scope !== 'Nacional'
-        ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${escapeHtml(h.scope)}</span>`
+        ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${escapeHtml(h.scope)}</span>`
         : '';
 
       const bridgeTag = bridge
         ? (bridge.alreadyScheduled
-          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Ponte agendada</span>`
-          : `<button type="button" data-bridge-holiday-date="${h.date}" data-bridge-date="${bridge.bridgeDate}" data-bridge-holiday-name="${escapeHtml(h.name)}" class="schedule-bridge-btn px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-300 transition">Ponte (${formatDateBR(bridge.bridgeDate).slice(0, 5)})</button>`)
+          ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Ponte agendada</span>`
+          : `<button type="button" data-bridge-holiday-date="${h.date}" data-bridge-date="${bridge.bridgeDate}" data-bridge-holiday-name="${escapeHtml(h.name)}" class="schedule-bridge-btn px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-300 transition">Ponte (${formatDateBR(bridge.bridgeDate).slice(0, 5)})</button>`)
         : '';
 
       return `
@@ -1424,10 +1424,10 @@ export function createModalManager(ctx) {
               />
               <span class="min-w-0 flex-1 block">
                 <span class="block text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug break-words">${escapeHtml(h.name)}</span>
-                <span class="mt-0.5 flex items-center gap-1.5 flex-wrap font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                <span class="mt-0.5 flex items-center gap-1.5 flex-wrap font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                   <span>${formatDateBR(h.date)} (${weekday})</span>
                   ${scopeTag}
-                  ${weekend ? '<span class="font-sans text-[10px] font-medium text-amber-600 dark:text-amber-400">• Fim de semana</span>' : ''}
+                  ${weekend ? '<span class="font-sans text-[11px] font-medium text-amber-600 dark:text-amber-400">• Fim de semana</span>' : ''}
                   ${timingBadge}
                 </span>
               </span>
@@ -1437,7 +1437,7 @@ export function createModalManager(ctx) {
 
           <div class="shrink-0 flex items-center">
             ${already
-          ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 whitespace-nowrap">Já no extrato</span>'
+          ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 whitespace-nowrap">Já no extrato</span>'
           : `<button type="button" data-quick-holiday-date="${h.date}" class="quick-add-holiday-btn min-h-[38px] px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-xs font-semibold whitespace-nowrap transition">+ Lançar</button>`
         }
           </div>

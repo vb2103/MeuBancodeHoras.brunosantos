@@ -6,7 +6,8 @@
 - **Separação Limpa (Sem "Ghost Cards"):**
   - **Cards estáticos:** borda fina `1px` (`slate-200` no claro / `slate-800` no escuro) e contraste de superfície sem sombras pesadas redundantes.
   - **Superfícies elevadas reais:** somente modais/bottom sheets, dropdowns, barra fixa mobile e toasts recebem sombra (`shadow-xl` / `shadow-2xl`).
-  - **Cards mobile de lançamento:** borda externa uniforme `1px rounded-2xl` + indicador semântico interno vertical (sem barra lateral espessa `border-l-4` cortando cantos arredondados).
+  - **Lançamentos do Extrato:** agrupados por mês em um cartão `1px rounded-2xl` com linhas separadas por divisória, dos mais recentes para os mais antigos, e indicador semântico interno vertical (sem barra lateral espessa `border-l-4` cortando cantos arredondados).
+  - **Cores do lançamento:** verde = ganho, vermelho = folga tirada, laranja = previsto. Hora vencida usa selo cheio "Vencida", para não se confundir com folga.
 
 ## Sistema Cromático
 | Papel | Tema Claro | Tema Escuro | Uso |
@@ -15,14 +16,14 @@
 | Superfície de card | `#ffffff` (`white`) | `#0f172a` (`slate-900`) | Cards, tabelas e sheets |
 | Superfície secundária | `#f1f5f9` (`slate-100`) | `#1e293b` (`slate-800`) | Inputs, painéis internos e pills |
 | Ação primária / Foco | `#4f46e5` (`indigo-600`) | `#6366f1` / `#818cf8` | CTAs, aba ativa e anel `:focus-visible` |
-| Crédito / Positivo | `#059669` (`emerald-600`) | `#34d399` (`emerald-400`) | Entradas, saldo positivo, confirmação |
+| Crédito / Positivo | `#059669` (`emerald-600`); texto pequeno: `emerald-700` | `#34d399` (`emerald-400`) | Entradas, saldo positivo, confirmação |
 | Débito / Erro | `#e11d48` (`rose-600`) | `#fb7185` (`rose-400`) | Folgas, erros inline, exclusão |
 | Previsto / Alerta | `#d97706` (`amber-600`) | `#fbbf24` (`amber-400`) | Lançamentos previstos, créditos vencendo |
 
 ## Tipografia & Números
 - **UI & Texto:** `Inter` (`system-ui`, `-apple-system`, `sans-serif`).
 - **Horas, Datas & Totais:** `JetBrains Mono` com `font-variant-numeric: tabular-nums` obrigatório para evitar trepidação visual entre digitações e atualizações.
-- **Cabeçalhos:** Preferir *Sentence Case* legível em KPIs e rótulos de formulário; reservar `uppercase tracking-wider` apenas para `<thead>` de tabelas e micro-células estruturais (`10px`).
+- **Cabeçalhos:** Preferir *Sentence Case* legível em KPIs e rótulos de formulário; reservar `uppercase tracking-wider` apenas para `<thead>` de tabelas e micro-células estruturais (`11px`, o menor tamanho permitido no app).
 
 ## Ergonomia, Touch & Acessibilidade (WCAG AA)
 - **Alvos de toque:** mínimo **`44 × 44 px`** em todos os botões, chips, seletores de ano, abas móveis e botões de fechar/voltar.

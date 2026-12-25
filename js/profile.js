@@ -115,13 +115,13 @@ export function createProfileManager(ctx) {
     const confirmVal = confirmPwdInput.value;
     if (!confirmVal) {
       pwdMatchHint.textContent = '';
-      pwdMatchHint.className = 'text-[11px] min-h-[1rem]';
+      pwdMatchHint.className = 'text-xs min-h-[1rem]';
     } else if (val === confirmVal) {
       pwdMatchHint.textContent = 'As senhas coincidem ✓';
-      pwdMatchHint.className = 'text-[11px] font-medium text-emerald-600 dark:text-emerald-400 min-h-[1rem]';
+      pwdMatchHint.className = 'text-xs font-medium text-emerald-700 dark:text-emerald-400 min-h-[1rem]';
     } else {
       pwdMatchHint.textContent = 'A confirmação não coincide com a nova senha';
-      pwdMatchHint.className = 'text-[11px] font-medium text-rose-600 dark:text-rose-400 min-h-[1rem]';
+      pwdMatchHint.className = 'text-xs font-medium text-rose-600 dark:text-rose-400 min-h-[1rem]';
     }
   }
 
@@ -160,8 +160,8 @@ export function createProfileManager(ctx) {
     const isConfirmed = Boolean(user?.email_confirmed_at || user?.confirmed_at);
     statusBadge.textContent = isConfirmed ? 'E-mail verificado' : 'Aguardando confirmação';
     statusBadge.className = isConfirmed
-      ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-      : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
+      ? 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+      : 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
 
     document.getElementById('profileCreatedAt').textContent = formatAuthTimestampBR(user?.created_at);
     document.getElementById('profileLastLoginAt').textContent = formatAuthTimestampBR(user?.last_sign_in_at);
