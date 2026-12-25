@@ -414,7 +414,7 @@ test('buildExpiryAlertSummary e formatUrgentExpiryCardNote exibem mensagens exat
   ];
   const { chrono, remainingMap, urgentItems, summary } = computeChronologicalAndFIFO(sample, '2026-11-26');
   const alertObj = buildExpiryAlertSummary(urgentItems, { isFilteredExpiring: false, summaryProjectedMinutes: summary.projectedMinutes });
-  assert.equal(alertObj.text, '09:36 expirados (1 item)');
+  assert.equal(alertObj.text, '09:36 vencidas • use primeiro');
   assert.equal(alertObj.actionLabel, 'Ver ›');
   assert.equal(alertObj.tone, 'expired');
 
@@ -951,12 +951,12 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
   assert.match(swSource, /'\.\/assets\/landing\.css\?v=31'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=31'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=32'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.png'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=31"/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=32"/);
   assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
   assert.match(appHtmlSource, /sm:grid-cols-12/);
   assert.match(appHtmlSource, /sm:col-span-8/);
@@ -1036,6 +1036,11 @@ test('folga desconta primeiro das horas vencidas, sem perder minutos nem esconde
     stateOf({ id: 'w', date: today, title: 'Baixa por vencimento — Feriado', category: 'adjustment', type: 'debit', minutes: 487, status: 'realized' }),
     [480, 0, 480]
   );
+
+  // Entradas − folgas tiradas fecha com o saldo atual, mesmo com folga prevista
+  const { summary: split } = computeChronologicalAndFIFO([expired, valid, leave(240), leave(480, 'planned', '2027-02-01')], today);
+  assert.equal(split.realizedCreditsMinutes - split.realizedDebitsMinutes, split.realizedMinutes);
+  assert.deepEqual([split.realizedDebitsMinutes, split.debitsMinutes - split.realizedDebitsMinutes], [240, 480]);
 
   // Virada de ciclo transporta exatamente o saldo projetado, mesmo com folga após o prazo
   const carry = computeCycleCarryOver([

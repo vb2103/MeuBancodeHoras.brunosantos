@@ -1463,7 +1463,7 @@ export function buildCalendarEventsFromEntries(chronoEntries, remainingMap = new
           uid: `expiry-${item.id || item.expiry}`,
           date: item.expiry,
           summary: `Vencimento de ${formatHHMM(rem)} no Banco de Horas (${cleanTitle})`,
-          description: `Prazo limite FIFO para compensar ${formatHHMM(rem)} acumulados em ${formatDateBR(item.date)}.`,
+          description: `Prazo limite para compensar ${formatHHMM(rem)} acumulados em ${formatDateBR(item.date)}.`,
           alarmDaysBefore: 15
         });
       }

@@ -191,7 +191,7 @@ export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring =
 
   let text = '';
   if (hasExpired && !hasUpcoming) {
-    text = `${formatHHMM(totalUrgentMinutes)} expirados (${expiredItems.length} ${expiredItems.length === 1 ? 'item' : 'itens'})`;
+    text = `${formatHHMM(totalUrgentMinutes)} vencidas • use primeiro`;
   } else if (!hasExpired && hasUpcoming) {
     if (upcomingItems.length === 1) {
       const days = upcomingItems[0].expiryBadge?.daysRemaining ?? 0;
@@ -202,7 +202,7 @@ export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring =
       text = `${formatHHMM(totalUrgentMinutes)} vencendo em breve`;
     }
   } else {
-    text = `${formatHHMM(totalUrgentMinutes)} vencidos ou vencendo`;
+    text = `${formatHHMM(totalUrgentMinutes)} vencidas ou vencendo`;
   }
 
   return {
@@ -324,10 +324,16 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
   let creditsCount = 0;
   let debitsMinutes = 0;
   let debitsCount = 0;
+  let realizedCreditsMinutes = 0;
+  let realizedDebitsMinutes = 0;
 
   for (const item of chrono) {
     projectedMinutes += item.deltaMinutes;
-    if (item.status === 'realized') realizedMinutes += item.deltaMinutes;
+    if (item.status === 'realized') {
+      realizedMinutes += item.deltaMinutes;
+      if (item.type === 'credit') realizedCreditsMinutes += item.minutes;
+      else realizedDebitsMinutes += item.minutes;
+    }
     if (item.type === 'credit') {
       creditsMinutes += item.minutes;
       creditsCount += 1;
@@ -349,7 +355,9 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
       creditsMinutes,
       creditsCount,
       debitsMinutes,
-      debitsCount
+      debitsCount,
+      realizedCreditsMinutes,
+      realizedDebitsMinutes
     }
   };
 }

@@ -419,7 +419,7 @@ function setSyncStatus(state) {
     text.textContent = statusLabel;
     badge.title = statusLabel;
     badge.setAttribute('aria-label', `Sincronização: ${statusLabel}`);
-    badge.className = `sh-sync-badge sh-mobile-hide inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${cfg.badge}`;
+    badge.className = `sh-sync-badge sh-mobile-hide inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${cfg.badge}`;
     if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${cfg.dot}`;
   }
 
@@ -428,7 +428,7 @@ function setSyncStatus(state) {
   const menuText = document.getElementById('userMenuSyncText');
   if (menuText) menuText.textContent = statusLabel;
   if (menuBadge) {
-    menuBadge.className = `mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border ${cfg.badge}`;
+    menuBadge.className = `mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border ${cfg.badge}`;
   }
   if (menuDot) menuDot.className = `w-1.5 h-1.5 rounded-full ${cfg.dot}`;
 
@@ -798,6 +798,10 @@ function updateSimulator(cachedProjectedMins = null) {
   const slider = document.getElementById('simDaysSlider');
   const maxSuggestedDays = Math.max(15, Math.min(60, Math.ceil(Math.max(0, projectedMins) / dailyMins) + 5));
   slider.max = String(maxSuggestedDays);
+  if (!slider.dataset.touched) {
+    // Valor inicial: 1 dia, ou meio período quando o saldo não cobre um dia inteiro
+    slider.value = projectedMins >= dailyMins ? '1' : '0.5';
+  }
   if (parseFloat(slider.value) > maxSuggestedDays) slider.value = String(maxSuggestedDays);
 
   const simDays = Math.max(0.5, parseFloat(slider.value) || 1);
@@ -858,14 +862,14 @@ function getFilteredEntriesState() {
 
 function buildCategoryBadgeHtml(item, extraClass = 'ml-1.5') {
   if (isInitialBalanceEntry(item)) {
-    return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">Saldo Inicial</span>`;
+    return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">Saldo Inicial</span>`;
   }
   if (isWriteOffEntry(item)) {
-    return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Encerramento / Baixa</span>`;
+    return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Encerramento / Baixa</span>`;
   }
   if (!item.category || item.category === 'manual') return '';
   const label = ENTRY_CATEGORIES[item.category]?.label || item.category;
-  return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(label)}</span>`;
+  return `<span class="inline-block ${extraClass} px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(label)}</span>`;
 }
 
 function buildWorkedSubtextHtml(item) {
@@ -873,7 +877,7 @@ function buildWorkedSubtextHtml(item) {
   const worked = Number(item.workedMinutes);
   const mult = Number(item.multiplier || 1);
   if (!worked || (worked === Number(item.minutes) && mult === 1)) return '';
-  return `<div class="text-[10px] font-normal text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">Trab. ${formatVisibleHHMM(worked)} × ${mult}x</div>`;
+  return `<div class="text-[11px] font-normal text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">Trab. ${formatVisibleHHMM(worked)} × ${mult}x</div>`;
 }
 
 function buildActionButtonsHtml(item) {
@@ -1038,15 +1042,25 @@ function renderAll() {
   }
   const heroCreditsEl = document.getElementById('heroCreditsHours');
   const heroDebitsEl = document.getElementById('heroDebitsHours');
-  if (heroCreditsEl) heroCreditsEl.textContent = formatVisibleHHMM(summary.creditsMinutes, true);
-  if (heroDebitsEl) heroDebitsEl.textContent = formatVisibleHHMM(-summary.debitsMinutes, false);
+  if (heroCreditsEl) heroCreditsEl.textContent = formatVisibleHHMM(summary.realizedCreditsMinutes, true);
+  if (heroDebitsEl) heroDebitsEl.textContent = formatVisibleHHMM(-summary.realizedDebitsMinutes, false);
+  // Previstos ficam em linha própria para que entradas − folgas tiradas feche com o saldo atual
+  const plannedCredits = summary.creditsMinutes - summary.realizedCreditsMinutes;
+  const plannedDebits = summary.debitsMinutes - summary.realizedDebitsMinutes;
+  document.getElementById('heroPlannedCredits')?.classList.toggle('hidden', plannedCredits <= 0);
+  document.getElementById('heroPlannedDebits')?.classList.toggle('hidden', plannedDebits <= 0);
+  document.getElementById('heroPlannedRow')?.classList.toggle('hidden', plannedCredits <= 0 && plannedDebits <= 0);
+  const plannedCreditsEl = document.getElementById('heroPlannedCreditsHours');
+  const plannedDebitsEl = document.getElementById('heroPlannedDebitsHours');
+  if (plannedCreditsEl) plannedCreditsEl.textContent = formatVisibleHHMM(plannedCredits, true);
+  if (plannedDebitsEl) plannedDebitsEl.textContent = formatVisibleHHMM(-plannedDebits, false);
 
   const secHoursEl = document.getElementById('mobileSecondaryBalanceHours');
   const secDaysEl = document.getElementById('mobileSecondaryBalanceDays');
   if (secHoursEl) {
     secHoursEl.textContent = formatVisibleHHMM(summary.realizedMinutes, true);
     secHoursEl.className = summary.realizedMinutes > 0
-      ? 'font-mono font-bold text-emerald-600 dark:text-emerald-400'
+      ? 'font-mono font-bold text-emerald-700 dark:text-emerald-400'
       : summary.realizedMinutes < 0
         ? 'font-mono font-bold text-rose-600 dark:text-rose-400'
         : 'font-mono font-bold text-slate-900 dark:text-white';
@@ -1124,6 +1138,9 @@ function renderAll() {
   const emptyOnboarding = document.getElementById('emptyOnboarding');
   const emptyFiltered = document.getElementById('emptyFiltered');
 
+  // Sem lançamentos não há o que filtrar: mostra só as opções para começar
+  document.getElementById('tabPanel-extrato')?.classList.toggle('sh-no-entries', chrono.length === 0 && !hasActiveFilters);
+
   if (visibleRows.length === 0) {
     tbody.innerHTML = '';
     mobileContainer.innerHTML = '';
@@ -1145,7 +1162,7 @@ function renderAll() {
         ? `${formatDateBR(item.expiry)}${expInfo.isExpired ? ' (Vencido)' : ''}`
         : expInfo.label;
       const multTag = isCredit && item.multiplier && Number(item.multiplier) !== 1
-        ? `<span class="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 ml-1">(${item.multiplier}x)</span>`
+        ? `<span class="text-xs font-mono text-indigo-600 dark:text-indigo-400 ml-1">(${item.multiplier}x)</span>`
         : '';
       const catBadge = buildCategoryBadgeHtml(item);
       const workedSub = buildWorkedSubtextHtml(item);
@@ -1165,7 +1182,7 @@ function renderAll() {
               ${isRealized ? 'Realizado' : 'Previsto'}
             </span>
           </td>
-          <td class="py-3.5 px-4 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+          <td class="py-3.5 px-4 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap ${isCredit ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
             <div>${formatVisibleHHMM(item.deltaMinutes, true)}${multTag}</div>
             ${workedSub}
           </td>
@@ -1174,7 +1191,7 @@ function renderAll() {
           </td>
           <td class="py-3.5 px-4 whitespace-nowrap">
             ${isCredit && item.expiry
-          ? `<span class="inline-block px-2 py-0.5 rounded-md border text-[11px] font-medium tabular-nums ${expInfo.badgeClass}">${escapeHtml(expLabel)}</span>`
+          ? `<span class="inline-block px-2 py-0.5 rounded-md border text-xs font-medium tabular-nums ${expInfo.badgeClass}">${escapeHtml(expLabel)}</span>`
           : '<span class="text-xs text-slate-400">—</span>'}
           </td>
           <td class="py-3.5 px-4 text-right whitespace-nowrap">
@@ -1201,15 +1218,15 @@ function renderAll() {
       const simpleCat = getMobileCompactCategoryLabel(item);
       const plannedPill = isRealized
         ? ''
-        : '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 shrink-0">Previsto</span>';
+        : '<span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 shrink-0">Previsto</span>';
       const demoPill = item.isDemo
-        ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 shrink-0">Exemplo</span>'
+        ? '<span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 shrink-0">Exemplo</span>'
         : '';
       const urgentDisplayText = urgentNote
         ? (privacyMode ? urgentNote.text.replace(/\d{2,}:\d{2}/g, '••:••') : urgentNote.text)
         : '';
       const urgentLineHtml = urgentNote
-        ? `<div class="mt-1 flex items-center gap-1.5 text-[11px] font-medium ${urgentNote.isExpired ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'} min-w-0">
+        ? `<div class="mt-1 flex items-center gap-1.5 text-xs font-medium ${urgentNote.isExpired ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'} min-w-0">
              <span class="w-1.5 h-1.5 rounded-full ${urgentNote.isExpired ? 'bg-rose-500' : 'bg-amber-500'} shrink-0"></span>
              <span class="truncate">${escapeHtml(urgentDisplayText)}</span>
            </div>`
@@ -1228,7 +1245,7 @@ function renderAll() {
             </div>
             ${urgentLineHtml}
           </div>
-          <div class="font-mono text-sm font-extrabold tabular-nums whitespace-nowrap shrink-0 ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+          <div class="font-mono text-sm font-extrabold tabular-nums whitespace-nowrap shrink-0 ${isCredit ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
             ${formatVisibleHHMM(item.deltaMinutes, true)}
           </div>
         </button>
@@ -1502,8 +1519,8 @@ function openEntryDetailModal(item) {
   const statusBadge = document.getElementById('entryDetailStatusBadge');
   statusBadge.textContent = isRealized ? 'Realizado' : 'Previsto';
   statusBadge.className = isRealized
-    ? 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-    : 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
+    ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+    : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
 
   document.getElementById('entryDetailTypeLabel').textContent = isCredit ? 'Crédito no banco' : 'Folga / saída';
   const deltaEl = document.getElementById('entryDetailDelta');
@@ -1720,8 +1737,8 @@ function switchMainTab(tabName, { animate = true } = {}) {
     const mobBtn = document.getElementById(`mobileNavBtn-${t}`);
     if (mobBtn) {
       mobBtn.className = t === tabName
-        ? 'mobile-nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 min-w-0'
-        : 'mobile-nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 min-w-0';
+        ? 'mobile-nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 min-w-0'
+        : 'mobile-nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 min-w-0';
       const pill = mobBtn.querySelector('.mobile-nav-pill');
       if (pill) {
         pill.className = t === tabName
@@ -1803,6 +1820,7 @@ document.getElementById('expiryBreakdownContainer')?.addEventListener('click', (
   const slider = document.getElementById('simDaysSlider');
   if (Number(slider.max) < suggestedDays) slider.max = String(Math.ceil(suggestedDays));
   slider.value = String(suggestedDays);
+  slider.dataset.touched = 'true';
   updateSimulator();
   slider.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
   showToast(`Simulador ajustado para ${formatSimulatedDaysLabel(suggestedDays)} (${formatVisibleHHMM(remMins)} a vencer)`);
@@ -1939,7 +1957,10 @@ document.getElementById('openHolidaysBtn').addEventListener('click', () => modal
 document.getElementById('mobileNavHolidaysBtn')?.addEventListener('click', () => modals.openHolidaysModal());
 
 // Simulador
-document.getElementById('simDaysSlider').addEventListener('input', () => updateSimulator());
+document.getElementById('simDaysSlider').addEventListener('input', (e) => {
+  e.currentTarget.dataset.touched = 'true';
+  updateSimulator();
+});
 document.getElementById('scheduleFromSimBtn').addEventListener('click', () => {
   const simDays = Math.max(0.5, parseFloat(document.getElementById('simDaysSlider').value) || 1);
   const dailyMins = Number(settings.dailyMinutes) || 480;
@@ -2573,16 +2594,16 @@ function renderCyclesModal() {
     } else {
       listEl.innerHTML = archivedCycles.map((c) => {
         const bal = Number(c.finalBalanceMinutes) || 0;
-        const balCls = bal < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400';
+        const balCls = bal < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400';
         return `
           <button type="button" data-cycle-id="${escapeHtml(c.id)}" class="cycle-history-item w-full min-h-[56px] p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center justify-between gap-3 text-left transition">
             <div class="min-w-0 flex-1">
               <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(c.name)}</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(c.ruleSummary || '')} • Encerrado em ${formatDateBR(c.closedAt)}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(c.ruleSummary || '')} • Encerrado em ${formatDateBR(c.closedAt)}</p>
             </div>
             <div class="shrink-0 text-right">
               <span class="font-mono text-xs sm:text-sm font-extrabold tabular-nums ${balCls}">${formatVisibleHHMM(bal, true)}</span>
-              <span class="block text-[10px] text-slate-400">${c.entriesCount || 0} reg.</span>
+              <span class="block text-[11px] text-slate-400">${c.entriesCount || 0} reg.</span>
             </div>
           </button>
         `;
@@ -2636,9 +2657,9 @@ function openCycleDetailModal(cycle) {
           <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
             <div class="min-w-0 flex-1">
               <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(item.title)}</p>
-              <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">${formatDateBR(item.date)}</p>
+              <p class="text-xs font-mono text-slate-500 dark:text-slate-400">${formatDateBR(item.date)}</p>
             </div>
-            <span class="font-mono text-xs font-bold tabular-nums shrink-0 ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatVisibleHHMM(delta, true)}</span>
+            <span class="font-mono text-xs font-bold tabular-nums shrink-0 ${isCredit ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatVisibleHHMM(delta, true)}</span>
           </div>
         `;
       }).join('');

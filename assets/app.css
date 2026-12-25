@@ -905,7 +905,7 @@ html.dark input[type='time'] {
     border-radius: 0.625rem;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: #64748b;
+    color: #475569;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -1532,5 +1532,29 @@ html.dark .t-error-msg {
 
   #printReportSheet {
     display: block !important;
+  }
+}
+
+/* Extrato sem lançamentos: oculta busca e filtros e aproxima as opções para começar */
+.sh-no-entries #mobileListToolbar,
+.sh-no-entries .sh-filters-card,
+.sh-no-entries #mobileCardsContainer {
+  display: none !important;
+}
+.sh-no-entries #emptyState {
+  margin-top: 0 !important;
+}
+@media (max-width: 767px) {
+  .sh-no-entries #emptyState {
+    padding: 0.25rem 1.25rem;
+  }
+  .sh-no-entries #emptyOnboarding {
+    padding-top: 0.25rem;
+  }
+  .sh-no-entries #emptyOnboarding > :first-child {
+    display: none;
+  }
+  .sh-no-entries #emptyOnboarding > :nth-child(2) {
+    margin-top: 0;
   }
 }

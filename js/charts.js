@@ -120,10 +120,10 @@ function renderFifoExpiryTimeline(analytics, privacyMode = false) {
       <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col gap-2.5 min-w-0">
         <div class="flex items-start justify-between gap-2.5 min-w-0">
           <div class="min-w-0 flex-1">
-            <span class="block font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">${formatDateBR(bucket.date)}</span>
+            <span class="block font-mono text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">${formatDateBR(bucket.date)}</span>
             <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug mt-0.5 break-words">${escapeHtml(bucket.title)}</h4>
           </div>
-          <span class="px-2 py-0.5 rounded-md border text-[11px] font-medium tabular-nums whitespace-nowrap shrink-0 ${bucket.badge.badgeClass}">${escapeHtml(badgeText)}</span>
+          <span class="px-2 py-0.5 rounded-md border text-xs font-medium tabular-nums whitespace-nowrap shrink-0 ${bucket.badge.badgeClass}">${escapeHtml(badgeText)}</span>
         </div>
 
         <div class="space-y-1.5">
