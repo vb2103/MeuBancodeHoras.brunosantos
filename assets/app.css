@@ -1007,26 +1007,23 @@ html.dark input[type='time'] {
   }
 
   .sh-extrato-main .sh-filter-row {
-    flex-wrap: wrap !important;
-    gap: 0.625rem !important;
+    flex-wrap: nowrap !important;
+    gap: 0.5rem !important;
   }
 
   .sh-extrato-main .sh-search-row {
-    flex: 1 1 100% !important;
-    width: 100% !important;
+    flex: 1 1 0% !important;
   }
 
   .sh-extrato-main .sh-filter-select {
-    flex: 1 1 0% !important;
-    min-width: 118px !important;
+    flex: 0 0 auto !important;
     padding-left: 0.75rem !important;
-    padding-right: 1.5rem !important;
+    padding-right: 1.25rem !important;
+    font-size: 0.8125rem !important;
   }
 
   .sh-extrato-cards {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.625rem;
   }
 
   .sh-hero-card {
@@ -1048,7 +1045,14 @@ html.dark input[type='time'] {
 
 /* Cards de lançamento mobile: indicador interno sem cortar cantos arredondados */
 .mobile-entry-card {
-  border-width: 1px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.625rem 0.875rem;
+  text-align: left;
+  transition: background-color var(--duration-quick) ease-out;
 }
 
 .sh-entry-indicator {
@@ -1536,7 +1540,8 @@ html.dark .t-error-msg {
 }
 
 /* Extrato sem lançamentos: oculta busca e filtros e aproxima as opções para começar */
-.sh-no-entries #mobileListToolbar,
+.sh-no-entries .sh-list-toolbar,
+.sh-no-entries #asideDeadlines,
 .sh-no-entries .sh-filters-card,
 .sh-no-entries #mobileCardsContainer {
   display: none !important;
@@ -1556,5 +1561,306 @@ html.dark .t-error-msg {
   }
   .sh-no-entries #emptyOnboarding > :nth-child(2) {
     margin-top: 0;
+  }
+}
+
+/* ==================== EXTRATO ==================== */
+.sh-hero-value {
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+.sh-planned-value {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 700;
+  color: #b45309;
+}
+
+.sh-hero-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.sh-hero-alert.is-expired { background: #ffe4e6; color: #9f1239; }
+.sh-hero-alert.is-warning { background: #fef3c7; color: #92400e; }
+.sh-hero-alert.is-filtered { background: #f1f5f9; color: #334155; }
+
+/* Título da lista e ações */
+.sh-list-toolbar {
+  display: flex;
+}
+
+.sh-list-toolbar h2 {
+  font-size: 1rem;
+}
+
+.sh-list-actions {
+  margin: -0.5rem -0.75rem -0.5rem 0;
+}
+
+/* Meses */
+.sh-extrato-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.sh-entry-month h3 {
+  margin-bottom: 0.375rem;
+  padding-left: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.sh-entry-group {
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+}
+
+.sh-entry-group .mobile-entry-card + .mobile-entry-card,
+.sh-deadline-list li + li {
+  border-top: 1px solid #f1f5f9;
+}
+
+.mobile-entry-card:hover { background: #f8fafc; }
+.mobile-entry-card:focus-visible { outline-offset: -2px; }
+
+.sh-entry-day {
+  flex: 0 0 1.75rem;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  text-align: center;
+  color: #64748b;
+}
+
+.sh-entry-day strong {
+  display: block;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.9375rem;
+  color: #0f172a;
+}
+
+.sh-entry-body {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.sh-entry-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.sh-entry-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.sh-entry-expiry {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #b45309;
+}
+
+.sh-entry-expiry.is-expired { color: #be123c; }
+.sh-entry-expiry.is-neutral { color: #64748b; font-weight: 400; }
+
+.sh-entry-amount {
+  flex-shrink: 0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sh-tag {
+  flex-shrink: 0;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.sh-tag.is-planned { background: #fef3c7; color: #92400e; }
+/* Selo cheio: hora vencida não se confunde com folga tirada, que é só o número em vermelho */
+.sh-tag.is-expired { background: #be123c; color: #ffffff; }
+
+.sh-aside-deadlines {
+  display: none;
+}
+
+.sh-deadline-list {
+  margin-top: 0.5rem;
+}
+
+.sh-deadline-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+}
+
+.sh-deadline-list li:last-child { padding-bottom: 0; }
+
+html.dark .sh-planned-value,
+html.dark .sh-entry-expiry { color: #fbbf24; }
+html.dark .sh-hero-alert.is-expired { background: rgba(136, 19, 55, 0.35); color: #fecdd3; }
+html.dark .sh-hero-alert.is-warning { background: rgba(120, 53, 15, 0.35); color: #fde68a; }
+html.dark .sh-hero-alert.is-filtered { background: #1e293b; color: #e2e8f0; }
+html.dark .sh-entry-group { background: #0f172a; border-color: #1e293b; }
+html.dark .sh-entry-group .mobile-entry-card + .mobile-entry-card,
+html.dark .sh-deadline-list li + li { border-top-color: #1e293b; }
+html.dark .mobile-entry-card:hover { background: rgba(30, 41, 59, 0.6); }
+html.dark .sh-entry-month h3,
+html.dark .sh-entry-day,
+html.dark .sh-entry-meta,
+html.dark .sh-entry-expiry.is-neutral { color: #94a3b8; }
+html.dark .sh-entry-day strong,
+html.dark .sh-entry-title { color: #ffffff; }
+html.dark .sh-entry-expiry.is-expired { color: #fda4af; }
+html.dark .sh-tag { background: #1e293b; color: #cbd5e1; }
+html.dark .sh-tag.is-planned { background: rgba(120, 53, 15, 0.45); color: #fcd34d; }
+html.dark .sh-tag.is-expired { background: #be123c; color: #ffffff; }
+
+/* Filtros com 32px visíveis e 44px de área de toque */
+#tabPanel-extrato .quick-pill,
+#tabPanel-extrato #clearFiltersBtn {
+  padding: 0 0.75rem;
+  border: 6px solid transparent;
+  border-radius: 22px;
+  background-clip: padding-box;
+}
+
+#tabPanel-extrato .sh-quick-pills-scroll {
+  gap: 0;
+  margin: -6px;
+}
+
+/* Celular: cartão compacto para a lista aparecer já na primeira tela */
+@media (max-width: 767px) {
+  #tabPanel-extrato .sh-extrato-grid > * + *,
+  #tabPanel-extrato .sh-extrato-main > :not(.hidden) ~ :not(.hidden) {
+    margin-top: 0.875rem;
+  }
+
+  .sh-hero-card {
+    padding: 0.875rem 1rem !important;
+  }
+
+  .sh-hero-value {
+    font-size: 2.25rem;
+  }
+
+  .sh-hero-card > * + * {
+    margin-top: 0.625rem !important;
+  }
+
+  .sh-hero-totals {
+    grid-template-columns: auto auto !important;
+    white-space: nowrap;
+    gap: 0.375rem 0.75rem !important;
+    padding-top: 0 !important;
+    border-top: 0 !important;
+  }
+
+  /* A regra continua em Perfil > Sindicato & Jornada */
+  .sh-hero-rule {
+    display: none !important;
+  }
+
+  .sh-extrato-cards {
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .sh-hero-alert {
+    font-size: 0.75rem;
+  }
+}
+
+/* Tablet: usa os cartões de resumo e a tabela; do cartão de saldo aproveita só o aviso de prazo */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sh-extrato-cards,
+  .sh-list-toolbar {
+    display: none;
+  }
+
+  .sh-hero-card {
+    display: contents !important;
+  }
+
+  .sh-hero-card > :not(#expiryAlertBanner) {
+    display: none !important;
+  }
+
+  .sh-filter-row {
+    flex-wrap: wrap;
+  }
+
+  .sh-search-row {
+    flex: 1 1 100%;
+  }
+
+  #tabPanel-extrato .sh-quick-pills-scroll > span:first-child {
+    margin-left: 6px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sh-aside-deadlines:not(.hidden) {
+    display: block;
+    padding: 1.25rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+  }
+
+  html.dark .sh-aside-deadlines {
+    background: #0f172a;
+    border-color: #1e293b;
+  }
+
+  /* Tipo já está nos botões Créditos e Folgas */
+  .sh-extrato-main .sh-filter-type {
+    display: none;
+  }
+
+  .sh-extrato-main .sh-filters-card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .sh-extrato-main .sh-filter-counter,
+  .sh-extrato-main .sh-quick-pills-scroll > span:first-child {
+    display: none;
   }
 }

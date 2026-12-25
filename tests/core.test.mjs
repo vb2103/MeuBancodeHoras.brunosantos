@@ -951,12 +951,12 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
   assert.match(swSource, /'\.\/assets\/landing\.css\?v=31'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=32'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=33'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.png'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=32"/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=33"/);
   assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
   assert.match(appHtmlSource, /sm:grid-cols-12/);
   assert.match(appHtmlSource, /sm:col-span-8/);

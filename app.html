@@ -72,7 +72,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./assets/app.css?v=32" />
+  <link rel="stylesheet" href="./assets/app.css?v=33" />
 
   <!-- Bibliotecas críticas pinadas com SRI (Chart.js e jsPDF carregam sob demanda) -->
   <script defer src="https://unpkg.com/lucide@1.81.0/dist/umd/lucide.min.js" integrity="sha384-I2eWHxO0tZqgUh5VERQyal+mmk2fGHjoqeYV3JjQb2aoe800N7hrumBW5rUGaN+b" crossorigin="anonymous"></script>
@@ -468,7 +468,7 @@
               </button>
               <div class="mt-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                 <button type="button" id="checkUpdatesMenuBtn" role="menuitem" class="w-full py-2 px-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  SaldoHoras v1.1.6 • Verificar atualizações
+                  SaldoHoras v1.1.7 • Verificar atualizações
                 </button>
               </div>
             </div>
@@ -620,15 +620,21 @@
                 </button>
               </div>
               <div class="flex items-baseline gap-2.5 flex-wrap mt-0.5">
-                <span id="heroRealizedHours" class="text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">+00:00</span>
+                <span id="heroRealizedHours" class="sh-hero-value font-extrabold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">+00:00</span>
                 <span id="heroRealizedDays" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 tabular-nums">0,0 dias de folga</span>
               </div>
-              <p id="heroProjectedRow" class="hidden mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                Com lançamentos previstos: <strong id="heroProjectedHours" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">+00:00</strong>
-              </p>
             </div>
 
-            <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-3 text-xs tabular-nums">
+            <!-- Aviso de horas vencidas ou vencendo -->
+            <button type="button" id="expiryAlertBanner" class="hidden">
+              <span class="flex items-center gap-2 min-w-0 flex-1">
+                <span id="expiryAlertIconWrap" class="shrink-0 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4"></i></span>
+                <span id="expiryAlertText" class="truncate"></span>
+              </span>
+              <span id="expiryAlertActionLabel" class="shrink-0 whitespace-nowrap">Ver ›</span>
+            </button>
+
+            <div class="sh-hero-totals pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-3 text-xs tabular-nums">
               <div>
                 <span class="text-slate-500 dark:text-slate-400">Entradas:</span>
                 <strong id="heroCreditsHours" class="font-mono font-bold text-slate-800 dark:text-slate-200 ml-1">+00:00</strong>
@@ -637,54 +643,49 @@
                 <span class="text-slate-500 dark:text-slate-400">Folgas tiradas:</span>
                 <strong id="heroDebitsHours" class="font-mono font-bold text-slate-800 dark:text-slate-200 ml-1">-00:00</strong>
               </div>
-              <div id="heroPlannedRow" class="hidden col-span-2 grid grid-cols-2 gap-3">
-                <div><span id="heroPlannedCredits">
-                  <span class="text-slate-500 dark:text-slate-400">Previstas:</span>
-                  <strong id="heroPlannedCreditsHours" class="font-mono font-bold text-slate-800 dark:text-slate-200 ml-1">+00:00</strong>
-                </span></div>
-                <div class="text-right"><span id="heroPlannedDebits">
-                  <span class="text-slate-500 dark:text-slate-400">Previstas:</span>
-                  <strong id="heroPlannedDebitsHours" class="font-mono font-bold text-slate-800 dark:text-slate-200 ml-1">-00:00</strong>
-                </span></div>
+              <div id="heroPlannedRow" class="hidden col-span-2 flex flex-wrap items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+                <span>Previstas:
+                  <strong id="heroPlannedCreditsHours" class="hidden sh-planned-value ml-1">+00:00</strong>
+                  <strong id="heroPlannedDebitsHours" class="hidden sh-planned-value ml-1">-00:00</strong>
+                </span>
+                <span>Saldo previsto: <strong id="heroProjectedHours" class="font-mono font-bold text-slate-800 dark:text-slate-200 ml-1">+00:00</strong></span>
               </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-100/80 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <div class="sh-hero-rule pt-2 border-t border-slate-100/80 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span id="mobileRuleSummary" class="truncate">SINDPD-SP (SP) • Jornada 08:00/dia</span>
               <button type="button" id="heroRuleEditBtn" class="sh-touch-h44 sh-touch-44 px-2 -my-2.5 -mr-2 inline-flex items-center justify-end text-indigo-600 dark:text-indigo-400 font-semibold shrink-0 hover:underline">Alterar</button>
             </div>
           </section>
 
-          <!-- Faixa Compacta de Alerta de Vencimento Real (FIFO — logo abaixo do Hero Card) -->
-          <button type="button" id="expiryAlertBanner" class="hidden">
-            <span class="flex items-center gap-2 min-w-0 flex-1">
-              <span id="expiryAlertIconWrap" class="shrink-0 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i></span>
-              <span id="expiryAlertText" class="truncate"></span>
-            </span>
-            <span id="expiryAlertActionLabel" class="shrink-0 text-xs font-semibold whitespace-nowrap">Ver ›</span>
-          </button>
+          <!-- Prazos das horas em aberto (somente Desktop >= 1024px) -->
+          <section id="asideDeadlines" aria-labelledby="asideDeadlinesTitle" class="sh-aside-deadlines hidden">
+            <h2 id="asideDeadlinesTitle" class="text-sm font-bold text-slate-900 dark:text-white">Próximos prazos</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">As folgas descontam nesta ordem</p>
+            <ul id="asideDeadlinesList" class="sh-deadline-list"></ul>
+          </section>
         </aside>
 
         <div class="sh-extrato-main space-y-4">
 
       <!-- Cabeçalho enxuto da lista Mobile (< 768px) -->
-      <div id="mobileListToolbar" class="sh-mobile-only-flex items-center justify-between gap-2">
+      <div id="mobileListToolbar" class="sh-list-toolbar items-center justify-between gap-2">
         <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 min-w-0">
           <span>Lançamentos</span>
           <span id="mobileListCount" class="text-slate-500 dark:text-slate-400 font-semibold tabular-nums">(0)</span>
         </h2>
 
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" id="mobileSearchToggleBtn" aria-expanded="false" aria-controls="mobileSearchRow" aria-label="Buscar lançamentos" class="sh-icon-action-btn rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+        <div class="sh-mobile-only-flex sh-list-actions items-center shrink-0">
+          <button type="button" id="mobileSearchToggleBtn" aria-expanded="false" aria-controls="mobileSearchRow" aria-label="Buscar lançamentos" class="sh-icon-action-btn rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
             <i data-lucide="search" class="w-4 h-4"></i>
           </button>
 
-          <button type="button" id="mobileFilterToggleBtn" aria-expanded="false" aria-controls="filterSelectsGroup" aria-label="Filtrar por ano" class="sh-icon-action-btn relative rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <button type="button" id="mobileFilterToggleBtn" aria-expanded="false" aria-controls="filterSelectsGroup" aria-label="Filtrar por ano" class="sh-icon-action-btn relative rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
             <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
             <span id="mobileFilterBadge" class="hidden absolute top-1.5 right-1.5 min-w-[14px] h-3.5 px-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold leading-[14px] text-center">0</span>
           </button>
 
-          <button type="button" id="mobileSortMirrorBtn" aria-label="Alternar ordem cronológica" class="sh-icon-action-btn rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <button type="button" id="mobileSortMirrorBtn" title="Mais recentes" aria-label="Ordenação: Mais recentes" class="sh-icon-action-btn rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
             <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
           </button>
         </div>
@@ -695,7 +696,7 @@
           <div id="mobileSearchRow" class="sh-search-row flex items-center gap-2 flex-1 min-w-0">
             <div class="relative flex-1 min-w-0">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="searchInput" aria-label="Buscar lançamentos" placeholder="Buscar por evento, feriado ou observação... (atalho: /)" class="sh-touch-h44 w-full pl-10 pr-11 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 md:bg-slate-50 md:dark:bg-slate-800/70 text-xs sm:text-sm focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none transition" />
+              <input type="text" id="searchInput" aria-label="Buscar lançamentos" placeholder="Buscar lançamento" class="sh-touch-h44 w-full pl-10 pr-11 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 md:bg-slate-50 md:dark:bg-slate-800/70 text-xs sm:text-sm focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none transition" />
               <button type="button" id="clearSearchBtn" aria-label="Limpar busca" title="Limpar busca" class="sh-clear-btn sh-touch-44 absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70">
                 <i data-lucide="x" class="w-4 h-4"></i>
               </button>
@@ -707,7 +708,7 @@
               <option value="all">Todos os anos</option>
             </select>
 
-            <select id="typeFilter" aria-label="Filtrar por tipo" class="sh-filter-select sh-mobile-hide sh-touch-h44 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500">
+            <select id="typeFilter" aria-label="Filtrar por tipo" class="sh-filter-type sh-filter-select sh-mobile-hide sh-touch-h44 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="all">Todos os tipos</option>
               <option value="credit">Créditos (+ Feriados/Extras)</option>
               <option value="debit">Débitos (- Folgas/Saídas)</option>
@@ -722,7 +723,7 @@
 
           <button type="button" id="sortOrderBtn" class="sh-mobile-hide sh-touch-h44 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition shrink-0">
             <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-indigo-500"></i>
-            <span id="sortOrderLabel">Mais antigos</span>
+            <span id="sortOrderLabel">Mais recentes</span>
           </button>
         </div>
 
@@ -745,7 +746,7 @@
       </div>
 
       <!-- Visão Mobile & Lista Desktop 2 Colunas: Cards Compactos -->
-      <div id="mobileCardsContainer" class="sh-extrato-cards grid grid-cols-1 gap-2 md:hidden min-w-0"></div>
+      <div id="mobileCardsContainer" class="sh-extrato-cards md:hidden min-w-0"></div>
 
       <!-- Visão Tablet (768px-1023px): Tabela Completa -->
       <div class="sh-desktop-table-wrap hidden md:block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">

@@ -6,7 +6,8 @@
 - **Separação Limpa (Sem "Ghost Cards"):**
   - **Cards estáticos:** borda fina `1px` (`slate-200` no claro / `slate-800` no escuro) e contraste de superfície sem sombras pesadas redundantes.
   - **Superfícies elevadas reais:** somente modais/bottom sheets, dropdowns, barra fixa mobile e toasts recebem sombra (`shadow-xl` / `shadow-2xl`).
-  - **Cards mobile de lançamento:** borda externa uniforme `1px rounded-2xl` + indicador semântico interno vertical (sem barra lateral espessa `border-l-4` cortando cantos arredondados).
+  - **Lançamentos do Extrato:** agrupados por mês em um cartão `1px rounded-2xl` com linhas separadas por divisória, dos mais recentes para os mais antigos, e indicador semântico interno vertical (sem barra lateral espessa `border-l-4` cortando cantos arredondados).
+  - **Cores do lançamento:** verde = ganho, vermelho = folga tirada, laranja = previsto. Hora vencida usa selo cheio "Vencida", para não se confundir com folga.
 
 ## Sistema Cromático
 | Papel | Tema Claro | Tema Escuro | Uso |
