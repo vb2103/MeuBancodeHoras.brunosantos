@@ -1,9 +1,8 @@
 import { escapeHtml, formatDateBR } from './config.js';
-import { computeAnalyticsSummary, formatDaysFromMinutes, formatHHMM, maskPrivacyHours } from './time.js';
+import { computeChronologicalAndFIFO, computeAnalyticsSummary, formatDaysFromMinutes, formatHHMM, maskPrivacyHours } from './time.js';
 
 let balanceChartInstance = null;
 let monthlyChartInstance = null;
-let ratioChartInstance = null;
 
 export function destroyCharts() {
   if (balanceChartInstance) {
@@ -14,32 +13,13 @@ export function destroyCharts() {
     monthlyChartInstance.destroy();
     monthlyChartInstance = null;
   }
-  if (ratioChartInstance) {
-    ratioChartInstance.destroy();
-    ratioChartInstance = null;
-  }
 }
 
-function createCenterTextPlugin(centerTitle, centerValue, isDark) {
-  return {
-    id: 'saldoCenterText',
-    beforeDraw(chart) {
-      const { ctx, chartArea } = chart;
-      if (!chartArea) return;
-      const cx = (chartArea.left + chartArea.right) / 2;
-      const cy = (chartArea.top + chartArea.bottom) / 2;
-      ctx.save();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-      ctx.font = '600 11px Inter, system-ui, sans-serif';
-      ctx.fillText(centerTitle, cx, cy - 11);
-      ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
-      ctx.font = '700 16px "JetBrains Mono", monospace';
-      ctx.fillText(centerValue, cx, cy + 10);
-      ctx.restore();
-    }
-  };
+// Mesmas cores do Extrato: verde = ganho, vermelho = folga tirada, laranja = previsto
+function getChartColors(isDark) {
+  return isDark
+    ? { credit: '#10b981', debit: '#f43f5e', planned: '#f59e0b', line: '#818cf8', surface: '#0f172a', zero: 'rgba(148, 163, 184, 0.5)' }
+    : { credit: '#059669', debit: '#e11d48', planned: '#d97706', line: '#4f46e5', surface: '#ffffff', zero: 'rgba(100, 116, 139, 0.55)' };
 }
 
 function renderInsightsCards(analytics, _chronoEntries, _dailyMinutes, privacyMode = false) {
@@ -53,7 +33,7 @@ function renderInsightsCards(analytics, _chronoEntries, _dailyMinutes, privacyMo
     if (analytics.expiredMinutes > 0) {
       expTitle.textContent = `${fmtH(analytics.expiredMinutes)} com prazo vencido`;
       expText.textContent =
-        'Existem créditos que passaram da data limite sem uso em folga. Você pode encerrar ou dar baixa nos prazos abaixo.';
+        'Essas horas continuam no seu saldo e são as primeiras a sair na próxima folga. Vale usar logo.';
     } else if (analytics.expiringSoonMinutes > 0) {
       expTitle.textContent = `${fmtH(analytics.expiringSoonMinutes)} vencendo em breve`;
       expText.textContent =
@@ -77,7 +57,7 @@ function renderInsightsCards(analytics, _chronoEntries, _dailyMinutes, privacyMo
     } else if (analytics.bonusMinutes > 0) {
       originTitle.textContent = `${fmtH(analytics.bonusMinutes, true)} de bônus gerados`;
       originText.textContent =
-        `Você trabalhou ${fmtH(analytics.workedMinutesTotal)} e acumulou ${fmtH(analytics.creditedMinutesTotal)} no banco graças aos multiplicadores (ex.: feriado 1.4x).`;
+        `Você trabalhou ${fmtH(analytics.workedMinutesTotal)} e acumulou ${fmtH(analytics.creditedMinutesTotal)} no banco graças ao bônus (ex.: feriado 1,4x).`;
     } else {
       originTitle.textContent = `${fmtH(analytics.creditedMinutesTotal)} acumulados`;
       originText.textContent =
@@ -105,45 +85,28 @@ function renderFifoExpiryTimeline(analytics, privacyMode = false) {
   }
 
   container.innerHTML = analytics.openBuckets.map((bucket) => {
-    const barColor = bucket.badge.isExpired
-      ? 'bg-rose-500'
-      : bucket.badge.isAlert
-        ? 'bg-amber-500'
-        : 'bg-indigo-600';
-    const openPct = Math.max(4, 100 - bucket.usedPct);
-    const canWriteOff = Boolean(bucket.badge?.isExpired || bucket.badge?.isAlert);
-    const badgeText = privacyMode && bucket.expiry
-      ? `${formatDateBR(bucket.expiry)}${bucket.badge.isExpired ? ' (Vencido)' : ''}`
-      : bucket.badge.label;
+    const { isExpired, isAlert } = bucket.badge;
+    const tone = isExpired ? 'is-expired' : isAlert ? 'is-warning' : '';
+    const deadline = bucket.expiry
+      ? `${isExpired ? 'Venceu' : 'Vence'} em ${formatDateBR(bucket.expiry)}`
+      : 'Sem prazo';
 
     return `
-      <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col gap-2.5 min-w-0">
-        <div class="flex items-start justify-between gap-2.5 min-w-0">
+      <div class="sh-bucket ${tone}">
+        <div class="flex items-start justify-between gap-3 min-w-0">
           <div class="min-w-0 flex-1">
-            <span class="block font-mono text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">${formatDateBR(bucket.date)}</span>
-            <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug mt-0.5 break-words">${escapeHtml(bucket.title)}</h4>
+            <h4 class="sh-entry-title">${escapeHtml(bucket.title)}</h4>
+            <p class="sh-bucket-deadline">${isExpired ? '<span class="sh-tag is-expired">Vencida</span>' : ''}${deadline}</p>
           </div>
-          <span class="px-2 py-0.5 rounded-md border text-xs font-medium tabular-nums whitespace-nowrap shrink-0 ${bucket.badge.badgeClass}">${escapeHtml(badgeText)}</span>
-        </div>
-
-        <div class="space-y-1.5">
-          <p class="text-xs text-slate-600 dark:text-slate-300 tabular-nums leading-relaxed">
-            Resta compensar <strong class="font-mono text-slate-900 dark:text-white">${fmtH(bucket.remainingMinutes)}</strong> de ${fmtH(bucket.totalMinutes)}
-            ${bucket.usedMinutes > 0 ? `• ${fmtH(bucket.usedMinutes)} abatidos` : '• 100% disponível'}
-          </p>
-          <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden" aria-label="Proporção restante deste crédito">
-            <div class="h-full rounded-full ${barColor} transition-all duration-300" style="width: ${openPct}%"></div>
+          <div class="shrink-0 text-right">
+            <strong class="sh-entry-amount text-slate-900 dark:text-white">${fmtH(bucket.remainingMinutes)}</strong>
+            <span class="block text-xs text-slate-500 dark:text-slate-400 tabular-nums">de ${fmtH(bucket.totalMinutes)}</span>
           </div>
         </div>
-
-        <div class="flex flex-wrap items-center justify-end gap-2">
-          ${canWriteOff ? `
-          <button type="button" data-bucket-id="${escapeHtml(bucket.id)}" class="writeoff-bucket-btn min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
-            Encerrar / Dar baixa
-          </button>` : ''}
-          <button type="button" data-sim-minutes="${bucket.remainingMinutes}" class="sim-from-bucket-btn min-h-[44px] px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition">
-            Simular folga
-          </button>
+        ${bucket.usedMinutes > 0 ? `<div class="sh-bucket-meter" aria-hidden="true"><span style="width: ${Math.max(2, 100 - bucket.usedPct)}%"></span></div>` : ''}
+        <div class="sh-bucket-actions">
+          <button type="button" data-sim-minutes="${bucket.remainingMinutes}" class="sim-from-bucket-btn">Simular folga</button>
+          ${isExpired || isAlert ? `<button type="button" data-bucket-id="${escapeHtml(bucket.id)}" class="writeoff-bucket-btn">Dar baixa</button>` : ''}
         </div>
       </div>
     `;
@@ -187,99 +150,111 @@ function renderBalanceLineChart(chronoEntries, dailyMinutes, scope, isDark, grid
     return { ...e, curveMinutes: acc };
   });
 
-  const labels = computed.map((i) => formatDateBR(i.date).slice(0, 5));
-  const dataHours = computed.map((i) => Number((i.curveMinutes / 60).toFixed(4)));
-  const zeroBaseline = computed.map(() => 0);
-  const pointColors = computed.map((i) => (i.type === 'credit' ? '#10b981' : '#f43f5e'));
+  const colors = getChartColors(isDark);
+  const points = computed.map((entry) => ({ x: toDayNumber(entry.date), y: Number((entry.curveMinutes / 60).toFixed(4)) }));
+  const firstDay = points[0].x;
+  const lastDay = points[points.length - 1].x;
+  const edgePadding = Math.max(1, (lastDay - firstDay) * 0.03);
+  const axisTicks = buildDateTicks(computed.map((e) => e.date), isCompact ? 4 : 6);
+  const pointColors = computed.map((e) => (e.status !== 'realized' ? colors.planned : e.type === 'credit' ? colors.credit : colors.debit));
 
   if (balanceChartInstance) balanceChartInstance.destroy();
   balanceChartInstance = new window.Chart(canvas.getContext('2d'), {
     type: 'line',
     data: {
-      labels,
-      datasets: [
-        {
-          label: 'Saldo Acumulado',
-          data: dataHours,
-          borderColor: '#4f46e5',
-          backgroundColor: 'rgba(79, 70, 229, 0.14)',
-          fill: true,
-          tension: 0.3,
-          pointRadius: 5,
-          pointHoverRadius: 7,
-          pointBackgroundColor: pointColors,
-          pointBorderColor: isDark ? '#0f172a' : '#ffffff',
-          pointBorderWidth: 1.5
-        },
-        {
-          label: 'Linha Zero (00:00)',
-          data: zeroBaseline,
-          borderColor: isDark ? 'rgba(148, 163, 184, 0.4)' : 'rgba(100, 116, 139, 0.4)',
-          borderDash: [5, 5],
-          borderWidth: 1.25,
-          pointRadius: 0,
-          pointHoverRadius: 0,
-          fill: false
-        }
-      ]
+      datasets: [{
+        label: 'Saldo',
+        data: points,
+        borderColor: colors.line,
+        borderWidth: 2,
+        backgroundColor: isDark ? 'rgba(129, 140, 248, 0.12)' : 'rgba(79, 70, 229, 0.08)',
+        fill: 'origin',
+        // O saldo só muda no dia do lançamento, por isso a linha anda em degraus
+        stepped: 'before',
+        segment: { borderDash: (ctx) => (computed[ctx.p1DataIndex]?.status !== 'realized' ? [5, 4] : undefined) },
+        pointRadius: computed.length > 40 ? 2.5 : 4,
+        pointHoverRadius: 7,
+        pointBackgroundColor: pointColors,
+        pointBorderColor: colors.surface,
+        pointBorderWidth: 1.5
+      }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      layout: { padding: { left: 0, right: isCompact ? 4 : 0, top: 2, bottom: 0 } },
-      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { left: 0, right: 4, top: 6, bottom: 0 } },
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },
       plugins: {
-        legend: {
-          display: true,
-          position: 'top',
-          align: isCompact ? 'start' : 'end',
-          labels: { color: textColor, boxWidth: isCompact ? 10 : 12, font: { size: isCompact ? 10 : 11 } }
-        },
+        legend: { display: false },
         tooltip: {
           enabled: !privacyMode,
-          filter: (item) => item.datasetIndex === 0,
           callbacks: {
-            title: (items) => {
-              const idx = items?.[0]?.dataIndex ?? 0;
-              const entry = computed[idx];
-              return entry ? `${formatDateBR(entry.date)} — ${entry.title}` : '';
-            },
+            title: (items) => formatDateBR(computed[items?.[0]?.dataIndex ?? 0]?.date),
             label: (ctx) => {
               const entry = computed[ctx.dataIndex];
               if (!entry) return '';
-              const impact = entry.type === 'credit'
-                ? `+${formatHHMM(entry.minutes)} acumulados`
-                : `-${formatHHMM(entry.minutes)} de folga/saída`;
-              return [
-                `Movimento (${entry.status === 'realized' ? 'Realizado' : 'Previsto'}): ${impact}`,
-                `Saldo após este dia: ${formatHHMM(entry.curveMinutes, true)} (≈ ${formatDaysFromMinutes(entry.curveMinutes, dailyMinutes)})`
-              ];
+              return `${entry.title}: ${formatHHMM(entry.deltaMinutes, true)}${entry.status === 'realized' ? '' : ' (previsto)'}`;
+            },
+            footer: (items) => {
+              const entry = computed[items?.[items.length - 1]?.dataIndex];
+              return entry
+                ? `Saldo: ${formatHHMM(entry.curveMinutes, true)} (${formatDaysFromMinutes(entry.curveMinutes, dailyMinutes)})`
+                : '';
             }
           }
         }
       },
       scales: {
         x: {
+          type: 'linear',
+          min: firstDay - edgePadding,
+          max: lastDay + edgePadding,
+          afterBuildTicks: (axis) => { axis.ticks = axisTicks.map(({ value }) => ({ value })); },
           grid: { display: false },
           ticks: {
             color: textColor,
-            font: { size: isCompact ? 10 : 11 },
-            maxTicksLimit: isCompact ? 6 : 12,
-            maxRotation: isCompact ? 40 : 0
+            font: { size: 11 },
+            autoSkip: false,
+            maxRotation: 0,
+            callback: (value) => axisTicks.find((tick) => tick.value === value)?.label ?? ''
           }
         },
         y: {
-          grid: { color: gridColor },
+          beginAtZero: true,
+          grid: { color: (ctx) => (ctx.tick?.value === 0 ? colors.zero : gridColor) },
+          border: { display: false },
           ticks: {
             color: textColor,
-            font: { size: isCompact ? 10 : 11 },
-            maxTicksLimit: isCompact ? 6 : 8,
+            font: { size: 11 },
+            maxTicksLimit: 6,
             callback: (val) => formatChartAxisTick(val, true, isCompact, privacyMode)
           }
         }
       }
     }
   });
+}
+
+function toDayNumber(isoDate) {
+  const [year, month, day] = String(isoDate).split('-').map(Number);
+  return Math.round(Date.UTC(year, month - 1, day) / 86400000);
+}
+
+// Marca o início dos meses; em períodos curtos, marca as próprias datas dos lançamentos
+function buildDateTicks(dates, maxTicks) {
+  const thin = (list) => {
+    const step = Math.ceil(list.length / maxTicks);
+    return list.filter((_, index) => index % step === 0);
+  };
+  const [firstYear, firstMonth] = dates[0].split('-').map(Number);
+  const [lastYear, lastMonth] = dates[dates.length - 1].split('-').map(Number);
+  const months = [];
+  for (let m = firstYear * 12 + firstMonth; m < lastYear * 12 + lastMonth; m += 1) {
+    const iso = `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-01`;
+    months.push({ value: toDayNumber(iso), label: `${iso.slice(5, 7)}/${iso.slice(2, 4)}` });
+  }
+  if (months.length >= 3) return thin(months);
+  return thin([...new Set(dates)].map((iso) => ({ value: toDayNumber(iso), label: formatDateBR(iso).slice(0, 5) })));
 }
 
 function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompact, privacyMode = false) {
@@ -302,7 +277,8 @@ function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompa
 
   const labels = analytics.monthlySeries.map((m) => m.label);
   const creditsHours = analytics.monthlySeries.map((m) => Number((m.creditsMinutes / 60).toFixed(4)));
-  const debitsHours = analytics.monthlySeries.map((m) => Number((m.debitsMinutes / 60).toFixed(4)));
+  const debitsHours = analytics.monthlySeries.map((m) => -Number((m.debitsMinutes / 60).toFixed(4)));
+  const colors = getChartColors(isDark);
 
   if (monthlyChartInstance) monthlyChartInstance.destroy();
   monthlyChartInstance = new window.Chart(canvas.getContext('2d'), {
@@ -311,18 +287,18 @@ function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompa
       labels,
       datasets: [
         {
-          label: 'Horas ganhas (+)',
+          label: 'Horas ganhas',
           data: creditsHours,
-          backgroundColor: isDark ? 'rgba(16, 185, 129, 0.85)' : '#10b981',
-          borderRadius: 6,
-          maxBarThickness: 34
+          backgroundColor: colors.credit,
+          borderRadius: 4,
+          maxBarThickness: 24
         },
         {
-          label: 'Folgas / saídas (-)',
+          label: 'Folgas',
           data: debitsHours,
-          backgroundColor: isDark ? 'rgba(244, 63, 94, 0.85)' : '#f43f5e',
-          borderRadius: 6,
-          maxBarThickness: 34
+          backgroundColor: colors.debit,
+          borderRadius: 4,
+          maxBarThickness: 24
         }
       ]
     },
@@ -335,7 +311,7 @@ function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompa
         legend: {
           position: 'top',
           align: isCompact ? 'start' : 'end',
-          labels: { color: textColor, boxWidth: isCompact ? 10 : 12, font: { size: isCompact ? 10 : 11 } }
+          labels: { color: textColor, usePointStyle: true, boxWidth: 8, boxHeight: 8, font: { size: 11 } }
         },
         tooltip: {
           enabled: !privacyMode,
@@ -343,33 +319,38 @@ function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompa
             label: (ctx) => {
               const m = analytics.monthlySeries[ctx.dataIndex];
               const mins = ctx.datasetIndex === 0 ? m.creditsMinutes : m.debitsMinutes;
-              return `${ctx.dataset.label}: ${formatHHMM(mins)}`;
+              return mins > 0 ? `${ctx.dataset.label}: ${formatHHMM(mins)}` : '';
             },
             afterBody: (items) => {
               const idx = items?.[0]?.dataIndex ?? 0;
               const m = analytics.monthlySeries[idx];
-              return m ? [`Saldo líquido no mês: ${formatHHMM(m.netMinutes, true)}`] : [];
+              return m ? [`Saldo do mês: ${formatHHMM(m.netMinutes, true)}`] : [];
             }
           }
         }
       },
       scales: {
+        // Ganho sobe e folga desce no mesmo mês: a leitura não depende só da cor
         x: {
+          stacked: true,
           grid: { display: false },
+          border: { display: false },
           ticks: {
             color: textColor,
-            font: { size: isCompact ? 10 : 11 },
+            font: { size: 11 },
             maxTicksLimit: isCompact ? 6 : 12
           }
         },
         y: {
+          stacked: true,
           beginAtZero: true,
-          grid: { color: gridColor },
+          grid: { color: (ctx) => (ctx.tick?.value === 0 ? colors.zero : gridColor) },
+          border: { display: false },
           ticks: {
             color: textColor,
-            font: { size: isCompact ? 10 : 11 },
+            font: { size: 11 },
             maxTicksLimit: isCompact ? 6 : 8,
-            callback: (val) => formatChartAxisTick(val, false, isCompact, privacyMode)
+            callback: (val) => formatChartAxisTick(val, true, isCompact, privacyMode)
           }
         }
       }
@@ -377,95 +358,62 @@ function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompa
   });
 }
 
-function renderRatioDonutChart(analytics, mode, isDark, textColor, privacyMode = false) {
-  const canvas = document.getElementById('ratioChart');
-  const emptyBox = document.getElementById('ratioChartEmpty');
-  const legendBox = document.getElementById('ratioLegendDetails');
-  const fmtH = (mins) => {
-    const raw = formatHHMM(mins);
-    return privacyMode ? maskPrivacyHours(raw) : raw;
-  };
+function renderRatioSummary(analytics, chronoEntries, mode, privacyMode = false) {
+  const bar = document.getElementById('ratioBar');
+  const list = document.getElementById('ratioLegendDetails');
+  const totalLabel = document.getElementById('ratioTotalLabel');
+  const totalValue = document.getElementById('ratioTotalValue');
+  if (!bar || !list) return;
+  const fmtH = (mins, plus = false) => (privacyMode ? maskPrivacyHours(formatHHMM(mins, plus)) : formatHHMM(mins, plus));
 
-  const rawItems = mode === 'origin'
+  // Previstos ainda não mudaram o saldo: folga aparece como reservada e ganho futuro fica à parte
+  const realized = chronoEntries.filter((entry) => entry.status === 'realized');
+  const balanceMinutes = realized.reduce((sum, entry) => sum + entry.deltaMinutes, 0);
+  const { remainingMap: realizedRemaining } = computeChronologicalAndFIFO(realized);
+  const openBuckets = new Map(analytics.openBuckets.map((bucket) => [bucket.id, bucket]));
+  const parts = { expired: 0, soon: 0, safe: 0, reserved: 0, used: 0, upcoming: 0 };
+  for (const entry of chronoEntries) {
+    if (entry.type !== 'credit') continue;
+    if (!realizedRemaining.has(entry.id)) {
+      parts.upcoming += entry.minutes;
+      continue;
+    }
+    const inBalance = realizedRemaining.get(entry.id);
+    const bucket = openBuckets.get(entry.id);
+    const free = Math.min(inBalance, bucket?.remainingMinutes ?? 0);
+    parts.used += entry.minutes - inBalance;
+    parts.reserved += inBalance - free;
+    if (free > 0) parts[bucket.badge.isExpired ? 'expired' : bucket.badge.isAlert ? 'soon' : 'safe'] += free;
+  }
+
+  const items = (mode === 'origin'
     ? [
-      { label: 'Feriados Trabalhados', mins: analytics.holidayCreditsMinutes, color: '#4f46e5', dot: 'bg-indigo-600' },
-      { label: 'Horas Extras / Plantões', mins: analytics.overtimeCreditsMinutes, color: '#0ea5e9', dot: 'bg-sky-500' },
-      { label: 'Ajustes / Manuais', mins: analytics.otherCreditsMinutes, color: '#8b5cf6', dot: 'bg-violet-500' }
+      { label: 'Feriados trabalhados', mins: analytics.holidayCreditsMinutes, tone: 'is-holiday' },
+      { label: 'Horas extras e plantões', mins: analytics.overtimeCreditsMinutes, tone: 'is-overtime' },
+      { label: 'Ajustes', mins: analytics.otherCreditsMinutes, tone: 'is-other' }
     ]
     : [
-      { label: 'Disponível (prazo longo)', mins: analytics.safeOpenMinutes, color: '#10b981', dot: 'bg-emerald-500' },
-      { label: 'Vence em até 60 dias', mins: analytics.expiringSoonMinutes, color: '#f59e0b', dot: 'bg-amber-500' },
-      { label: 'Vencido sem folga', mins: analytics.expiredMinutes, color: '#e11d48', dot: 'bg-rose-600' },
-      { label: 'Já usado em folgas', mins: analytics.compensatedMinutes, color: '#64748b', dot: 'bg-slate-500' }
-    ];
+      { label: 'Vencidas, use primeiro', mins: parts.expired, tone: 'is-expired' },
+      { label: 'Vencem em breve', mins: parts.soon, tone: 'is-soon' },
+      { label: 'Com prazo longo', mins: parts.safe, tone: 'is-safe' },
+      { label: 'Reservadas para folga', mins: parts.reserved, tone: 'is-reserved' },
+      { label: 'Já usadas em folgas', mins: parts.used, tone: 'is-used' },
+      { label: 'Ganhos previstos', mins: parts.upcoming, tone: 'is-upcoming' }
+    ]).filter((item) => item.mins > 0);
+  const total = items.reduce((sum, item) => sum + item.mins, 0);
 
-  const items = rawItems.filter((i) => i.mins > 0);
-  const total = items.reduce((s, i) => s + i.mins, 0);
-
-  if (!items.length || total === 0) {
-    if (ratioChartInstance) {
-      ratioChartInstance.destroy();
-      ratioChartInstance = null;
-    }
-    canvas.classList.add('hidden');
-    emptyBox?.classList.remove('hidden');
-    if (legendBox) legendBox.innerHTML = '';
-    return;
-  }
-
-  canvas.classList.remove('hidden');
-  emptyBox?.classList.add('hidden');
-
-  const centerTitle = mode === 'origin' ? 'Total ganho' : 'Saldo aberto';
-  const centerValue = mode === 'origin'
-    ? fmtH(analytics.creditedMinutesTotal)
-    : fmtH(analytics.openRemainingMinutes);
-
-  if (ratioChartInstance) ratioChartInstance.destroy();
-  ratioChartInstance = new window.Chart(canvas.getContext('2d'), {
-    type: 'doughnut',
-    data: {
-      labels: items.map((i) => i.label),
-      datasets: [{
-        data: items.map((i) => i.mins),
-        backgroundColor: items.map((i) => i.color),
-        borderWidth: 0
-      }]
-    },
-    plugins: [createCenterTextPlugin(centerTitle, centerValue, isDark)],
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '68%',
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          enabled: !privacyMode,
-          callbacks: {
-            label: (ctx) => {
-              const pct = Math.round((Number(ctx.raw) / total) * 100);
-              return `${ctx.label}: ${formatHHMM(ctx.raw)} (${pct}%)`;
-            }
-          }
-        }
-      }
-    }
-  });
-
-  if (legendBox) {
-    legendBox.innerHTML = items.map((i) => {
-      const pct = Math.round((i.mins / total) * 100);
-      return `
-        <div class="flex items-center justify-between text-xs py-1">
-          <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300 truncate">
-            <span class="w-2.5 h-2.5 rounded-full ${i.dot} shrink-0"></span>
-            <span class="truncate">${escapeHtml(i.label)}</span>
-          </span>
-          <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums shrink-0">${fmtH(i.mins)} (${privacyMode ? '••%' : `${pct}%`})</span>
-        </div>
-      `;
-    }).join('');
-  }
+  if (totalLabel) totalLabel.textContent = mode === 'origin' ? 'Total ganho' : 'Saldo atual';
+  if (totalValue) totalValue.textContent = mode === 'origin' ? fmtH(analytics.creditedMinutesTotal) : fmtH(balanceMinutes, true);
+  bar.innerHTML = privacyMode
+    ? ''
+    : items.map((item) => `<span class="${item.tone}" style="flex-grow: ${item.mins}"></span>`).join('');
+  list.innerHTML = items.map((item) => `
+    <li>
+      <span class="sh-key ${item.tone}" aria-hidden="true"></span>
+      <span class="flex-1 min-w-0 truncate">${escapeHtml(item.label)}</span>
+      <strong class="font-mono tabular-nums text-slate-900 dark:text-white">${fmtH(item.mins)}</strong>
+      <span class="sh-ratio-pct">${privacyMode ? '••' : Math.round((item.mins / total) * 100)}%</span>
+    </li>`).join('');
 }
 
 export function renderCharts(chronoEntries, remainingMap = new Map(), settings = {}, options = {}) {
@@ -475,10 +423,11 @@ export function renderCharts(chronoEntries, remainingMap = new Map(), settings =
 
   renderInsightsCards(analytics, chronoEntries, dailyMinutes, privacyMode);
   renderFifoExpiryTimeline(analytics, privacyMode);
+  renderRatioSummary(analytics, chronoEntries, options.ratioMode || 'composition', privacyMode);
 
   if (typeof window.Chart !== 'function') {
-    ['balanceChart', 'ratioChart', 'monthlyChart'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
-    ['balanceChartEmpty', 'ratioChartEmpty', 'monthlyChartEmpty'].forEach((id) => {
+    ['balanceChart', 'monthlyChart'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
+    ['balanceChartEmpty', 'monthlyChartEmpty'].forEach((id) => {
       const el = document.getElementById(id);
       if (el && Array.isArray(chronoEntries) && chronoEntries.length > 0) {
         el.textContent = 'Gráficos visuais indisponíveis offline antes do primeiro carregamento.';
@@ -493,9 +442,7 @@ export function renderCharts(chronoEntries, remainingMap = new Map(), settings =
   const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
   const textColor = isDark ? '#94a3b8' : '#64748b';
   const balanceScope = options.balanceScope || 'all';
-  const ratioMode = options.ratioMode || 'composition';
 
   renderBalanceLineChart(chronoEntries, dailyMinutes, balanceScope, isDark, gridColor, textColor, isCompact, privacyMode);
   renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompact, privacyMode);
-  renderRatioDonutChart(analytics, ratioMode, isDark, textColor, privacyMode);
 }
