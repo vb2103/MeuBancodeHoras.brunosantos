@@ -2,13 +2,16 @@ import {
   ENTRY_CATEGORIES,
   SUPABASE_ANON_KEY,
   SUPABASE_URL,
+  deriveUUID,
   generateUUID,
   isValidISODate,
   isValidUUID
 } from './config.js';
-import { minutesToDecimalHours } from './time.js';
+import { mergeArchivedCycles } from './cycles.js';
+import { computeChronologicalAndFIFO, minutesToDecimalHours } from './time.js';
 
 const DELETE_BATCH_SIZE = 100;
+const FETCH_PAGE_SIZE = 1000;
 
 // A sessão que chega pelo endereço é retirada antes de o Supabase a usar sozinho:
 // só vale depois que a pessoa confirma de qual conta é (ver auth.js).
@@ -25,8 +28,20 @@ function takeSessionFromUrl() {
 
 export const linkSession = takeSessionFromUrl();
 
+const REQUEST_TIMEOUT_MS = 20000;
+
+/** Sem isto, uma rede que não responde deixa o app em "Sincronizando" para sempre. */
+function fetchWithTimeout(input, init = {}) {
+  const controller = new AbortController();
+  if (init.signal?.aborted) controller.abort(init.signal.reason);
+  else init.signal?.addEventListener('abort', () => controller.abort(init.signal.reason));
+  // O prazo vale também para o corpo: uma resposta que para no meio precisa terminar
+  setTimeout(() => controller.abort(new DOMException('network timeout', 'AbortError')), REQUEST_TIMEOUT_MS);
+  return fetch(input, { ...init, signal: controller.signal });
+}
+
 export const supabaseClient = globalThis.window?.supabase
-  ? globalThis.window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  ? globalThis.window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: fetchWithTimeout } })
   : null;
 
 export function createDefaultSettings(userName = '') {
@@ -90,7 +105,9 @@ export function normalizeEntryRow(row) {
     status: row.status === 'planned' ? 'planned' : 'realized',
     expiry: row.expiry || '',
     notes: row.notes || '',
-    createdAt: row.created_at || ''
+    createdAt: row.created_at || '',
+    // Versão definida pelo servidor (migração 009); sem a coluna, o campo não existe
+    ...(row.updated_at ? { updatedAt: row.updated_at } : {})
   };
 }
 
@@ -189,11 +206,187 @@ export function validateAndNormalizeImportedEntries(rawList) {
   return { validEntries, skippedCount };
 }
 
+/** Ciclos arquivados vindos de um arquivo: só entram os que têm data de fechamento e lançamentos. */
+export function normalizeImportedCycles(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const minutes = (value) => (Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0);
+  return rawList.flatMap((raw) => {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.entries) || !isValidISODate(raw.closedAt)) return [];
+    const { validEntries } = validateAndNormalizeImportedEntries(raw.entries);
+    return [{
+      id: isValidUUID(raw.id) ? raw.id : deriveUUID(`cycle:${raw.closedAt}:${JSON.stringify(raw.entries)}`),
+      name: String(raw.name || 'Ciclo arquivado').slice(0, 80),
+      startedAt: isValidISODate(raw.startedAt) ? raw.startedAt : raw.closedAt,
+      closedAt: raw.closedAt,
+      ruleSummary: String(raw.ruleSummary || ''),
+      settingsSnapshot: raw.settingsSnapshot && typeof raw.settingsSnapshot === 'object' ? raw.settingsSnapshot : {},
+      finalBalanceMinutes: minutes(raw.finalBalanceMinutes),
+      projectedBalanceMinutes: minutes(raw.projectedBalanceMinutes),
+      entriesCount: validEntries.length,
+      entries: computeChronologicalAndFIFO(validEntries, raw.closedAt).chrono
+    }];
+  });
+}
+
+/**
+ * Ajusta o que veio de um backup ao que já existe aqui. Os ids do arquivo podem ser de outra conta
+ * (o banco recusa): quem não é daqui ganha um id desta conta, sempre o mesmo para o mesmo arquivo.
+ * Lançamento igual a um que já existe (um para um) não entra de novo.
+ */
+export function adaptImportedEntries(imported, current, ownerId = '') {
+  const currentIds = new Set((current || []).map((e) => e.id));
+  const contentKey = (e) => `${e.date}|${e.type}|${e.minutes}|${String(e.title || '').trim().toLowerCase()}`;
+  const ownId = (e) => (ownerId ? deriveUUID(`import:${ownerId}:${e.id}`) : e.id);
+  const result = new Map();
+  const unknown = [];
+
+  for (const entry of imported || []) {
+    const id = currentIds.has(entry.id) ? entry.id : ownId(entry);
+    if (currentIds.has(id)) result.set(id, { ...entry, id });
+    else unknown.push(entry);
+  }
+
+  const free = new Map();
+  for (const e of current || []) {
+    if (!result.has(e.id)) free.set(contentKey(e), (free.get(contentKey(e)) || 0) + 1);
+  }
+  for (const entry of unknown) {
+    const key = contentKey(entry);
+    if (free.get(key) > 0) {
+      free.set(key, free.get(key) - 1);
+      continue;
+    }
+    const id = ownId(entry);
+    result.set(id, { ...entry, id });
+  }
+  return [...result.values()];
+}
+
+/**
+ * O que de um arquivo de cópia de segurança entra de fato:
+ * - o que já foi para um ciclo encerrado fica de fora, senão as horas contariam duas vezes;
+ * - o que ainda está na lista fica como está: o arquivo não desfaz alterações mais novas.
+ */
+export function selectBackupEntries(imported, current, cycles, ownerId = '') {
+  const archivedIds = new Set((cycles || []).flatMap((cycle) => (cycle.entries || []).map((entry) => entry.id)));
+  const currentIds = new Set((current || []).map((entry) => entry.id));
+  const isArchived = ({ id }) => archivedIds.has(id) || Boolean(ownerId && archivedIds.has(deriveUUID(`import:${ownerId}:${id}`)));
+  const open = (imported || []).filter((entry) => !isArchived(entry));
+  return {
+    incoming: adaptImportedEntries(open, current, ownerId).filter((entry) => !currentIds.has(entry.id)),
+    archivedCount: (imported || []).length - open.length
+  };
+}
+
+/**
+ * O arquivo traz um ciclo encerrado com lançamentos que aqui seguem abertos, ou que já foram encerrados
+ * aqui em outro ciclo? O que sobrou deles está no arquivo como lançamento novo: somar contaria em dobro.
+ * 'none': não há relação. 'same': são exatamente os mesmos (ids em `ids`). 'mixed': não dá para juntar.
+ */
+export function compareClosedCycles(newCycles, openInFile, current, cycles, ownerId = '') {
+  const contentKey = (e) => `${e.date}|${e.type}|${e.minutes}|${String(e.title || '').trim().toLowerCase()}`;
+  const fullKey = (e) => `${contentKey(e)}|${e.expiry || ''}|${String(e.notes || '').trim()}`;
+  const idsOf = (e) => (ownerId ? [e.id, deriveUUID(`import:${ownerId}:${e.id}`)] : [e.id]);
+  const closed = (newCycles || []).flatMap((cycle) => cycle.entries || []);
+  const archivedIds = new Set((cycles || []).flatMap((cycle) => (cycle.entries || []).map((e) => e.id)));
+  if (closed.some((e) => idsOf(e).some((id) => archivedIds.has(id)))) return { relation: 'mixed', ids: new Set() };
+
+  const open = new Map((current || []).map((e) => [e.id, e]));
+  const ids = new Set();
+  const unmatched = [];
+  let changed = false;
+  for (const entry of closed) {
+    const id = idsOf(entry).find((candidate) => open.has(candidate));
+    if (!id) {
+      unmatched.push(entry);
+      continue;
+    }
+    ids.add(id);
+    changed ||= fullKey(open.get(id)) !== fullKey(entry);
+  }
+
+  // Mesmo lançamento com outro número (veio por outra conta): compara pelo conteúdo, um para um
+  const free = new Map();
+  const count = (key, step) => free.set(key, (free.get(key) || 0) + step);
+  for (const e of current || []) if (!ids.has(e.id)) count(contentKey(e), 1);
+  for (const e of openInFile || []) if (free.get(contentKey(e)) > 0) count(contentKey(e), -1);
+  if (unmatched.some((e) => free.get(contentKey(e)) > 0)) return { relation: 'mixed', ids };
+  if (!ids.size) return { relation: 'none', ids };
+  return { relation: changed ? 'mixed' : 'same', ids };
+}
+
 function assertAuthenticatedUserId(userId) {
   if (!isValidUUID(userId)) {
     throw new Error('Sessão de usuário inválida ou não autenticada.');
   }
   return userId;
+}
+
+let pendingWrites = 0;
+
+/** Gravações em andamento: enquanto houver, o que vier da nuvem pode estar atrasado. */
+export function getPendingWrites() {
+  return pendingWrites;
+}
+
+function tracked(write) {
+  return async (...args) => {
+    pendingWrites += 1;
+    try {
+      return await write(...args);
+    } finally {
+      pendingWrites -= 1;
+    }
+  };
+}
+
+/** Versão atual de um lançamento na nuvem (null se foi excluído). */
+export async function fetchEntryFromCloud(userId, entryId) {
+  const uid = assertAuthenticatedUserId(userId);
+  const { data, error } = await supabaseClient
+    .from('bh_entries')
+    .select('*')
+    .eq('user_id', uid)
+    .eq('id', entryId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? normalizeEntryRow(data) : null;
+}
+
+/**
+ * O Supabase devolve no máximo 1.000 linhas por consulta (ou menos, conforme o projeto):
+ * busca em páginas até ter todas, senão os lançamentos mais novos somem do saldo.
+ */
+async function fetchAllEntryRows(userId) {
+  const rows = new Map();
+  let from = 0;
+  for (;;) {
+    const { data, error, count } = await supabaseClient
+      .from('bh_entries')
+      .select('*', { count: 'exact' })
+      .eq('user_id', userId)
+      .order('date', { ascending: true })
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + FETCH_PAGE_SIZE - 1);
+    if (error) throw error;
+
+    const before = rows.size;
+    for (const row of data || []) rows.set(row.id, row);
+    from += data?.length || 0;
+    if (rows.size === before || (Number.isFinite(count) && rows.size >= count)) break;
+  }
+  return [...rows.values()];
+}
+
+/** Sem sessão válida o Supabase responde como visitante: listas vazias e exclusões que não apagam nada. */
+export async function hasLiveSession() {
+  try {
+    const { data } = await supabaseClient.auth.getSession();
+    return Boolean(data?.session);
+  } catch {
+    return false;
+  }
 }
 
 export async function loadUserDataFromCloud(user) {
@@ -219,27 +412,31 @@ export async function loadUserDataFromCloud(user) {
     if (insertParamErr) throw insertParamErr;
   }
 
-  const { data: entriesData, error: entriesErr } = await supabaseClient
-    .from('bh_entries')
-    .select('*')
-    .eq('user_id', userId)
-    .order('date', { ascending: true })
-    .order('created_at', { ascending: true });
-
-  if (entriesErr) throw entriesErr;
-
-  const entries = (entriesData || []).map(normalizeEntryRow);
+  const entries = (await fetchAllEntryRows(userId)).map(normalizeEntryRow);
   const archivedCycles = Array.isArray(paramsData?.archived_cycles) ? paramsData.archived_cycles : [];
   return { settings, entries, archivedCycles };
 }
 
-export async function saveArchivedCyclesToCloud(userId, archivedCycles, onStatus) {
+async function saveArchivedCyclesToCloudUntracked(userId, archivedCycles, onStatus, { removeIds = [] } = {}) {
   const uid = assertAuthenticatedUserId(userId);
   onStatus?.('saving');
-  const { error } = await supabaseClient
+  // Soma ao que já está na nuvem: outro aparelho pode ter arquivado ciclos que este não conhece
+  let { data: row, error } = await supabaseClient
     .from('bh_params')
-    .update({ archived_cycles: Array.isArray(archivedCycles) ? archivedCycles : [] })
-    .eq('user_id', uid);
+    .select('archived_cycles')
+    .eq('user_id', uid)
+    .maybeSingle();
+
+  if (!error) {
+    const removed = new Set(removeIds);
+    const cloudCycles = Array.isArray(row?.archived_cycles) ? row.archived_cycles : [];
+    const merged = mergeArchivedCycles(Array.isArray(archivedCycles) ? archivedCycles : [], cloudCycles)
+      .filter((cycle) => !removed.has(cycle.id));
+    ({ error } = await supabaseClient
+      .from('bh_params')
+      .update({ archived_cycles: merged })
+      .eq('user_id', uid));
+  }
 
   if (error) {
     const msg = String(error.message || '').toLowerCase();
@@ -254,8 +451,9 @@ export async function saveArchivedCyclesToCloud(userId, archivedCycles, onStatus
   onStatus?.('ok');
   return { cloudSynced: true, schemaPending: false };
 }
+export const saveArchivedCyclesToCloud = tracked(saveArchivedCyclesToCloudUntracked);
 
-export async function saveSettingsToCloud(userId, settings, onStatus) {
+async function saveSettingsToCloudUntracked(userId, settings, onStatus) {
   const uid = assertAuthenticatedUserId(userId);
   onStatus?.('saving');
   const { error } = await supabaseClient
@@ -268,41 +466,53 @@ export async function saveSettingsToCloud(userId, settings, onStatus) {
   }
   onStatus?.('ok');
 }
+export const saveSettingsToCloud = tracked(saveSettingsToCloudUntracked);
 
-export async function upsertEntryToCloud(userId, entry, onStatus) {
+/** { id: versão } das linhas devolvidas pelo banco (vazio antes da migração 009). */
+function versionsOf(rows) {
+  return Object.fromEntries((rows || []).filter((row) => row.updated_at).map((row) => [row.id, row.updated_at]));
+}
+
+async function upsertEntryToCloudUntracked(userId, entry, onStatus, { insertOnly = false } = {}) {
   const uid = assertAuthenticatedUserId(userId);
   onStatus?.('saving');
-  const { error } = await supabaseClient
+  const { data, error } = await supabaseClient
     .from('bh_entries')
-    .upsert(buildEntryPayload(entry, uid));
+    .upsert(buildEntryPayload(entry, uid), insertOnly ? { ignoreDuplicates: true } : undefined)
+    .select();
 
   if (error) {
     onStatus?.('error');
     throw error;
   }
   onStatus?.('ok');
+  return versionsOf(data);
 }
+export const upsertEntryToCloud = tracked(upsertEntryToCloudUntracked);
 
 /**
  * Grava múltiplos lançamentos em uma única requisição HTTP (evita N+1).
  */
-export async function upsertEntriesBatchToCloud(userId, entriesList, onStatus) {
+async function upsertEntriesBatchToCloudUntracked(userId, entriesList, onStatus, { insertOnly = false } = {}) {
   const uid = assertAuthenticatedUserId(userId);
-  if (!entriesList || entriesList.length === 0) return;
+  if (!entriesList || entriesList.length === 0) return {};
   onStatus?.('saving');
   const payloads = entriesList.map((entry) => buildEntryPayload(entry, uid));
-  const { error } = await supabaseClient
+  const { data, error } = await supabaseClient
     .from('bh_entries')
-    .upsert(payloads);
+    .upsert(payloads, insertOnly ? { ignoreDuplicates: true } : undefined)
+    .select();
 
   if (error) {
     onStatus?.('error');
     throw error;
   }
   onStatus?.('ok');
+  return versionsOf(data);
 }
+export const upsertEntriesBatchToCloud = tracked(upsertEntriesBatchToCloudUntracked);
 
-export async function deleteEntryFromCloud(userId, entryId, onStatus) {
+async function deleteEntryFromCloudUntracked(userId, entryId, onStatus) {
   const uid = assertAuthenticatedUserId(userId);
   onStatus?.('saving');
   const { error } = await supabaseClient
@@ -317,11 +527,12 @@ export async function deleteEntryFromCloud(userId, entryId, onStatus) {
   }
   onStatus?.('ok');
 }
+export const deleteEntryFromCloud = tracked(deleteEntryFromCloudUntracked);
 
 /**
  * Exclui somente os lançamentos informados, em lotes (o filtro viaja na URL).
  */
-export async function deleteEntriesFromCloud(userId, entryIds, onStatus) {
+async function deleteEntriesFromCloudUntracked(userId, entryIds, onStatus) {
   const uid = assertAuthenticatedUserId(userId);
   const ids = (entryIds || []).filter(isValidUUID);
   onStatus?.('saving');
@@ -339,6 +550,154 @@ export async function deleteEntriesFromCloud(userId, entryIds, onStatus) {
   }
   onStatus?.('ok');
 }
+export const deleteEntriesFromCloud = tracked(deleteEntriesFromCloudUntracked);
+
+// ==================== GRAVAÇÃO SEM PASSAR POR CIMA DE OUTRO APARELHO ====================
+
+/** O que um lançamento grava no banco, para comparar duas versões. */
+export function entryContentKey(entry) {
+  return JSON.stringify(buildEntryPayload(entry, ''));
+}
+
+/** Grava só se a linha existir e, quando a versão é conhecida, ainda for aquela. */
+async function updateEntryIfUnchanged(uid, payload, base) {
+  let query = supabaseClient.from('bh_entries').update(payload).eq('user_id', uid).eq('id', payload.id);
+  if (base) query = query.eq('updated_at', base);
+  const { data, error } = await query.select();
+  if (error) throw error;
+  return data?.[0] || null;
+}
+
+async function writeEntry(uid, entry, { mode, base, tried = [] }) {
+  const payload = buildEntryPayload(entry, uid);
+  const saved = (row) => ({ status: 'ok', version: row.updated_at || '' });
+  // archived: o ciclo encerrado já levou exatamente isto, então não há nada a avisar
+  const checkArchived = async () => {
+    const archived = (await fetchArchivedEntries(uid)).get(payload.id);
+    if (!archived) return null;
+    return entryContentKey(archived) === entryContentKey(entry)
+      ? { status: 'ok', version: '', archived: true }
+      : { status: 'conflict', current: null };
+  };
+
+  if (mode === 'edit') {
+    const row = await updateEntryIfUnchanged(uid, payload, base);
+    if (row) return saved(row);
+  } else {
+    // Envio sem resposta ou exclusão desfeita: pode já ter ido para um ciclo encerrado em outro aparelho
+    if (tried.length || mode === 'restore') {
+      const archived = await checkArchived();
+      if (archived) return archived;
+    }
+    const { data, error } = await supabaseClient
+      .from('bh_entries')
+      .upsert(payload, { ignoreDuplicates: true })
+      .select();
+    if (error) throw error;
+    if (data?.[0]) return saved(data[0]);
+  }
+
+  // Não gravou: excluído, compactado num ciclo ou alterado. Um lançamento que já existia não é recriado.
+  const current = await fetchEntryFromCloud(uid, payload.id);
+  if (!current) return (tried.length && (await checkArchived())) || { status: 'conflict', current: null };
+  const currentKey = entryContentKey(current);
+  if (currentKey === entryContentKey(entry)) return { status: 'ok', version: current.updatedAt || '' };
+  // O que está lá foi este aparelho que gravou (a resposta se perdeu) ou é a versão de partida
+  if ((base && current.updatedAt === base) || tried.some((sent) => entryContentKey(sent) === currentKey)) {
+    const row = await updateEntryIfUnchanged(uid, payload, current.updatedAt);
+    if (row) return saved(row);
+  }
+  return { status: 'conflict', current };
+}
+
+/**
+ * mode: 'create' (nunca enviado), 'edit' (já existia) ou 'restore' (desfazer exclusão).
+ * base: versão que a pessoa tinha na tela. tried: conteúdos já enviados sem resposta.
+ * Devolve { status: 'ok', version } ou { status: 'conflict', current } (current null = não existe mais).
+ */
+async function saveEntryCheckedUntracked(userId, entry, onStatus, { mode, base, tried } = {}) {
+  const uid = assertAuthenticatedUserId(userId);
+  onStatus?.('saving');
+  try {
+    const result = await writeEntry(uid, entry, { mode, base, tried });
+    onStatus?.('ok');
+    return result;
+  } catch (error) {
+    onStatus?.('error');
+    throw error;
+  }
+}
+export const saveEntryChecked = tracked(saveEntryCheckedUntracked);
+
+async function removeEntry(uid, entryId, { base, tried = [] }) {
+  const attempt = async (version) => {
+    let query = supabaseClient.from('bh_entries').delete().eq('user_id', uid).eq('id', entryId);
+    if (version) query = query.eq('updated_at', version);
+    const { data, error } = await query.select();
+    if (error) throw error;
+    return Boolean(data?.length);
+  };
+  const ours = (current) => tried.some((sent) => entryContentKey(sent) === entryContentKey(current));
+
+  // Envio sem resposta e sem versão de partida: confere antes de apagar
+  if (base || !tried.length) {
+    if (await attempt(base)) return { status: 'ok' };
+  }
+  const current = await fetchEntryFromCloud(uid, entryId);
+  if (!current) return { status: 'ok', missing: true };
+  if (ours(current) && (await attempt(current.updatedAt))) return { status: 'ok' };
+  return { status: 'conflict', current };
+}
+
+/** Exclui só se o lançamento ainda for o que a pessoa viu. */
+async function deleteEntryCheckedUntracked(userId, entryId, onStatus, { base, tried } = {}) {
+  const uid = assertAuthenticatedUserId(userId);
+  onStatus?.('saving');
+  try {
+    const result = await removeEntry(uid, entryId, { base, tried });
+    onStatus?.('ok');
+    return result;
+  } catch (error) {
+    onStatus?.('error');
+    throw error;
+  }
+}
+export const deleteEntryChecked = tracked(deleteEntryCheckedUntracked);
+
+/** Lançamentos (por id) já em ciclos arquivados na nuvem: as horas deles foram levadas para o ciclo novo. */
+export async function fetchArchivedEntries(userId) {
+  const uid = assertAuthenticatedUserId(userId);
+  const { data, error } = await supabaseClient
+    .from('bh_params')
+    .select('archived_cycles')
+    .eq('user_id', uid)
+    .maybeSingle();
+  if (error && error.code !== '42703') throw error;
+  const cycles = Array.isArray(data?.archived_cycles) ? data.archived_cycles : [];
+  return new Map(cycles.flatMap((cycle) => (cycle.entries || []).map((entry) => [entry.id, entry])));
+}
+
+/**
+ * Encerra o ciclo em um passo só no banco (migração 009). removed: [{ id, base }]; cycle: o que vai ao histórico.
+ * 'conflict': algo mudou em outro aparelho e nada foi gravado. 'unsupported': banco sem a migração.
+ */
+async function rolloverInCloudUntracked(userId, newEntries, removed, cycle, onStatus) {
+  const uid = assertAuthenticatedUserId(userId);
+  onStatus?.('saving');
+  const { data, error } = await supabaseClient.rpc('bh_virar_ciclo', {
+    p_novos: newEntries.map((entry) => buildEntryPayload(entry, uid)),
+    p_remover: removed.map((item) => ({ id: item.id, versao: item.base || null })),
+    p_ciclo: cycle || null
+  });
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883') return { status: 'unsupported' };
+    onStatus?.('error');
+    throw error;
+  }
+  onStatus?.('ok');
+  return data?.ok ? { status: 'ok', versions: data.versoes || {}, repeated: Boolean(data.repetido) } : { status: 'conflict' };
+}
+export const rolloverInCloud = tracked(rolloverInCloudUntracked);
 
 /**
  * Envia feedback ou relato de problema para o Supabase (permite usuário autenticado ou anônimo).
@@ -352,7 +711,7 @@ export async function submitFeedbackToCloud({
 }) {
   const cleanMsg = String(message || '').trim();
   if (cleanMsg.length < 5) {
-    throw new Error('Escreva pelo menos 5 caracteres para enviar seu feedback.');
+    throw new Error('Escreva pelo menos 5 caracteres para enviar.');
   }
   if (!supabaseClient) {
     throw Object.assign(new Error('Serviço offline'), { code: 'OFFLINE' });

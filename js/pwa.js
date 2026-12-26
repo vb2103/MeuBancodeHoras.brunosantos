@@ -3,6 +3,7 @@ import { APP_VERSION, STORAGE_KEYS } from './config.js';
 const USER_PREFIXES_TO_CLEAR = [
   STORAGE_KEYS.CACHE_PREFIX,
   STORAGE_KEYS.QUEUE_PREFIX,
+  STORAGE_KEYS.CONFLICTS_PREFIX,
   STORAGE_KEYS.CYCLES_PREFIX,
   STORAGE_KEYS.ONBOARDING_PREFIX,
   'saldohoras_draft',
@@ -37,7 +38,7 @@ export const PRESET_RULE_MAP = {
     presetKey: 'industria',
     unionCode: 'metalurgicos',
     sectorCode: 'industria',
-    label: 'Indústria / Metalúrgicos (Feriado 2,0x)'
+    label: 'Indústria / Metalúrgicos (feriado 2,0x)'
   },
   bancarios: {
     presetKey: 'bancarios',
@@ -55,7 +56,7 @@ export const PRESET_RULE_MAP = {
     presetKey: 'comercio',
     unionCode: 'comerciarios',
     sectorCode: 'comercio',
-    label: 'Comércio & Varejo (1,0x)'
+    label: 'Comércio e varejo (1,0x)'
   },
   servicos: {
     presetKey: 'servicos',
@@ -130,8 +131,20 @@ export function parseAndCleanAppLaunchUrl(href) {
   }
 }
 
+// A escolha do simulador fica no aparelho (e não só na aba): o link de confirmação do e-mail costuma abrir outra aba.
+const PENDING_PRESET_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function pendingPresetStorage(storageOverride) {
+  if (storageOverride) return storageOverride;
+  try {
+    return globalThis.localStorage || null;
+  } catch {
+    return null;
+  }
+}
+
 export function savePendingRulePreset(data, storageOverride) {
-  const storage = storageOverride || (typeof globalThis.sessionStorage !== 'undefined' ? globalThis.sessionStorage : null);
+  const storage = pendingPresetStorage(storageOverride);
   const preset = data?.preset ? data.preset : resolvePresetRule(data?.presetKey || data);
   if (!storage || !preset) return false;
   try {
@@ -155,12 +168,16 @@ export function savePendingRulePreset(data, storageOverride) {
 }
 
 export function loadPendingRulePreset(storageOverride) {
-  const storage = storageOverride || (typeof globalThis.sessionStorage !== 'undefined' ? globalThis.sessionStorage : null);
+  const storage = pendingPresetStorage(storageOverride);
   if (!storage) return null;
   try {
     const raw = storage.getItem(STORAGE_KEYS.PENDING_PRESET);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    if (!(Date.now() - Number(parsed?.savedAt) < PENDING_PRESET_TTL_MS)) {
+      storage.removeItem(STORAGE_KEYS.PENDING_PRESET);
+      return null;
+    }
     const base = resolvePresetRule(parsed?.presetKey || parsed?.unionCode);
     if (!base && !parsed?.unionCode) return null;
     return {
@@ -178,7 +195,7 @@ export function loadPendingRulePreset(storageOverride) {
 }
 
 export function clearPendingRulePreset(storageOverride) {
-  const storage = storageOverride || (typeof globalThis.sessionStorage !== 'undefined' ? globalThis.sessionStorage : null);
+  const storage = pendingPresetStorage(storageOverride);
   if (!storage) return;
   try {
     storage.removeItem(STORAGE_KEYS.PENDING_PRESET);
@@ -271,7 +288,8 @@ function removeKeysFromStorage(storage, { keepPendingSync = false } = {}) {
   try {
     const guestKeys = collectGuestKeysToKeep(storage);
     const toRemove = collectUserStorageKeysToClear(storage)
-      .filter((key) => !guestKeys.has(key) && !(keepPendingSync && key.startsWith(STORAGE_KEYS.QUEUE_PREFIX)));
+      .filter((key) => !guestKeys.has(key) && !(keepPendingSync
+        && (key.startsWith(STORAGE_KEYS.QUEUE_PREFIX) || key.startsWith(STORAGE_KEYS.CONFLICTS_PREFIX))));
     for (const key of toRemove) {
       storage.removeItem(key);
     }

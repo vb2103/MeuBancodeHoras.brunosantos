@@ -1,4 +1,4 @@
-import { escapeHtml, getAppRedirectUrl } from './config.js';
+import { SUPABASE_URL, escapeHtml, getAppRedirectUrl } from './config.js';
 import * as db from './db.js';
 import {
   evaluatePasswordPolicy,
@@ -21,6 +21,25 @@ import {
 // e uma importação nomeada que ainda não existe nele impediria o app de abrir.
 const { supabaseClient } = db;
 
+// Link de e-mail vencido ou já usado: o Supabase devolve o erro no endereço. Lido na carga, antes de sumir.
+function takeLinkErrorFromUrl() {
+  const location = globalThis.window?.location;
+  if (!location) return false;
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+  if (![hash, query].some((p) => p.get('error_code') || p.get('error_description'))) return false;
+  ['error', 'error_code', 'error_description'].forEach((key) => query.delete(key));
+  const search = query.toString();
+  // Espera o Supabase ler o endereço antes de limpar
+  globalThis.window.setTimeout(() => {
+    globalThis.window.history.replaceState(globalThis.window.history.state, '', `${location.pathname}${search ? `?${search}` : ''}`);
+  }, 1500);
+  return true;
+}
+
+const hasLinkError = takeLinkErrorFromUrl();
+const LINK_ERROR_MESSAGE = 'Este link venceu ou já foi usado.';
+
 export function setupAuth({
   onSessionReady,
   onUserUpdated,
@@ -30,6 +49,8 @@ export function setupAuth({
   onConfirmLinkAccount,
   onEnterGuestMode,
   shouldRestoreGuest,
+  canOpenOffline,
+  onSessionRestored,
   initialMode = null,
   onAuthModalOpen
 }) {
@@ -41,6 +62,8 @@ export function setupAuth({
   let loadedUserId = null;
   let isAuthBusy = false;
   let explicitLogoutInFlight = false;
+  let offlineSession = false; // conta aberta só com o que está no aparelho
+  let sawAuthEvent = false;
 
   const authScreen = document.getElementById('authScreen');
   const authAlert = document.getElementById('authAlert');
@@ -86,15 +109,15 @@ export function setupAuth({
 
   function getSubmitHtmlForMode(mode) {
     if (mode === 'signup') {
-      return '<span>Criar Conta e Enviar Confirmação</span><i data-lucide="user-plus" class="w-4 h-4"></i>';
+      return '<span>Criar conta</span>';
     }
     if (mode === 'reset') {
-      return '<span>Enviar Link de Recuperação</span><i data-lucide="mail" class="w-4 h-4"></i>';
+      return '<span>Enviar link por e-mail</span>';
     }
     if (mode === 'update_password') {
-      return '<span>Salvar Nova Senha</span><i data-lucide="key-round" class="w-4 h-4"></i>';
+      return '<span>Salvar nova senha</span>';
     }
-    return '<span>Entrar no Painel</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+    return '<span>Entrar</span>';
   }
 
   function showAuthAlert(message, type = 'error') {
@@ -307,8 +330,9 @@ export function setupAuth({
           pwdInput.value = '';
           if (confirmInput) confirmInput.value = '';
           switchAuthMode('login');
+          // O Supabase responde igual para e-mail já cadastrado; a mensagem vale para os dois casos
           showAuthAlert(
-            `<strong>Conta criada com sucesso!</strong> Enviamos um link de confirmação para <strong>${escapeHtml(email)}</strong> (verifique também a caixa de spam) e depois faça login abaixo.`,
+            `<strong>Confira seu e-mail.</strong> Se <strong>${escapeHtml(email)}</strong> ainda não tinha conta, enviamos um link de confirmação (veja também o spam). Se já tinha, entre abaixo ou use “Esqueci a senha”.`,
             'success'
           );
         }
@@ -353,7 +377,10 @@ export function setupAuth({
 
   resendBtn.addEventListener('click', async () => {
     const email = emailInput.value.trim();
-    if (!email) return;
+    if (!email) {
+      triggerInlineFieldError(emailWrap, emailInput, 'Digite seu e-mail para reenviarmos o link.');
+      return;
+    }
     const redirectTo = getAppRedirectUrl();
     try {
       const { error } = await supabaseClient.auth.resend({
@@ -370,6 +397,29 @@ export function setupAuth({
     } catch {
       showAuthAlert('Erro de rede ao reenviar confirmação.', 'error');
     }
+  });
+
+  // Sessão que o Supabase ainda guarda (ninguém saiu), mesmo sem conseguir renová-la agora
+  function readStoredSession() {
+    try {
+      const projectRef = new URL(SUPABASE_URL).hostname.split('.')[0];
+      const stored = JSON.parse(localStorage.getItem(`sb-${projectRef}-auth-token`));
+      return stored?.user?.id && stored.refresh_token ? stored : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function openOfflineSession(user) {
+    offlineSession = true;
+    loadedUserId = user.id;
+    closeAnimatedModal(authScreen);
+    await onSessionReady(user, { offline: true });
+  }
+
+  window.addEventListener('online', () => {
+    // Renova a sessão assim que a internet volta (dispara TOKEN_REFRESHED)
+    if (offlineSession) void supabaseClient.auth.getSession();
   });
 
   async function performLogout(scope = 'local') {
@@ -397,6 +447,7 @@ export function setupAuth({
       if (signOutFailed) await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => null);
     } finally {
       loadedUserId = null;
+      offlineSession = false;
       emailInput.value = '';
       const authNameEl = document.getElementById('authName');
       if (authNameEl) authNameEl.value = '';
@@ -429,11 +480,13 @@ export function setupAuth({
     requestAnimationFrame(() => syncSlidingTabs(authTabs, targetMode === 'signup' ? tabSignup : tabLogin, { animate: false }));
   }
 
+  let linkErrorShown = false;
   let pendingRecovery = false;
   let markFirstEventHandled;
   const firstEventHandled = new Promise((resolve) => { markFirstEventHandled = resolve; });
 
   async function handleAuthEvent(event, session) {
+    sawAuthEvent = true;
     if ((event === 'PASSWORD_RECOVERY' || (pendingRecovery && event !== 'INITIAL_SESSION')) && session?.user) {
       pendingRecovery = false;
       revealLoadingOverlay();
@@ -442,6 +495,24 @@ export function setupAuth({
       switchAuthMode('update_password');
       showAuthAlert('Defina sua nova senha forte abaixo para acessar o aplicativo.', 'warning');
       return;
+    }
+
+    if (event !== 'SIGNED_OUT' && !session?.user) {
+      // Sessão vencida e sem rede não é "saiu da conta": abre com o que está no aparelho
+      const stored = readStoredSession();
+      if (offlineSession && stored) return;
+      if (stored && !explicitLogoutInFlight && requestedInitialMode !== 'guest' && canOpenOffline?.(stored.user.id)) {
+        await openOfflineSession(stored.user);
+        return;
+      }
+    }
+
+    if (offlineSession) {
+      offlineSession = false;
+      if (session?.user && session.user.id === loadedUserId) {
+        setTimeout(() => onSessionRestored?.(session.user), 0);
+        return;
+      }
     }
 
     if (event === 'SIGNED_OUT' || !session?.user) {
@@ -455,7 +526,7 @@ export function setupAuth({
         onEnterGuestMode?.();
         return;
       }
-      if (event !== 'SIGNED_OUT' && shouldRestoreGuest?.() && !requestedInitialMode) {
+      if (event !== 'SIGNED_OUT' && shouldRestoreGuest?.() && !requestedInitialMode && !hasLinkError) {
         onEnterGuestMode?.({ restoring: true });
         return;
       }
@@ -470,8 +541,19 @@ export function setupAuth({
       onAuthModalOpen?.({ mode: authMode });
       openAnimatedModal(authScreen);
       requestAnimationFrame(() => syncSlidingTabs(authTabs, authMode === 'signup' ? tabSignup : tabLogin, { animate: false }));
+      if (hasLinkError && !linkErrorShown) {
+        linkErrorShown = true;
+        switchAuthMode('login');
+        showAuthAlert(
+          `<strong>${LINK_ERROR_MESSAGE}</strong> Para trocar a senha, toque em “Esqueci a senha” e peça outro. Para confirmar o cadastro, digite seu e-mail e toque em “Reenviar”.`,
+          'warning'
+        );
+        resendBtn.classList.remove('hidden');
+      }
       const pendingCount = Number(signedOutInfo?.pendingCount) || 0;
-      if (pendingCount > 0) {
+      if (event !== 'SIGNED_OUT' && readStoredSession()) {
+        showAuthAlert('Não foi possível confirmar sua sessão agora. Verifique a internet e abra o app de novo.', 'warning');
+      } else if (pendingCount > 0) {
         showAuthAlert(
           pendingCount === 1
             ? 'Há <strong>1 alteração não enviada</strong> guardada neste aparelho. Entre com a mesma conta para sincronizar.'
@@ -496,6 +578,10 @@ export function setupAuth({
       return;
     }
 
+    if (hasLinkError && !linkErrorShown) {
+      linkErrorShown = true;
+      onToast(`${LINK_ERROR_MESSAGE} Você continua na sua conta.`);
+    }
     loadedUserId = session.user.id;
     showLoadingOverlay();
     closeAnimatedModal(authScreen);
@@ -509,6 +595,15 @@ export function setupAuth({
       if (event === 'INITIAL_SESSION') markFirstEventHandled();
     }
   });
+
+  // Renovar uma sessão vencida sem rede leva quase meio minuto: não espera isso para mostrar o saldo
+  const storedAtStart = readStoredSession();
+  if (storedAtStart && !db.linkSession && requestedInitialMode !== 'guest'
+    && Number(storedAtStart.expires_at) * 1000 < Date.now() + 90000 && canOpenOffline?.(storedAtStart.user.id)) {
+    setTimeout(() => {
+      if (!sawAuthEvent && !offlineSession && !loadedUserId) void openOfflineSession(storedAtStart.user);
+    }, navigator.onLine === false ? 0 : 5000);
+  }
 
   async function consumeLinkSession() {
     // Espera a tela inicial se montar, senão ela fecharia a pergunta
@@ -541,5 +636,5 @@ export function setupAuth({
 
   if (db.linkSession) void consumeLinkSession();
 
-  return { switchAuthMode, openAuthModal, performLogout, showLoadingOverlay, revealLoadingOverlay };
+  return { switchAuthMode, openAuthModal, performLogout, showLoadingOverlay, revealLoadingOverlay, isOfflineSession: () => offlineSession };
 }

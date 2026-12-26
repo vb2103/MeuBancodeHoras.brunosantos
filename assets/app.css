@@ -99,7 +99,7 @@ body {
 /* Acessibilidade: Skip Link e anel de foco consistente via teclado */
 .sh-skip-link {
   position: fixed;
-  top: -100px;
+  top: -20rem;
   left: 0.75rem;
   z-index: 100;
   padding: 0.625rem 1rem;
@@ -125,6 +125,21 @@ body {
 
 #mainContent:focus {
   outline: none;
+}
+
+/* Título da janela recebe o foco ao abrir, só para teclado e leitor de tela */
+[role="dialog"] h2[tabindex="-1"]:focus,
+[role="dialog"] h3[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Verde dos botões com texto branco: contraste mínimo de 4,5 */
+.sh-btn-green {
+  background-color: #047857;
+}
+
+.sh-btn-green:hover {
+  background-color: #065f46;
 }
 
 /* Alvos de toque confortáveis (>= 44px) independentes de Tailwind */
@@ -275,10 +290,10 @@ html.dark input[type='time'] {
   }
 
   .sh-app-header .sh-user-menu-btn {
-    width: 2.5rem !important;
-    height: 2.5rem !important;
-    min-width: 2.5rem !important;
-    min-height: 2.5rem !important;
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    min-width: 2.75rem !important;
+    min-height: 2.75rem !important;
     padding: 0 !important;
     flex-shrink: 0 !important;
   }
@@ -856,10 +871,9 @@ html.dark input[type='time'] {
   }
 }
 
-/* ==================== DESKTOP LARGO: NAVEGAÇÃO TOPO E GRADE 2 COLUNAS (>= 1024px) ==================== */
-@media (min-width: 1024px) {
+/* ==================== TABLET E DESKTOP: NAVEGAÇÃO TOPO E LISTA POR MÊS (>= 768px) ==================== */
+@media (min-width: 768px) {
   .sh-header-inner {
-    max-width: 1120px !important;
     padding-left: 1.5rem !important;
     padding-right: 1.5rem !important;
     display: flex !important;
@@ -951,9 +965,25 @@ html.dark input[type='time'] {
   }
 
   .sh-main {
-    max-width: 1120px !important;
     padding-left: 1.5rem !important;
     padding-right: 1.5rem !important;
+  }
+
+  .sh-extrato-cards {
+    display: grid !important;
+  }
+
+  .sh-hero-card {
+    display: block !important;
+    padding: 1.25rem !important;
+  }
+}
+
+/* ==================== DESKTOP LARGO: GRADE 2 COLUNAS (>= 1024px) ==================== */
+@media (min-width: 1024px) {
+  .sh-header-inner,
+  .sh-main {
+    max-width: 1120px !important;
   }
 
   .sh-extrato-grid {
@@ -1007,15 +1037,6 @@ html.dark input[type='time'] {
     font-size: 0.8125rem !important;
   }
 
-  .sh-extrato-cards {
-    display: grid !important;
-  }
-
-  .sh-hero-card {
-    display: block !important;
-    padding: 1.25rem !important;
-  }
-
   .sh-analytics-pairs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1052,10 +1073,66 @@ html.dark input[type='time'] {
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
+/* ==================== ÁREA DE TOQUE (44 px) ==================== */
+/* "Hoje" e "Ontem" continuam pequenos, mas respondem ao toque em 44 px de altura */
+#entryDateTodayBtn,
+#entryDateYesterdayBtn {
+  position: relative;
+}
+
+#entryDateTodayBtn::after,
+#entryDateYesterdayBtn::after {
+  content: '';
+  position: absolute;
+  inset: -13px -2px -6px;
+}
+
+@media (max-width: 1023px) {
+  #entrySingleDayBtn,
+  #entryMultiDayBtn,
+  .quick-add-holiday-btn,
+  #multiDayCalendarGrid [data-cal-iso],
+  #holidayBridgesBanner .schedule-bridge-btn,
+  #guestBannerCtaBtn,
+  #dismissGuestBannerBtn {
+    min-height: 44px;
+  }
+
+  #dismissGuestBannerBtn {
+    min-width: 44px;
+  }
+
+  #guestLocalBanner {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  /* Selo "Ponte" na lista: visual pequeno, área de toque grande */
+  #holidaysListContainer .schedule-bridge-btn {
+    border: 11px solid transparent;
+    border-radius: 15px;
+    background-clip: padding-box;
+    margin: -4px 0 -11px -11px;
+  }
+}
+
+@media (max-width: 359px) {
+  /* Tela de 320 px: menos margem para os dias do calendário ficarem mais largos */
+  #entryMultiDayBox > :first-child {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
+  #multiDayCalendarGrid {
+    gap: 0.125rem;
+  }
+}
+
 /* Botão limpar busca inline */
 .sh-clear-btn {
   opacity: 0;
-  transform: scale(0.85);
+  /* O translate mantém o X no meio do campo (o transform daqui substitui o do tailwind) */
+  transform: translateY(-50%) scale(0.85);
   pointer-events: none;
   transition:
     opacity var(--duration-quick) var(--ease-smooth-out),
@@ -1066,7 +1143,7 @@ html.dark input[type='time'] {
 
 .sh-clear-btn.is-visible {
   opacity: 1;
-  transform: scale(1);
+  transform: translateY(-50%) scale(1);
   pointer-events: auto;
 }
 
@@ -1767,8 +1844,9 @@ html.dark .sh-tag.is-expired { background: #be123c; color: #ffffff; }
   }
 
   .sh-hero-totals {
-    grid-template-columns: auto auto !important;
-    white-space: nowrap;
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: space-between;
     gap: 0.375rem 0.75rem !important;
     padding-top: 0 !important;
     border-top: 0 !important;
@@ -1790,48 +1868,51 @@ html.dark .sh-tag.is-expired { background: #be123c; color: #ffffff; }
   }
 }
 
-/* Tablet: usa os cartões de resumo e a tabela; do cartão de saldo aproveita só o aviso de prazo */
+/* Tablet: mesma lista do celular em coluna única; navegação em uma segunda linha do topo */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .sh-extrato-cards,
-  .sh-list-toolbar {
-    display: none;
+  .sh-header-inner {
+    height: auto !important;
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+    padding-top: 0.625rem !important;
+    padding-bottom: 0.625rem !important;
   }
 
-  .sh-hero-card {
-    display: contents !important;
+  .sh-desktop-nav {
+    order: 3;
+    width: 100%;
   }
 
-  .sh-hero-card > :not(#expiryAlertBanner) {
-    display: none !important;
+  .sh-desktop-nav-btn {
+    flex: 1 1 0%;
+    justify-content: center;
+    min-height: 44px;
   }
 
-  .sh-filter-row {
+  .sh-header-actions button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sh-app-header .sh-header-actions .sh-user-menu-btn {
+    height: 2.75rem;
+  }
+
+  .sh-extrato-main .sh-filter-row {
     flex-wrap: wrap;
   }
 
-  .sh-search-row {
+  .sh-extrato-main .sh-search-row {
     flex: 1 1 100%;
   }
 
-  #tabPanel-extrato .sh-quick-pills-scroll > span:first-child {
-    margin-left: 6px;
+  #tabPanel-extrato .sh-quick-pills-scroll {
+    flex-wrap: wrap;
   }
 }
 
-@media (min-width: 1024px) {
-  .sh-aside-deadlines:not(.hidden) {
-    display: block;
-    padding: 1.25rem;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 1rem;
-  }
-
-  html.dark .sh-aside-deadlines {
-    background: #0f172a;
-    border-color: #1e293b;
-  }
-
+/* Tablet e desktop: filtros sem cartão em volta e sem o que já está nos botões */
+@media (min-width: 768px) {
   /* Tipo já está nos botões Créditos e Folgas */
   .sh-extrato-main .sh-filter-type {
     display: none;
@@ -1847,6 +1928,21 @@ html.dark .sh-tag.is-expired { background: #be123c; color: #ffffff; }
   .sh-extrato-main .sh-filter-counter,
   .sh-extrato-main .sh-quick-pills-scroll > span:first-child {
     display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sh-aside-deadlines:not(.hidden) {
+    display: block;
+    padding: 1.25rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+  }
+
+  html.dark .sh-aside-deadlines {
+    background: #0f172a;
+    border-color: #1e293b;
   }
 }
 
@@ -1894,7 +1990,7 @@ html.dark .sh-tag.is-expired { background: #be123c; color: #ffffff; }
 
 .sh-sim-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
   gap: 0.5rem;
   margin-top: 1rem;
 }
@@ -2090,3 +2186,115 @@ html.dark .is-holiday { background: #6366f1; }
 /* Logo horizontal (S encaixado) */
 .sh-logo { height: 24px; width: auto; }
 @media (min-width: 640px) { .sh-logo { height: 28px; } }
+
+/* ==================== LETRA GRANDE ==================== */
+/* Com a fonte do aparelho aumentada, os textos quebram linha em vez de cortar ou sair da tela */
+.sh-hero-alert {
+  flex-wrap: wrap;
+}
+
+#expiryAlertBanner > span:first-child {
+  flex: 1 1 10rem;
+}
+
+.sh-hero-totals strong {
+  white-space: nowrap;
+}
+
+#heroPlannedRow {
+  flex: 1 0 100%;
+}
+
+.sh-manager-id {
+  flex: 1 1 8rem;
+}
+
+.sh-manager-id #commManagerSummaryText {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sh-sim-card > * {
+  min-width: 0;
+}
+
+#mobileCardsContainer {
+  container-type: inline-size;
+}
+
+/* 18rem acompanha o tamanho da letra: só vale quando ela está grande para a largura */
+@container (max-width: 18rem) {
+  .mobile-entry-card {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  .sh-entry-body {
+    flex: 1 1 calc(100% - 4rem);
+  }
+
+  .sh-entry-title,
+  .sh-entry-meta > .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .sh-entry-meta {
+    flex-wrap: wrap;
+  }
+
+  .sh-entry-amount {
+    margin-left: auto;
+  }
+}
+
+/* Barra de baixo e topo têm espaço fixo: a letra cresce só até caber */
+#mobileBottomNav button > span:first-child {
+  height: min(1.75rem, 32px);
+  padding-left: min(0.875rem, 14px);
+  padding-right: min(0.875rem, 14px);
+}
+
+#mobileNavNewEntryBtn > span:first-child {
+  width: min(2.75rem, 44px);
+}
+
+#mobileBottomNav button > span:last-child {
+  font-size: min(0.75rem, 13px);
+  line-height: 1.35;
+}
+
+@media (max-width: 767px) {
+  .sh-hero-card .sh-hero-value {
+    font-size: min(2.25rem, 14vw);
+  }
+
+  .sh-app-header .sh-brand-title {
+    font-size: min(1rem, 21px);
+    line-height: 1.4;
+  }
+
+  .sh-app-header .sh-brand-icon {
+    width: min(2rem, 40px) !important;
+    height: min(2rem, 40px) !important;
+    border-radius: min(0.75rem, 12px);
+  }
+
+  .sh-app-header .sh-brand-icon svg {
+    width: min(1.25rem, 24px);
+    height: min(1.25rem, 24px);
+  }
+
+  .sh-app-header .sh-user-menu-btn {
+    width: min(2.75rem, 56px) !important;
+    height: min(2.75rem, 56px) !important;
+    min-width: min(2.75rem, 56px) !important;
+    min-height: min(2.75rem, 56px) !important;
+  }
+}
+
+/* Baixa: o botão só libera depois de escolher o motivo */
+#confirmWriteOffBtn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Aviso de alterações não aplicadas: a lista rola quando é longa */
+.sh-conflict-list { max-height: 40vh; overflow-y: auto; }

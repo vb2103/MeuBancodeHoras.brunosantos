@@ -1,7 +1,10 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html data-version="1.2.0" lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+  <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
+  <!-- Os três endereços de CDN só servem à primeira abertura de quem ainda tem a versão anterior em cache; podem sair numa versão futura. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Qz51GSvc8ttbQOeGzC/5uXBI9MOQN+4IktCQ+J+dEio=' https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://opctsxkugbljvghcgnvj.supabase.co https://brasilapi.com.br; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -11,10 +14,12 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
-  <title>SaldoHoras — Banco de Horas &amp; Folgas</title>
+  <title>SaldoHoras: banco de horas e folgas</title>
 
   <!-- Tema síncrono antes do primeiro paint + fundo crítico (zero flash branco na transição) -->
   <style id="sh-critical-theme">
+    #bootFallback { visibility: hidden; animation: sh-boot-late 0s linear 12s forwards; }
+    @keyframes sh-boot-late { to { visibility: visible; } }
     html.dark,
     html.dark body,
     html.dark #loadingOverlay,
@@ -47,36 +52,35 @@
   </script>
 
   <!-- Open Graph / WhatsApp / LinkedIn / Twitter -->
-  <meta name="description" content="Acompanhe seu saldo, feriados, vencimentos e gere extrato oficial para o RH. Use no celular e no computador." />
+  <meta name="description" content="Acompanhe seu saldo, feriados, vencimentos e gere o extrato para o RH. Use no celular e no computador." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/" />
   <meta property="og:title" content="SaldoHoras — Controle de Banco de Horas e Folgas" />
-  <meta property="og:description" content="Acompanhe seu saldo, feriados, vencimentos e gere extrato oficial para o RH. Use no celular e no computador." />
-  <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.png" />
-  <meta property="og:image:secure_url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.png" />
-  <meta property="og:image:type" content="image/png" />
+  <meta property="og:description" content="Acompanhe seu saldo, feriados, vencimentos e gere o extrato para o RH. Use no celular e no computador." />
+  <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
+  <meta property="og:image:secure_url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="SaldoHoras — Controle de Banco de Horas e Folgas" />
-  <meta name="twitter:description" content="Acompanhe seu saldo, feriados, vencimentos e gere extrato oficial para o RH. Use no celular e no computador." />
-  <meta name="twitter:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.png" />
+  <meta name="twitter:description" content="Acompanhe seu saldo, feriados, vencimentos e gere o extrato para o RH. Use no celular e no computador." />
+  <meta name="twitter:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
 
   <!-- Tailwind CSS Compilado (Produção & PWA Offline) -->
   <link rel="stylesheet" href="./assets/tailwind.css?v=31" />
 
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Fontes guardadas no próprio site: a página não espera outro servidor para aparecer -->
+  <link rel="preload" href="./vendor/fonts/inter-5.3.2/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./vendor/fonts/fonts.css?v=1" />
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./assets/app.css?v=35" />
+  <link rel="stylesheet" href="./assets/app.css?v=36" />
 
-  <!-- Bibliotecas críticas pinadas com SRI (Chart.js e jsPDF carregam sob demanda) -->
-  <script defer src="https://unpkg.com/lucide@1.81.0/dist/umd/lucide.min.js" integrity="sha384-I2eWHxO0tZqgUh5VERQyal+mmk2fGHjoqeYV3JjQb2aoe800N7hrumBW5rUGaN+b" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" integrity="sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u" crossorigin="anonymous"></script>
+  <!-- Bibliotecas críticas guardadas no site, com SRI (Chart.js e jsPDF carregam sob demanda) -->
+  <script defer src="./vendor/lucide/1.81.0/lucide.min.js" integrity="sha384-I2eWHxO0tZqgUh5VERQyal+mmk2fGHjoqeYV3JjQb2aoe800N7hrumBW5rUGaN+b"></script>
+  <script defer src="./vendor/supabase-js/2.119.2/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white transition-colors duration-200">
   <a href="#mainContent" class="sh-skip-link">Ir para o conteúdo principal</a>
@@ -88,7 +92,7 @@
         <div class="flex items-center gap-3 min-w-0">
           <div class="min-w-0">
             <h1 id="authBrandTitle" class="mb-1.5"><img src="./assets/icons/logo.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo dark:hidden"><img src="./assets/icons/logo-escuro.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo hidden dark:block"></h1>
-            <p id="authSubtitle" class="text-xs text-slate-500 dark:text-slate-400 leading-snug">Controle seu banco de horas, folgas e prazos sem planilhas.</p>
+            <p id="authSubtitle" class="text-xs text-slate-500 dark:text-slate-400 leading-snug">Seu banco de horas, sem planilha.</p>
           </div>
         </div>
         <button id="authThemeToggle" type="button" aria-label="Alternar tema claro ou escuro" title="Alternar tema" class="sh-touch-44 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition shrink-0">
@@ -99,16 +103,6 @@
         </button>
       </div>
 
-      <!-- Selo multiplataforma (Celular + Computador) -->
-      <div class="sh-auth-badge mb-3 p-2.5 sm:p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-200 leading-snug">
-        <span class="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-          <i data-lucide="smartphone" class="w-4 h-4"></i>
-        </span>
-        <span class="min-w-0 flex-1">
-          <strong class="font-semibold text-slate-900 dark:text-white">Celular e Computador</strong> — use no navegador ou instalado no celular, com tudo sincronizado.
-        </span>
-      </div>
-
       <!-- Abas Login / Cadastro -->
       <div id="authTabs" role="tablist" aria-label="Modo de acesso" class="sh-auth-tabs t-tabs grid grid-cols-2 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl mb-3.5 text-sm font-medium">
         <span class="t-tabs-pill" aria-hidden="true"></span>
@@ -116,7 +110,7 @@
           Entrar
         </button>
         <button type="button" id="tabAuthSignup" role="tab" aria-selected="false" class="t-tab sh-touch-h44 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-          Criar Conta
+          Criar conta
         </button>
       </div>
 
@@ -129,13 +123,13 @@
       <!-- Formulário -->
       <form id="authForm" class="sh-auth-form space-y-3">
         <div id="authNameWrapper" class="t-input-wrap hidden">
-          <label for="authName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Seu Nome Completo</label>
-          <input type="text" id="authName" autocomplete="name" placeholder="Ex.: Vítor Santos" class="t-input sh-touch-h44 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          <label for="authName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Seu nome</label>
+          <input type="text" id="authName" autocomplete="name" placeholder="Ex.: Ana Souza" class="t-input sh-touch-h44 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
           <p class="t-error-msg" aria-live="polite"></p>
         </div>
 
         <div id="authEmailWrapper" class="t-input-wrap">
-          <label for="authEmail" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">E-mail corporativo ou pessoal</label>
+          <label for="authEmail" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">E-mail</label>
           <input type="email" id="authEmail" required autocomplete="email" placeholder="voce@empresa.com.br" class="t-input sh-touch-h44 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
           <p class="t-error-msg" aria-live="polite"></p>
         </div>
@@ -148,7 +142,7 @@
             </button>
           </div>
           <div class="relative">
-            <input type="password" id="authPassword" minlength="6" autocomplete="current-password" placeholder="Sua senha de acesso" class="t-input sh-touch-h44 w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            <input type="password" id="authPassword" minlength="6" autocomplete="current-password" placeholder="Sua senha" class="t-input sh-touch-h44 w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
             <button type="button" id="toggleAuthPwdBtn" aria-label="Mostrar ou ocultar senha" aria-pressed="false" title="Mostrar senha" class="sh-touch-44 absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition">
               <i data-lucide="eye" class="w-4 h-4"></i>
             </button>
@@ -158,7 +152,7 @@
 
         <div id="authPwdStrengthWrapper" class="hidden p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
           <div class="flex items-center justify-between text-xs font-semibold">
-            <span class="text-slate-600 dark:text-slate-300">Política de Senha Segura</span>
+            <span class="text-slate-600 dark:text-slate-300">Sua senha precisa ter</span>
             <span id="authPwdStrengthLabel" class="text-slate-500 dark:text-slate-400">Força: —</span>
           </div>
           <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
@@ -168,7 +162,7 @@
         </div>
 
         <div id="authConfirmPasswordWrapper" class="t-input-wrap hidden">
-          <label for="authConfirmPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Confirmar Senha</label>
+          <label for="authConfirmPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Confirmar senha</label>
           <div class="relative">
             <input type="password" id="authConfirmPassword" minlength="8" autocomplete="new-password" placeholder="Repita a senha forte" class="t-input sh-touch-h44 w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
             <button type="button" id="toggleAuthConfirmPwdBtn" aria-label="Mostrar ou ocultar confirmação" aria-pressed="false" title="Mostrar confirmação" class="sh-touch-44 absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition">
@@ -179,8 +173,7 @@
         </div>
 
         <button type="submit" id="authSubmitBtn" class="sh-touch-h44 w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-500/25 transition flex items-center justify-center gap-2">
-          <span>Entrar no Painel</span>
-          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          <span>Entrar</span>
         </button>
 
         <button type="button" id="resendConfirmBtn" class="hidden sh-touch-h44 w-full py-2 px-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-xs font-medium hover:bg-amber-100 dark:hover:bg-amber-900/50 transition">
@@ -195,7 +188,6 @@
       <!-- Modo Testar sem criar conta (Local-first) -->
       <div class="sh-auth-guest mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-center">
         <button type="button" id="startGuestModeBtn" class="sh-touch-h44 w-full py-2 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 transition flex items-center justify-center gap-2">
-          <i data-lucide="play-circle" class="w-4 h-4 text-indigo-500 shrink-0"></i>
           <span>Testar sem criar conta</span>
         </button>
         <p class="text-xs text-slate-500 dark:text-slate-400 leading-snug">
@@ -207,10 +199,6 @@
         <a href="./" class="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0">
           ‹ Página inicial
         </a>
-        <span class="flex items-center gap-1.5 truncate">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-          <span>Nuvem Segura</span>
-        </span>
       </div>
     </div>
   </div>
@@ -238,6 +226,8 @@
         <span class="t-skel-pulse inline-flex"><span class="w-2 h-2 rounded-full bg-indigo-500"></span></span>
         <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Sincronizando SaldoHoras...</span>
       </div>
+      <!-- Só HTML e CSS: aparece mesmo se nenhum arquivo do app carregar -->
+      <p id="bootFallback" class="text-sm text-slate-600 dark:text-slate-300">Está demorando mais que o normal. Confira a internet. Seus lançamentos continuam guardados. <a href="./app.html" class="inline-flex items-center min-h-[44px] font-semibold text-indigo-600 dark:text-indigo-400 underline">Tentar de novo</a></p>
       <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 t-skel-pulse">
         <div class="min-h-[76px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
           <div class="h-2.5 w-20 rounded bg-slate-200 dark:bg-slate-800"></div>
@@ -263,12 +253,12 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="sh-brand-title shrink-0"><img src="./assets/icons/logo.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo dark:hidden"><img src="./assets/icons/logo-escuro.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo hidden dark:block"></h1>
-            <span id="syncBadge" aria-label="Sincronização: Sincronizado agora" title="Sincronizado agora" class="sh-sync-badge sh-mobile-hide inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70">
+            <span id="syncBadge" title="Sincronizado agora" class="sh-sync-badge sh-mobile-hide inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70">
               <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span id="syncText" class="sh-mobile-hide">Sincronizado agora</span>
             </span>
           </div>
-          <p id="headerSubtitle" class="sh-mobile-hide text-xs text-slate-500 dark:text-slate-400 truncate">Controle de Feriados &amp; Compensações</p>
+          <p id="headerSubtitle" class="sh-mobile-hide text-xs text-slate-500 dark:text-slate-400 truncate">Banco de horas</p>
         </div>
       </div>
 
@@ -312,11 +302,11 @@
                 <input type="checkbox" id="exportFilteredOnly" class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                 <span>Exportar apenas filtros ativos</span>
               </label>
-              <span id="exportQuickCountHint" class="block text-[11px] font-mono text-slate-400 tabular-nums">0 registros no recorte</span>
+              <span id="exportQuickCountHint" class="block text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">0 registros no recorte</span>
             </div>
             <button type="button" id="exportPdfBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
               <i data-lucide="file-text" class="w-4 h-4 text-rose-500"></i>
-              Baixar Relatório PDF
+              Baixar PDF
             </button>
             <button type="button" id="exportXmlBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
               <i data-lucide="code-2" class="w-4 h-4 text-amber-500"></i>
@@ -328,20 +318,20 @@
             </button>
             <button type="button" id="exportCsvBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
               <i data-lucide="table" class="w-4 h-4 text-emerald-500"></i>
-              Exportar Planilha CSV
+              Planilha CSV
             </button>
             <button type="button" id="exportIcsBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
               <i data-lucide="calendar-plus" class="w-4 h-4 text-sky-500"></i>
-              Salvar na Agenda (.ics)
+              Salvar na agenda
             </button>
             <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
             <button type="button" id="exportJsonMenuBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
               <i data-lucide="database-backup" class="w-4 h-4 text-indigo-500"></i>
-              Backup do Aplicativo
+              Cópia de segurança
             </button>
             <button type="button" id="openExportModalBtn" class="w-full px-3.5 py-2 text-left text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-2.5">
               <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-              Personalizar / Central...
+              Mais opções…
             </button>
           </div>
         </div>
@@ -375,8 +365,8 @@
 
             <!-- Grupo: Conta & Sincronização -->
             <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-800">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">Conta &amp; Sincronização</p>
-              <p id="userMenuFullName" class="text-sm font-bold text-slate-900 dark:text-white truncate">Minha Conta</p>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">Conta</p>
+              <p id="userMenuFullName" class="text-sm font-bold text-slate-900 dark:text-white truncate">Minha conta</p>
               <p id="userMenuSubInfo" class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">Backup automático na nuvem</p>
               <div id="userMenuSyncBadge" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70">
                 <span id="userMenuSyncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -391,8 +381,8 @@
             <div id="userMenuProfileGroup" class="py-0.5">
               <button type="button" id="openProfileBtn" role="menuitem" class="sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
                 <i data-lucide="shield-check" class="w-4 h-4 text-indigo-500 shrink-0"></i>
-                <span class="truncate">Meu Perfil &amp; Segurança</span>
-                <kbd class="sh-mobile-hide ml-auto px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-400">P</kbd>
+                <span class="truncate">Perfil e senha</span>
+                <kbd class="sh-mobile-hide ml-auto px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-500 dark:text-slate-400">P</kbd>
               </button>
             </div>
 
@@ -401,18 +391,18 @@
               <p class="px-4 pt-1 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Configurações</p>
               <button type="button" id="openSettingsBtn" role="menuitem" class="sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
-                <span class="truncate">Sindicato &amp; Jornada</span>
-                <kbd class="sh-mobile-hide ml-auto px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-400">S</kbd>
+                <span class="truncate">Regra e jornada</span>
+                <kbd class="sh-mobile-hide ml-auto px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-500 dark:text-slate-400">S</kbd>
               </button>
 
               <button type="button" id="openInitialBalanceBtn" role="menuitem" class="sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
                 <i data-lucide="scale" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
-                <span class="truncate">Definir / Ajustar saldo inicial</span>
+                <span class="truncate">Saldo inicial</span>
               </button>
 
               <button type="button" id="openCyclesBtn" role="menuitem" class="sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
                 <i data-lucide="history" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
-                <span class="truncate">Ciclos e Histórico</span>
+                <span class="truncate">Ciclos</span>
               </button>
             </div>
 
@@ -424,8 +414,8 @@
                   <span class="t-icon" data-icon="a"><i data-lucide="moon" class="w-4 h-4 text-indigo-500"></i></span>
                   <span class="t-icon" data-icon="b"><i data-lucide="sun" class="w-4 h-4 text-amber-400"></i></span>
                 </span>
-                <span class="truncate">Alternar Tema</span>
-                <span id="userMenuThemeBadge" class="ml-auto px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-300">Claro</span>
+                <span class="truncate">Tema</span>
+                <span id="userMenuThemeBadge" class="ml-auto px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Claro</span>
               </button>
 
               <button type="button" id="installAppMenuBtn" role="menuitem" class="sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-3 transition">
@@ -435,13 +425,13 @@
 
               <button type="button" id="openShortcutsBtn" role="menuitem" class="sh-mobile-hide w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
                 <i data-lucide="keyboard" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
-                <span class="truncate">Atalhos do Teclado</span>
-                <kbd class="ml-auto px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-400">?</kbd>
+                <span class="truncate">Atalhos do teclado</span>
+                <kbd class="ml-auto px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-500 dark:text-slate-400">?</kbd>
               </button>
 
               <button type="button" id="openHelpFeedbackBtn" role="menuitem" class="sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
                 <i data-lucide="help-circle" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
-                <span class="truncate">Ajuda e Feedback</span>
+                <span class="truncate">Ajuda e sugestões</span>
               </button>
 
               <button type="button" id="shareAppMenuBtn" role="menuitem" class="sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
@@ -462,7 +452,7 @@
               </button>
               <div class="mt-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                 <button type="button" id="checkUpdatesMenuBtn" role="menuitem" class="w-full py-2 px-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  SaldoHoras v1.1.10 • Verificar atualizações
+                  SaldoHoras v1.2.0 • Verificar atualizações
                 </button>
               </div>
             </div>
@@ -488,6 +478,13 @@
       </div>
     </div>
 
+    <!-- O que não valeu porque outro aparelho tinha uma versão mais nova -->
+    <div id="syncConflictBanner" role="status" class="hidden rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/30 p-3 space-y-2 text-xs text-amber-800 dark:text-amber-200">
+      <p class="font-semibold">Há alterações que não foram aplicadas</p>
+      <ul id="syncConflictList" class="sh-conflict-list space-y-2 leading-relaxed break-words"></ul>
+      <button type="button" id="dismissSyncConflictBtn" class="sh-touch-h44 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 font-semibold transition">Entendi</button>
+    </div>
+
     <!-- Banner de Alerta de Vencimento Real movido para #tabPanel-extrato abaixo do Hero Card -->
 
     <!-- Cards de KPI (Desktop >= 768px preservado) -->
@@ -495,10 +492,7 @@
       <!-- Saldo Atual (Realizado) -->
       <div class="sh-kpi-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
         <div class="sh-kpi-head flex items-center justify-between mb-3">
-          <span class="sh-kpi-title text-xs font-semibold text-slate-500 dark:text-slate-400">Saldo Realizado</span>
-          <div class="sh-kpi-icon w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-            <i data-lucide="wallet" class="w-4 h-4"></i>
-          </div>
+          <span class="sh-kpi-title text-xs font-semibold text-slate-500 dark:text-slate-400">Saldo atual</span>
         </div>
         <div class="flex items-baseline gap-2 flex-wrap">
           <span id="kpiRealizedHours" class="sh-kpi-value text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">+00:00</span>
@@ -507,13 +501,10 @@
         <p class="sh-kpi-sub sh-kpi-desc mt-2 text-xs text-slate-500 dark:text-slate-400">Disponível para uso imediato</p>
       </div>
 
-      <!-- Saldo Projetado -->
+      <!-- Saldo previsto -->
       <div class="sh-kpi-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
         <div class="sh-kpi-head flex items-center justify-between mb-3">
-          <span class="sh-kpi-title text-xs font-semibold text-slate-500 dark:text-slate-400">Saldo Projetado</span>
-          <div class="sh-kpi-icon w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-            <i data-lucide="trending-up" class="w-4 h-4"></i>
-          </div>
+          <span class="sh-kpi-title text-xs font-semibold text-slate-500 dark:text-slate-400">Saldo previsto</span>
         </div>
         <div class="flex items-baseline gap-2 flex-wrap">
           <span id="kpiProjectedHours" class="sh-kpi-value text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-indigo-600 dark:text-indigo-400">+00:00</span>
@@ -540,10 +531,7 @@
       <!-- Total Compensado (Débitos) -->
       <div class="sh-kpi-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
         <div class="sh-kpi-head flex items-center justify-between mb-3">
-          <span class="sh-kpi-title text-xs font-semibold text-slate-500 dark:text-slate-400">Folgas &amp; Saídas</span>
-          <div class="sh-kpi-icon w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-            <i data-lucide="calendar-minus" class="w-4 h-4"></i>
-          </div>
+          <span class="sh-kpi-title text-xs font-semibold text-slate-500 dark:text-slate-400" id="kpiDebitsLabel">Folgas tiradas</span>
         </div>
         <div class="flex items-baseline gap-2 flex-wrap">
           <span id="kpiDebitsHours" class="sh-kpi-value text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">-00:00</span>
@@ -558,22 +546,22 @@
       <span class="t-tabs-underline" aria-hidden="true"></span>
       <button type="button" role="tab" aria-selected="true" data-main-tab="extrato" id="tabBtn-extrato" class="main-tab-btn t-tab px-4 py-3 text-xs sm:text-sm font-semibold text-indigo-600 dark:text-indigo-400 whitespace-nowrap flex items-center gap-2">
         <i data-lucide="list-ordered" class="w-4 h-4"></i>
-        Extrato Cronológico
+        Extrato
       </button>
       <button type="button" role="tab" aria-selected="false" data-main-tab="graficos" id="tabBtn-graficos" class="main-tab-btn t-tab px-4 py-3 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
         <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-        Gráficos &amp; Simulador
+        Gráficos
       </button>
       <button type="button" role="tab" aria-selected="false" data-main-tab="comunicacao" id="tabBtn-comunicacao" class="main-tab-btn t-tab px-4 py-3 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
         <i data-lucide="send" class="w-4 h-4"></i>
-        E-mail &amp; WhatsApp RH
+        RH
       </button>
     </div>
 
     <!-- Barra compacta de 1 linha nas abas secundárias (Gráficos e RH — exclusivo < 768px) -->
-    <div id="mobileSecondarySummaryBar" class="sh-mobile-only-flex hidden items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs">
-      <span id="mobileSecondaryTabTitle" class="font-bold text-slate-900 dark:text-white truncate">Gráficos</span>
-      <span class="text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+    <div id="mobileSecondarySummaryBar" class="sh-mobile-only-flex hidden flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs">
+      <span id="mobileSecondaryTabTitle" class="font-bold text-slate-900 dark:text-white">Gráficos</span>
+      <span class="text-slate-500 dark:text-slate-400 tabular-nums">
         Saldo atual: <strong id="mobileSecondaryBalanceHours" class="font-mono font-bold text-emerald-700 dark:text-emerald-400">+00:00</strong> • <span id="mobileSecondaryBalanceDays">0,0 dias</span>
       </span>
     </div>
@@ -582,8 +570,8 @@
     <section id="tabPanel-extrato" class="space-y-4">
       <!-- Faixa fina do Modo Teste Local -->
       <div id="guestLocalBanner" class="hidden rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/40 px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
-        <button type="button" id="guestBannerCtaBtn" class="min-h-[32px] text-left font-medium text-indigo-800 dark:text-indigo-200 hover:underline flex-1 min-w-0 truncate">
-          Modo local • Criar conta para nuvem ›
+        <button type="button" id="guestBannerCtaBtn" class="min-h-[32px] text-left font-medium text-indigo-800 dark:text-indigo-200 hover:underline flex-1 min-w-0">
+          Salvo só neste aparelho. Criar conta&nbsp;›
         </button>
         <button type="button" id="dismissGuestBannerBtn" aria-label="Fechar aviso de modo local" class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-lg text-indigo-500 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition shrink-0">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -600,7 +588,7 @@
 
       <!-- Hero Card + Lista em 2 colunas no Desktop (>= 1024px) -->
       <div class="sh-extrato-grid space-y-4">
-        <aside class="sh-extrato-aside space-y-3">
+        <div class="sh-extrato-aside space-y-3">
           <!-- Hero Card Unificado (Mobile < 768px e Desktop >= 1024px) -->
           <section id="mobileHeroCard" aria-label="Resumo do saldo" class="sh-hero-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
             <div>
@@ -623,7 +611,7 @@
             <button type="button" id="expiryAlertBanner" class="hidden">
               <span class="flex items-center gap-2 min-w-0 flex-1">
                 <span id="expiryAlertIconWrap" class="shrink-0 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4"></i></span>
-                <span id="expiryAlertText" class="truncate"></span>
+                <span id="expiryAlertText"></span>
               </span>
               <span id="expiryAlertActionLabel" class="shrink-0 whitespace-nowrap">Ver ›</span>
             </button>
@@ -634,7 +622,7 @@
                 <strong id="heroCreditsHours" class="font-mono font-bold text-slate-800 dark:text-slate-200 ml-1">+00:00</strong>
               </div>
               <div class="text-right">
-                <span class="text-slate-500 dark:text-slate-400">Folgas tiradas:</span>
+                <span class="text-slate-500 dark:text-slate-400" id="heroDebitsLabel">Folgas tiradas:</span>
                 <strong id="heroDebitsHours" class="font-mono font-bold text-slate-800 dark:text-slate-200 ml-1">-00:00</strong>
               </div>
               <div id="heroPlannedRow" class="hidden col-span-2 flex flex-wrap items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
@@ -658,7 +646,7 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">As folgas descontam nesta ordem</p>
             <ul id="asideDeadlinesList" class="sh-deadline-list"></ul>
           </section>
-        </aside>
+        </div>
 
         <div class="sh-extrato-main space-y-4">
 
@@ -729,7 +717,7 @@
             <button type="button" data-quick-filter="debits" id="pill-debits" class="quick-pill sh-touch-h44 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition">Folgas</button>
             <button type="button" data-quick-filter="planned" id="pill-planned" class="quick-pill sh-touch-h44 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition">Previstos</button>
             <button type="button" data-quick-filter="holidays" id="pill-holidays" class="quick-pill sh-touch-h44 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition">Feriados</button>
-            <button type="button" data-quick-filter="thismonth" id="pill-thismonth" class="quick-pill sh-touch-h44 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition">Este Mês</button>
+            <button type="button" data-quick-filter="thismonth" id="pill-thismonth" class="quick-pill sh-touch-h44 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition">Este mês</button>
             <button type="button" data-quick-filter="expiring" id="pill-expiring" class="quick-pill sh-touch-h44 hidden px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 items-center gap-1.5 transition"><span id="pillExpiringDot" class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span><span id="pillExpiringLabel">Vencendo</span></button>
             <button type="button" id="clearFiltersBtn" class="hidden sh-touch-h44 px-3 py-1 rounded-full text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
               Limpar
@@ -749,11 +737,11 @@
             <thead>
               <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <th class="py-3.5 px-4">Data</th>
-                <th class="py-3.5 px-4">Evento / Descrição</th>
+                <th class="py-3.5 px-4">Descrição</th>
                 <th class="py-3.5 px-4">Status</th>
                 <th class="py-3.5 px-4 text-right">Horas (HH:MM)</th>
-                <th class="py-3.5 px-4 text-right" title="Saldo total do banco acumulado até a data deste evento">Saldo Acum.</th>
-                <th class="py-3.5 px-4" title="As folgas descontam primeiro as horas que vencem antes">Validade / Prazo</th>
+                <th class="py-3.5 px-4 text-right" title="Saldo total do banco acumulado até a data deste evento">Saldo</th>
+                <th class="py-3.5 px-4" title="As folgas descontam primeiro as horas que vencem antes">Vencimento</th>
                 <th class="py-3.5 px-4 text-right">Ações</th>
               </tr>
             </thead>
@@ -782,7 +770,7 @@
           </div>
           <div class="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
             <button type="button" id="onboardingNewEntryBtn" class="sh-touch-h44 w-full sm:w-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
-              + Novo Lançamento
+              Novo lançamento
             </button>
             <button type="button" id="emptySetInitialBalanceBtn" class="sh-touch-h44 w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
               Informar saldo anterior
@@ -834,7 +822,7 @@
       <div id="analyticsSubTabs" role="tablist" aria-label="Visão de análise" class="sh-mobile-only-grid t-tabs grid-cols-2 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
         <span class="t-tabs-pill" aria-hidden="true"></span>
         <button type="button" role="tab" aria-selected="true" id="analyticsTabBtn-simulador" data-analytics-subtab="simulador" class="t-tab sh-touch-h44 px-3 py-2 text-xs font-semibold rounded-lg text-slate-900 dark:text-white">
-          Simulador &amp; Resumo
+          Simulador
         </button>
         <button type="button" role="tab" aria-selected="false" id="analyticsTabBtn-graficos" data-analytics-subtab="graficos" class="t-tab sh-touch-h44 px-3 py-2 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
           Gráficos
@@ -847,7 +835,7 @@
           <div class="min-w-0">
             <h3 id="simTitle" class="text-base font-bold text-slate-900 dark:text-white">Simular folga</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Veja quanto sobra antes de marcar</p>
-            <div class="flex items-baseline justify-between gap-2 mt-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mt-4">
               <label for="simDaysSlider" class="text-xs font-medium text-slate-600 dark:text-slate-300">Tempo de folga</label>
               <span id="simDaysValue" class="text-base font-bold tabular-nums whitespace-nowrap text-slate-900 dark:text-white">1 dia (-08:00)</span>
             </div>
@@ -912,7 +900,7 @@
           <button type="button" class="t-acc-head sh-touch-h44 w-full py-3.5 flex items-center justify-between gap-3 cursor-pointer text-left text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100" aria-expanded="false" aria-controls="analyticsFaqPanel">
             <span class="flex items-center gap-2 min-w-0">
               <i data-lucide="help-circle" class="w-4 h-4 text-indigo-500 shrink-0"></i>
-              <span>Entenda seu Banco de Horas em 30 segundos</span>
+              <span>Como funciona o banco de horas</span>
             </span>
             <span class="t-acc-chevron inline-flex items-center justify-center w-6 h-6 rounded-lg text-slate-400 shrink-0" aria-hidden="true">
               <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none"><path d="M4 6.5L8 10.5L12 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
@@ -926,7 +914,7 @@
                   Nenhum valor é convertido em dinheiro. Cada hora trabalhada extra ou em feriado aumenta o tempo disponível para suas folgas.
                 </div>
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                  <strong class="block text-slate-900 dark:text-white mb-1">2. Bônus de Feriado (ex.: 1,4x)</strong>
+                  <strong class="block text-slate-900 dark:text-white mb-1">2. Feriado vale mais (ex.: 1,4x)</strong>
                   No Sindpd-SP, trabalhar 08:00 em feriado rende 40% a mais em descanso: entra <strong>11:12</strong> no banco.
                 </div>
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
@@ -1002,12 +990,9 @@
       <div class="sh-mobile-only bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
         <button type="button" id="commOpenExportBtn" class="w-full min-h-[56px] p-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
           <span class="flex items-center gap-2.5 min-w-0">
-            <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <i data-lucide="file-down" class="w-4 h-4"></i>
-            </span>
             <span class="min-w-0">
-              <strong class="block text-xs font-bold text-slate-900 dark:text-white truncate">Exportar Relatórios &amp; Backup</strong>
-              <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">PDF, Excel (.xlsx), Planilha CSV, XML e Agenda</span>
+              <strong class="block text-xs font-bold text-slate-900 dark:text-white">Exportar</strong>
+              <span class="block text-xs text-slate-500 dark:text-slate-400">PDF, planilha, agenda e cópia de segurança</span>
             </span>
           </span>
           <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
@@ -1016,11 +1001,8 @@
 
       <!-- Contato do Gestor / RH (configurado direto no contexto de envio) -->
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:px-5 space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <i data-lucide="user-check" class="w-4 h-4"></i>
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="sh-manager-id flex items-center gap-2.5 min-w-0">
             <div class="min-w-0">
               <span class="block text-xs font-bold text-slate-900 dark:text-white leading-tight">Gestor / RH</span>
               <span id="commManagerSummaryText" class="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">Não configurado</span>
@@ -1036,13 +1018,14 @@
             <input type="email" id="settingManagerEmail" placeholder="gestor@empresa.com" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
             <p class="t-error-msg" aria-live="polite"></p>
           </div>
-          <div>
+          <div id="commManagerPhoneWrap" class="t-input-wrap">
             <label for="settingManagerPhone" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">WhatsApp Gestor</label>
-            <input type="text" id="settingManagerPhone" inputmode="tel" placeholder="5511999999999" class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" id="settingManagerPhone" inputmode="tel" placeholder="(11) 98765-4321" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="t-error-msg" aria-live="polite"></p>
           </div>
           <div class="pt-4">
             <button type="submit" id="saveCommManagerBtn" class="sh-touch-h44 w-full sm:w-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
-              Salvar Contato
+              Salvar contato
             </button>
           </div>
         </form>
@@ -1059,7 +1042,7 @@
         </div>
         <div class="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
           <button type="button" id="commEmptyNewBtn" class="sh-touch-h44 w-full sm:w-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
-            + Novo Lançamento
+            Novo lançamento
           </button>
         </div>
       </div>
@@ -1071,7 +1054,7 @@
           WhatsApp
         </button>
         <button type="button" role="tab" aria-selected="false" id="commTabBtn-email" data-comm-channel="email" class="t-tab sh-touch-h44 px-3 py-2 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-          E-mail Formal
+          E-mail
         </button>
       </div>
 
@@ -1081,9 +1064,6 @@
           <div class="space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <i data-lucide="mail" class="w-4 h-4"></i>
-                </div>
                 <div class="min-w-0">
                   <h3 class="text-sm font-bold text-slate-900 dark:text-white">Resumo por E-mail</h3>
                   <p class="text-xs text-slate-500 dark:text-slate-400">Revise ou edite o texto antes de enviar</p>
@@ -1096,13 +1076,14 @@
             </div>
 
             <textarea id="emailTemplate" aria-label="Modelo de e-mail para RH" rows="16" class="sh-comm-textarea resize-none w-full p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 font-sans text-sm leading-relaxed text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+            <p id="emailTemplateStale" role="status" class="hidden text-xs font-medium text-amber-700 dark:text-amber-300">Seu saldo mudou depois da sua edição. Para atualizar o texto, toque em “Restaurar padrão”.</p>
           </div>
 
           <div class="sh-email-actions space-y-2 pt-2">
             <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
               <button type="button" data-copy-target="emailTemplate" data-copy-toast="E-mail copiado!" class="min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-1.5">
                 <i data-lucide="copy" class="w-4 h-4 shrink-0"></i>
-                <span>Copiar Texto</span>
+                <span>Copiar texto</span>
               </button>
               <button type="button" id="commDownloadRealizedPdfBtn" title="Baixar PDF com lançamentos realizados para anexar ao e-mail" class="min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-1.5">
                 <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
@@ -1125,11 +1106,8 @@
           <div class="space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <i data-lucide="message-circle" class="w-4 h-4"></i>
-                </div>
                 <div class="min-w-0">
-                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Mensagem Rápida (WhatsApp)</h3>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Mensagem para o WhatsApp</h3>
                   <p class="text-xs text-slate-500 dark:text-slate-400">Revise ou edite o texto antes de enviar</p>
                 </div>
               </div>
@@ -1140,16 +1118,17 @@
             </div>
 
             <textarea id="whatsappTemplate" aria-label="Modelo de mensagem para WhatsApp" rows="15" class="sh-comm-textarea resize-none w-full p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 font-sans text-sm leading-relaxed text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+            <p id="whatsappTemplateStale" role="status" class="hidden text-xs font-medium text-amber-700 dark:text-amber-300">Seu saldo mudou depois da sua edição. Para atualizar o texto, toque em “Restaurar padrão”.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5 pt-2">
             <button type="button" data-copy-target="whatsappTemplate" data-copy-toast="Mensagem copiada!" class="sh-touch-h44 flex-1 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-2">
               <i data-lucide="copy" class="w-4 h-4"></i>
-              Copiar Mensagem
+              Copiar
             </button>
-            <button type="button" id="openWhatsAppBtn" class="sh-touch-h44 flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+            <button type="button" id="openWhatsAppBtn" class="sh-touch-h44 flex-1 py-2.5 px-4 rounded-xl sh-btn-green text-white text-xs font-semibold transition flex items-center justify-center gap-2">
               <i data-lucide="send" class="w-4 h-4"></i>
-              Enviar WhatsApp
+              Abrir WhatsApp
             </button>
           </div>
         </div>
@@ -1174,7 +1153,7 @@
             <i data-lucide="plus" class="w-5 h-5"></i>
           </span>
           <span class="min-w-0 flex-1">
-            <strong class="block text-sm font-bold text-emerald-700 dark:text-emerald-400">+ Ganhei Horas</strong>
+            <strong class="block text-sm font-bold text-emerald-700 dark:text-emerald-400">Ganhei horas</strong>
             <span class="block text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">Hora extra, plantão ou feriado trabalhado</span>
           </span>
           <i data-lucide="chevron-right" class="w-4 h-4 text-emerald-600/70 dark:text-emerald-400/70 shrink-0"></i>
@@ -1185,7 +1164,7 @@
             <i data-lucide="minus" class="w-5 h-5"></i>
           </span>
           <span class="min-w-0 flex-1">
-            <strong class="block text-sm font-bold text-rose-700 dark:text-rose-400">- Tirei Folga</strong>
+            <strong class="block text-sm font-bold text-rose-700 dark:text-rose-400">Tirei folga</strong>
             <span class="block text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">Folga de dia inteiro, meio período ou saída</span>
           </span>
           <i data-lucide="chevron-right" class="w-4 h-4 text-rose-600/70 dark:text-rose-400/70 shrink-0"></i>
@@ -1203,7 +1182,7 @@
           <button type="button" id="backToEntryIntentBtn" aria-label="Voltar para escolha de tipo" class="hidden sh-touch-44 -ml-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 items-center justify-center transition shrink-0">
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
           </button>
-          <h2 id="entryModalTitle" class="text-base font-bold text-slate-900 dark:text-white truncate">Registrar Horas Ganhas</h2>
+          <h2 id="entryModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Registrar horas ganhas</h2>
         </div>
         <button type="button" id="closeEntryModalBtn" aria-label="Fechar modal de lançamento" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1230,7 +1209,7 @@
               </div>
 
               <div id="entryDateFieldWrap" class="t-input-wrap">
-                <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                   <label for="entryDate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Data</label>
                   <div id="entryDateShortcutsRow" class="flex items-center gap-1.5">
                     <button type="button" id="entryDateTodayBtn" data-date-shortcut="today" aria-pressed="false" class="min-h-[36px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Hoje</button>
@@ -1261,7 +1240,7 @@
                   <div class="flex items-center justify-between gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
                     <span class="inline-flex items-center gap-1.5">
                       <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                      <span>Feriado oficial</span>
+                      <span>Feriado</span>
                     </span>
                     <span>Toque para marcar</span>
                   </div>
@@ -1290,12 +1269,12 @@
             <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
               <div class="relative flex items-center">
                 <input type="text" id="entryHoursPart" inputmode="numeric" pattern="[0-9]*" maxlength="3" required value="08" aria-label="Horas" class="t-input w-full min-h-[44px] pl-3.5 pr-8 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base font-bold font-mono tabular-nums text-center outline-none focus:ring-2 focus:ring-indigo-500" />
-                <span aria-hidden="true" class="absolute right-3 text-xs font-semibold text-slate-400 pointer-events-none">h</span>
+                <span aria-hidden="true" class="absolute right-3 text-xs font-semibold text-slate-500 dark:text-slate-400 pointer-events-none">h</span>
               </div>
               <span aria-hidden="true" class="text-sm font-bold text-slate-400 select-none">:</span>
               <div class="relative flex items-center">
                 <input type="text" id="entryMinutesPart" inputmode="numeric" pattern="[0-9]*" maxlength="2" required value="00" aria-label="Minutos" class="t-input w-full min-h-[44px] pl-3.5 pr-11 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base font-bold font-mono tabular-nums text-center outline-none focus:ring-2 focus:ring-indigo-500" />
-                <span aria-hidden="true" class="absolute right-3 text-xs font-semibold text-slate-400 pointer-events-none">min</span>
+                <span aria-hidden="true" class="absolute right-3 text-xs font-semibold text-slate-500 dark:text-slate-400 pointer-events-none">min</span>
               </div>
             </div>
             <p class="t-error-msg" aria-live="polite"></p>
@@ -1380,22 +1359,22 @@
             <div id="entryEditTypeWrapper" class="hidden">
               <label for="entryEditTypeSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipo de lançamento</label>
               <select id="entryEditTypeSelect" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="credit">+ Ganhei Horas (Crédito)</option>
-                <option value="debit">- Tirei Folga (Débito)</option>
+                <option value="credit">Ganhei horas</option>
+                <option value="debit">Tirei folga</option>
               </select>
             </div>
 
             <!-- Regra de Multiplicador (para créditos) -->
             <div id="multiplierWrapper" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label for="entryRulePreset" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Regra / Bônus em Horas</label>
+                <label for="entryRulePreset" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Quanto vale a hora</label>
                 <select id="entryRulePreset" class="sh-rule-preset sh-touch-h44 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500">
-                  <option value="union_holiday">Regra de Feriado (Sindicato/Área)</option>
-                  <option value="union_overtime">Regra de Hora Extra (Sindicato/Área)</option>
-                  <option value="1.0">Sem bônus — 1 pra 1 (1.0x)</option>
-                  <option value="1.4">Feriado SINDPD-SP +40% (1.4x)</option>
-                  <option value="1.5">Adicional +50% (1.5x)</option>
-                  <option value="2.0">Adicional +100% / Dobro (2.0x)</option>
+                  <option value="union_holiday">Regra de feriado</option>
+                  <option value="union_overtime">Regra de hora extra</option>
+                  <option value="1.0">Sem bônus — 1 pra 1 (1,0x)</option>
+                  <option value="1.4">Feriado SINDPD-SP +40% (1,4x)</option>
+                  <option value="1.5">Adicional +50% (1,5x)</option>
+                  <option value="2.0">Adicional +100% / Dobro (2,0x)</option>
                   <option value="custom">Personalizado</option>
                 </select>
               </div>
@@ -1419,7 +1398,7 @@
                 </select>
               </div>
               <div id="expiryFieldWrapper">
-                <label for="entryExpiry" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Prazo p/ usar (Vencimento)</label>
+                <label for="entryExpiry" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Vence em</label>
                 <input type="date" id="entryExpiry" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
             </div>
@@ -1448,7 +1427,7 @@
         <div class="min-w-0">
           <h2 id="holidaysModalTitle" class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <i data-lucide="calendar-days" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
-            Calendário Oficial de Feriados
+            Feriados
           </h2>
           <p id="holidaysMetaText" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">São Paulo • 2026</p>
         </div>
@@ -1492,7 +1471,7 @@
             <button type="button" data-holiday-filter="all" class="holiday-view-pill sh-touch-h44 px-3.5 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white transition">Todos</button>
           </div>
           <div class="flex items-center gap-2.5 shrink-0">
-            <button type="button" id="selectAllHolidaysBtn" class="sh-touch-h44 px-1 text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">Selecionar disponíveis</button>
+            <button type="button" id="selectAllHolidaysBtn" class="sh-touch-h44 px-1 text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">Selecionar dias úteis</button>
             <button type="button" id="clearSelectionHolidaysBtn" class="hidden sh-touch-h44 px-1 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:underline">Limpar</button>
           </div>
         </div>
@@ -1522,7 +1501,7 @@
 
         <button type="button" id="importSelectedHolidaysBtn" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
           <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          <span id="importSelectedHolidaysLabel">Adicionar Selecionados (0)</span>
+          <span id="importSelectedHolidaysLabel">Adicionar selecionados (0)</span>
         </button>
       </div>
     </div>
@@ -1534,7 +1513,7 @@
       <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
       <div class="sh-sheet-header flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
         <div>
-          <h2 id="settingsModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Sindicato &amp; Jornada</h2>
+          <h2 id="settingsModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Regra e jornada</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Escolha sua regra para calcular extras e feriados</p>
         </div>
         <button type="button" id="closeSettingsModalBtn" aria-label="Fechar regra e jornada" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
@@ -1549,19 +1528,19 @@
             <div id="settingsModeTabs" role="tablist" aria-label="Tipo de configuração" class="t-tabs grid grid-cols-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 p-1 text-xs font-semibold gap-1">
               <span class="t-tabs-pill" aria-hidden="true"></span>
               <button type="button" role="tab" aria-selected="false" id="unionModeBtn" class="t-tab sh-touch-h44 px-2.5 py-2 rounded-lg text-slate-600 dark:text-slate-300 text-center">Sindicato</button>
-              <button type="button" role="tab" aria-selected="true" id="sectorModeBtn" class="t-tab sh-touch-h44 px-2.5 py-2 rounded-lg text-slate-900 dark:text-white text-center">Por Área</button>
+              <button type="button" role="tab" aria-selected="true" id="sectorModeBtn" class="t-tab sh-touch-h44 px-2.5 py-2 rounded-lg text-slate-900 dark:text-white text-center">Por área</button>
               <button type="button" role="tab" aria-selected="false" id="customModeBtn" class="t-tab sh-touch-h44 px-2.5 py-2 rounded-lg text-slate-600 dark:text-slate-300 text-center">Manual</button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div class="sm:col-span-8">
                 <div id="unionSelectBox" class="hidden">
-                  <label for="settingUnionCode" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Sindicato / Categoria</label>
+                  <label for="settingUnionCode" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Sindicato</label>
                   <select id="settingUnionCode" class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500"></select>
                 </div>
 
                 <div id="sectorSelectBox">
-                  <label for="settingCompanySector" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Área de Atuação da Empresa</label>
+                  <label for="settingCompanySector" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Área da empresa</label>
                   <select id="settingCompanySector" class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500"></select>
                 </div>
               </div>
@@ -1577,19 +1556,19 @@
           <div id="unionRuleSummaryCard" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
             <div class="grid grid-cols-2 gap-2.5 text-xs">
               <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Dia Normal</span>
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dia normal</span>
                 <strong id="ruleSummaryJourney" class="font-mono font-bold text-slate-900 dark:text-white tabular-nums">08:00/dia</strong>
               </div>
               <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Prazo p/ Usar</span>
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Prazo para usar</span>
                 <strong id="ruleSummaryExpiry" class="font-mono font-bold text-slate-900 dark:text-white tabular-nums">180 dias</strong>
               </div>
               <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">1h Hora Extra</span>
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">1h de hora extra</span>
                 <strong id="ruleSummaryOvertime" class="font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">+01:30</strong>
               </div>
               <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">1 dia Feriado</span>
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">1 dia Feriado</span>
                 <strong id="ruleSummaryHoliday" class="font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">+11:12</strong>
               </div>
             </div>
@@ -1610,24 +1589,24 @@
                 <div id="settingsAdvancedBox" class="p-3.5 pt-2.5 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 space-y-3">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div id="settingDailyWrap" class="t-input-wrap">
-                      <label for="settingDailyHHMM" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Jornada Diária (HH:MM)</label>
+                      <label for="settingDailyHHMM" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Jornada por dia (HH:MM)</label>
                       <input type="text" id="settingDailyHHMM" required placeholder="08:00" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono tabular-nums outline-none focus:ring-2 focus:ring-indigo-500" />
                       <p class="t-error-msg" aria-live="polite"></p>
                     </div>
                     <div id="settingExpiryWrap" class="t-input-wrap">
-                      <label for="settingExpiryDays" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Prazo de Validade (dias)</label>
+                      <label for="settingExpiryDays" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Prazo para usar (dias)</label>
                       <input type="number" id="settingExpiryDays" min="15" max="730" required class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono tabular-nums outline-none focus:ring-2 focus:ring-indigo-500" />
                       <p class="t-error-msg" aria-live="polite"></p>
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label for="settingOvertimeMult" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Multiplicador de Hora Extra</label>
+                      <label for="settingOvertimeMult" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Multiplicador da hora extra</label>
                       <input type="number" id="settingOvertimeMult" step="0.01" min="0.5" max="5" required class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono tabular-nums outline-none focus:ring-2 focus:ring-indigo-500" />
                       <span id="overtimeMultHint" class="block text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">1h extra = +01:30 no banco</span>
                     </div>
                     <div>
-                      <label for="settingHolidayMult" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Multiplicador de Feriado</label>
+                      <label for="settingHolidayMult" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Multiplicador do feriado</label>
                       <input type="number" id="settingHolidayMult" step="0.01" min="0.5" max="5" required class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono tabular-nums outline-none focus:ring-2 focus:ring-indigo-500" />
                       <span id="holidayMultHint" class="block text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">08:00 trabalhadas = +11:12</span>
                     </div>
@@ -1640,7 +1619,7 @@
 
         <div class="sh-sheet-footer pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end">
           <button type="submit" id="settingsSubmitBtn" class="sh-touch-h44 w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
-            Salvar Regra
+            Salvar regra
           </button>
         </div>
       </form>
@@ -1653,10 +1632,7 @@
       <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
       <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-            <i data-lucide="shield-check" class="w-4 h-4"></i>
-          </div>
-          <h2 id="profileModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Meu Perfil &amp; Segurança</h2>
+          <h2 id="profileModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Perfil e senha</h2>
         </div>
         <button type="button" id="closeProfileModalBtn" aria-label="Fechar perfil e segurança" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1686,10 +1662,10 @@
       <div id="profileTabs" role="tablist" aria-label="Abas do perfil" class="t-tabs grid grid-cols-2 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
         <span class="t-tabs-pill" aria-hidden="true"></span>
         <button type="button" role="tab" aria-selected="true" id="profileTabBtn-perfil" data-profile-tab="perfil" class="profile-tab-btn t-tab sh-touch-h44 px-3.5 py-2 text-xs font-semibold rounded-lg text-slate-900 dark:text-white">
-          Dados do Perfil
+          Perfil
         </button>
         <button type="button" role="tab" aria-selected="false" id="profileTabBtn-seguranca" data-profile-tab="seguranca" class="profile-tab-btn t-tab sh-touch-h44 px-3.5 py-2 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-          Senha &amp; Segurança
+          Senha
         </button>
       </div>
 
@@ -1700,7 +1676,7 @@
       <div id="profilePanel-perfil" class="space-y-4">
         <form id="profileIdentityForm" class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
           <div id="profileNameWrap" class="t-input-wrap">
-            <label for="profileNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nome Completo</label>
+            <label for="profileNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nome</label>
             <input type="text" id="profileNameInput" required autocomplete="name" placeholder="Seu nome completo" class="t-input sh-touch-h44 w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
             <p class="t-error-msg" aria-live="polite"></p>
           </div>
@@ -1712,24 +1688,24 @@
           </div>
           <div class="flex justify-end">
             <button type="submit" id="profileSaveNameBtn" class="sh-touch-h44 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
-              Salvar Nome
+              Salvar nome
             </button>
           </div>
         </form>
 
         <form id="profileEmailForm" class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
           <div>
-            <h4 class="text-xs font-bold text-slate-900 dark:text-white">Alterar E-mail de Acesso</h4>
+            <h4 class="text-xs font-bold text-slate-900 dark:text-white">Trocar e-mail</h4>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Exige senha atual e confirmação via link enviado ao novo endereço.</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div id="profileNewEmailWrap" class="t-input-wrap">
-              <label for="profileNewEmail" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Novo E-mail</label>
+              <label for="profileNewEmail" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Novo e-mail</label>
               <input type="email" id="profileNewEmail" autocomplete="email" placeholder="novo@empresa.com.br" class="t-input sh-touch-h44 w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
               <p class="t-error-msg" aria-live="polite"></p>
             </div>
             <div id="profileEmailPwdWrap" class="t-input-wrap">
-              <label for="profileEmailPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Senha Atual</label>
+              <label for="profileEmailPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Senha atual</label>
               <div class="relative">
                 <input type="password" id="profileEmailPassword" autocomplete="current-password" placeholder="Confirme sua senha" class="t-input sh-touch-h44 w-full pl-3.5 pr-11 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
                 <button type="button" id="toggleProfileEmailPwdBtn" aria-label="Mostrar senha" aria-pressed="false" class="sh-touch-44 absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
@@ -1741,7 +1717,7 @@
           </div>
           <div class="flex justify-end">
             <button type="submit" id="profileSaveEmailBtn" class="sh-touch-h44 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
-              Solicitar Troca de E-mail
+              Trocar e-mail
             </button>
           </div>
         </form>
@@ -1752,14 +1728,14 @@
         <form id="profilePasswordForm" class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
           <input type="email" id="profileUsernameHidden" autocomplete="username" readonly tabindex="-1" aria-hidden="true" class="hidden" />
           <div class="flex items-center justify-between gap-2">
-            <h4 class="text-xs font-bold text-slate-900 dark:text-white">Alterar Senha de Acesso</h4>
+            <h4 class="text-xs font-bold text-slate-900 dark:text-white">Trocar senha</h4>
             <button type="button" id="profileForgotCurrentPwdBtn" class="min-h-[36px] text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
               Esqueci a senha atual
             </button>
           </div>
 
           <div id="profileCurrentPwdWrap" class="t-input-wrap">
-            <label for="profileCurrentPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Senha Atual</label>
+            <label for="profileCurrentPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Senha atual</label>
             <div class="relative">
               <input type="password" id="profileCurrentPassword" required autocomplete="current-password" placeholder="Digite sua senha atual" class="t-input sh-touch-h44 w-full pl-3.5 pr-11 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
               <button type="button" id="toggleProfileCurrentPwdBtn" aria-label="Mostrar senha atual" aria-pressed="false" class="sh-touch-44 absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
@@ -1771,7 +1747,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div id="profileNewPwdWrap" class="t-input-wrap">
-              <label for="profileNewPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nova Senha</label>
+              <label for="profileNewPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nova senha</label>
               <div class="relative">
                 <input type="password" id="profileNewPassword" required minlength="8" autocomplete="new-password" placeholder="Mín. 8 caracteres fortes" class="t-input sh-touch-h44 w-full pl-3.5 pr-11 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
                 <button type="button" id="toggleProfileNewPwdBtn" aria-label="Mostrar nova senha" aria-pressed="false" class="sh-touch-44 absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
@@ -1781,7 +1757,7 @@
               <p class="t-error-msg" aria-live="polite"></p>
             </div>
             <div id="profileConfirmPwdWrap" class="t-input-wrap">
-              <label for="profileConfirmPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Confirmar Nova Senha</label>
+              <label for="profileConfirmPassword" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Confirmar nova senha</label>
               <div class="relative">
                 <input type="password" id="profileConfirmPassword" required minlength="8" autocomplete="new-password" placeholder="Repita a nova senha" class="t-input sh-touch-h44 w-full pl-3.5 pr-11 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
                 <button type="button" id="toggleProfileConfirmPwdBtn" aria-label="Mostrar confirmação de senha" aria-pressed="false" class="sh-touch-44 absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
@@ -1794,7 +1770,7 @@
 
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
             <div class="flex items-center justify-between text-xs font-semibold">
-              <span class="text-slate-600 dark:text-slate-300">Força da Nova Senha</span>
+              <span class="text-slate-600 dark:text-slate-300">Força da senha</span>
               <span id="profilePwdStrengthLabel" class="text-slate-500 dark:text-slate-400">Força: —</span>
             </div>
             <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
@@ -1811,14 +1787,14 @@
 
           <div class="flex justify-end">
             <button type="submit" id="profileSavePasswordBtn" class="sh-touch-h44 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
-              Atualizar Senha
+              Salvar senha
             </button>
           </div>
         </form>
 
         <!-- Controle de Sessões & Backup LGPD -->
         <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
-          <h4 class="text-xs font-bold text-slate-900 dark:text-white">Sessões Ativas &amp; Privacidade (LGPD)</h4>
+          <h4 class="text-xs font-bold text-slate-900 dark:text-white">Aparelhos conectados e seus dados</h4>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="profileRevokeOthersBtn" class="sh-touch-h44 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-xs font-semibold transition">
               Desconectar outros dispositivos
@@ -1867,11 +1843,11 @@
       <div class="sh-sheet-body space-y-4">
         <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-3">
           <div>
-            <span id="entryDetailTypeLabel" class="text-xs font-semibold text-slate-400 block">Impacto no banco</span>
+            <span id="entryDetailTypeLabel" class="text-xs font-semibold text-slate-500 dark:text-slate-400 block">Impacto no banco</span>
             <strong id="entryDetailDelta" class="text-2xl font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">+00:00</strong>
           </div>
           <div class="text-right">
-            <span class="text-xs text-slate-400 block">Saldo após registro</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400 block">Saldo após registro</span>
             <strong id="entryDetailRunning" class="text-sm font-bold font-mono tabular-nums text-slate-800 dark:text-slate-200">+00:00</strong>
           </div>
         </div>
@@ -1890,7 +1866,7 @@
             <strong id="entryDetailCalcText" class="font-mono font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums text-right">—</strong>
           </div>
           <div id="entryDetailExpiryRow" class="hidden py-2.5 flex items-center justify-between gap-3">
-            <span class="text-slate-500 dark:text-slate-400">Validade / Prazo</span>
+            <span class="text-slate-500 dark:text-slate-400">Vencimento</span>
             <strong id="entryDetailExpiryText" class="font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums text-right">—</strong>
           </div>
           <div id="entryDetailNotesRow" class="hidden py-2.5 space-y-1">
@@ -1900,24 +1876,24 @@
         </div>
 
         <div id="entryDetailPlannedActions" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          <button type="button" id="entryDetailConfirmBtn" class="min-h-[46px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <button type="button" id="entryDetailConfirmBtn" class="min-h-[46px] px-4 py-2 rounded-xl sh-btn-green text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
             <i data-lucide="check-circle-2" class="w-4 h-4"></i>
             <span>Marcar como Realizado</span>
           </button>
           <button type="button" id="entryDetailIcsBtn" class="min-h-[46px] px-4 py-2 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
             <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-            <span>Salvar na Agenda</span>
+            <span>Salvar na agenda</span>
           </button>
         </div>
 
         <button type="button" id="entryDetailWriteOffBtn" class="hidden w-full min-h-[44px] px-4 py-2 rounded-xl border border-amber-300/80 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-950/50 text-xs font-semibold items-center justify-center gap-2 transition">
           <i data-lucide="archive" class="w-4 h-4 shrink-0"></i>
-          <span>Encerrar / Dar baixa</span>
+          <span>Dar baixa</span>
         </button>
       </div>
 
       <div class="sh-sheet-footer pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2.5">
-        <button type="button" id="entryDetailDeleteBtn" class="min-h-[46px] px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+        <button type="button" id="entryDetailDeleteBtn" class="min-h-[46px] px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
           <i data-lucide="trash-2" class="w-4 h-4"></i>
           <span>Excluir</span>
         </button>
@@ -1948,13 +1924,13 @@
         <div id="initStep1Box" class="space-y-4">
           <div class="space-y-1.5">
             <p id="initPresetAppliedBadge" class="hidden text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/60 rounded-lg px-2.5 py-1.5"></p>
-            <label for="initUnionSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Seu Sindicato ou Regra Padrão</label>
+            <label for="initUnionSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Seu sindicato ou regra</label>
             <select id="initUnionSelect" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500"></select>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Já pré-configura sua jornada e multiplicadores (ex.: SINDPD-SP 1.4x em feriados). Você pode alterar depois.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Já pré-configura sua jornada e multiplicadores (ex.: SINDPD-SP, 1,4x em feriados). Você pode alterar depois.</p>
           </div>
 
           <div class="flex items-center justify-between gap-2 pt-2">
-            <button type="button" id="initSkipBtn" class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Pular por enquanto</button>
+            <button type="button" id="initSkipBtn" class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Não sei, usar o padrão</button>
             <button type="button" id="initNextToStep2Btn" class="min-h-[44px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Continuar ›</button>
           </div>
         </div>
@@ -1970,7 +1946,7 @@
 
           <button type="button" id="initModeCustomBtn" class="w-full min-h-[56px] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-left transition">
             <strong class="block text-sm text-slate-900 dark:text-white">Informar saldo atual</strong>
-            <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">Já tenho horas extras ou saldo negativo no ponto da empresa</span>
+            <span class="block text-xs text-slate-600 dark:text-slate-400 mt-0.5">Já tenho horas extras ou saldo negativo no ponto da empresa</span>
           </button>
 
           <div id="initCustomBalanceBox" class="hidden p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
@@ -1983,12 +1959,12 @@
               <div class="flex items-center justify-center gap-2">
                 <div class="relative flex-1">
                   <input type="text" id="initHoursPart" inputmode="numeric" value="00" maxlength="3" aria-label="Horas do saldo inicial" class="t-input w-full min-h-[48px] px-3 pr-8 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-lg font-mono font-bold text-center tabular-nums" />
-                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-semibold pointer-events-none">h</span>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 dark:text-slate-400 font-semibold pointer-events-none">h</span>
                 </div>
                 <span class="text-lg font-mono font-bold text-slate-400">:</span>
                 <div class="relative flex-1">
                   <input type="text" id="initMinutesPart" inputmode="numeric" value="00" maxlength="2" aria-label="Minutos do saldo inicial" class="t-input w-full min-h-[48px] px-3 pr-10 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-lg font-mono font-bold text-center tabular-nums" />
-                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-semibold pointer-events-none">min</span>
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 dark:text-slate-400 font-semibold pointer-events-none">min</span>
                 </div>
               </div>
               <p class="t-error-msg" aria-live="polite"></p>
@@ -2009,7 +1985,7 @@
     <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 my-auto">
       <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
       <div class="sh-sheet-header flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-        <h2 id="writeOffTitle" class="text-base font-bold text-slate-900 dark:text-white">Encerrar / Dar baixa</h2>
+        <h2 id="writeOffTitle" class="text-base font-bold text-slate-900 dark:text-white">Dar baixa</h2>
         <button type="button" id="closeWriteOffModalBtn" aria-label="Fechar baixa de crédito" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
@@ -2024,13 +2000,13 @@
         </button>
 
         <button type="button" id="writeOffReasonSettledBtn" class="w-full min-h-[56px] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-left transition">
-          <strong class="block text-sm text-slate-900 dark:text-white">Pago / Zerado no fechamento</strong>
+          <strong class="block text-sm text-slate-900 dark:text-white">Pago no fechamento</strong>
           <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">Registra a quitação ou zeramento do banco pela empresa</span>
         </button>
 
         <div class="flex items-center gap-2.5 pt-2">
           <button type="button" id="cancelWriteOffModalBtn" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancelar</button>
-          <button type="button" id="confirmWriteOffBtn" class="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Confirmar baixa</button>
+          <button type="button" id="confirmWriteOffBtn" class="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition" disabled>Escolha o motivo</button>
         </div>
       </div>
     </div>
@@ -2066,15 +2042,12 @@
       <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
       <div class="sh-sheet-header flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-            <i data-lucide="download" class="w-4 h-4"></i>
-          </div>
           <div class="min-w-0">
-            <h2 id="exportModalTitle" class="text-base font-bold text-slate-900 dark:text-white leading-snug">Central de Exportação &amp; Relatórios</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-tight">Baixe relatórios para o RH ou faça backup</p>
+            <h2 id="exportModalTitle" class="text-base font-bold text-slate-900 dark:text-white leading-snug">Exportar</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-tight">Relatório para o RH ou cópia de segurança</p>
           </div>
         </div>
-        <button type="button" id="closeExportModalBtn" aria-label="Fechar central de exportação" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+        <button type="button" id="closeExportModalBtn" aria-label="Fechar exportação" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -2095,7 +2068,7 @@
               <input type="radio" name="exportScope" value="realized" class="peer sr-only" />
               <div class="min-h-[44px] px-1.5 sm:px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-50/70 dark:peer-checked:bg-indigo-950/40 peer-checked:text-indigo-700 dark:peer-checked:text-indigo-200 flex items-center justify-center text-center text-xs font-semibold transition">
                 <span class="sm:hidden">Só RH</span>
-                <span class="hidden sm:inline">Só Realizados (RH)</span>
+                <span class="hidden sm:inline">Só realizados</span>
               </div>
             </label>
             <label id="exportScopeScreenLabel" class="hidden cursor-pointer">
@@ -2107,7 +2080,7 @@
             </label>
             <label id="exportScopeCustomLabel" class="cursor-pointer">
               <input type="radio" name="exportScope" value="custom" class="peer sr-only" />
-              <div class="min-h-[44px] px-1.5 sm:px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-50/70 dark:peer-checked:bg-indigo-950/40 peer-checked:text-indigo-700 dark:peer-checked:text-indigo-200 flex items-center justify-center text-center text-xs font-semibold transition">Por Período</div>
+              <div class="min-h-[44px] px-1.5 sm:px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-50/70 dark:peer-checked:bg-indigo-950/40 peer-checked:text-indigo-700 dark:peer-checked:text-indigo-200 flex items-center justify-center text-center text-xs font-semibold transition">Por período</div>
             </label>
           </div>
 
@@ -2152,10 +2125,10 @@
           <!-- Card Principal: Relatório em PDF -->
           <div class="p-4 rounded-2xl border border-indigo-200/90 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3">
             <div>
-              <h4 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <i data-lucide="file-text" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
                 Relatório em PDF
-              </h4>
+              </h3>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pronto para enviar ao RH, imprimir ou assinar</p>
             </div>
 
@@ -2206,10 +2179,10 @@
           <!-- Card Dedicado: Planilha Excel (.xlsx) -->
           <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="min-w-0">
-              <h4 class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-500 shrink-0"></i>
                 Planilha Excel (.xlsx)
-              </h4>
+              </h3>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Planilha pronta em abas para abrir no computador</p>
             </div>
             <button type="button" id="modalDownloadExcelXmlBtn" class="sm:w-auto w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-center gap-2 shrink-0 transition">
@@ -2238,10 +2211,10 @@
                   </div>
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
                     <div class="min-w-0">
-                      <span class="block text-xs font-semibold text-slate-900 dark:text-white">Agenda do Celular (.ics)</span>
+                      <span class="block text-xs font-semibold text-slate-900 dark:text-white">Agenda do celular</span>
                       <span class="block text-xs text-slate-500 dark:text-slate-400">Lembretes de folgas agendadas e prazos no Google/Outlook</span>
                     </div>
-                    <button type="button" id="modalDownloadIcsBtn" class="sh-touch-h44 sm:w-auto w-full py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0 transition">Salvar Agenda</button>
+                    <button type="button" id="modalDownloadIcsBtn" class="sh-touch-h44 sm:w-auto w-full py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0 transition">Salvar na agenda</button>
                   </div>
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
                     <div class="min-w-0">
@@ -2256,17 +2229,17 @@
           </div>
         </div>
 
-        <!-- Backup do Aplicativo -->
+        <!-- Cópia de segurança -->
         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
           <div>
-            <h4 class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <i data-lucide="database-backup" class="w-4 h-4 text-indigo-500 shrink-0"></i>
-              Backup do Aplicativo
-            </h4>
+              Cópia de segurança
+            </h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Salva ou restaura todos os seus dados do app (não apaga registros atuais).</p>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" id="modalDownloadJsonBtn" class="min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">Salvar Backup</button>
+            <button type="button" id="modalDownloadJsonBtn" class="min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">Salvar cópia</button>
             <label class="min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-center text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer transition">
               Restaurar
               <input type="file" id="exportModalImportJsonInput" accept=".json" class="hidden" />
@@ -2282,11 +2255,8 @@
     <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl">
       <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-            <i data-lucide="keyboard" class="w-5 h-5"></i>
-          </div>
           <div>
-            <h3 id="shortcutsModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Atalhos de Teclado</h3>
+            <h3 id="shortcutsModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Atalhos do teclado</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">Navegue mais rápido pelo SaldoHoras</p>
           </div>
         </div>
@@ -2299,27 +2269,27 @@
 
       <div class="space-y-2.5 text-xs">
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <span class="font-medium text-slate-700 dark:text-slate-200">Novo Lançamento</span>
+          <span class="font-medium text-slate-700 dark:text-slate-200">Novo lançamento</span>
           <kbd class="px-2 py-1 font-mono text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow-sm text-slate-800 dark:text-slate-200">N</kbd>
         </div>
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <span class="font-medium text-slate-700 dark:text-slate-200">Central de Exportação (PDF / XML / Excel)</span>
+          <span class="font-medium text-slate-700 dark:text-slate-200">Exportar</span>
           <kbd class="px-2 py-1 font-mono text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow-sm text-slate-800 dark:text-slate-200">E</kbd>
         </div>
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <span class="font-medium text-slate-700 dark:text-slate-200">Buscar no Extrato</span>
+          <span class="font-medium text-slate-700 dark:text-slate-200">Buscar no extrato</span>
           <kbd class="px-2 py-1 font-mono text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow-sm text-slate-800 dark:text-slate-200">/</kbd>
         </div>
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <span class="font-medium text-slate-700 dark:text-slate-200">Calendário de Feriados</span>
+          <span class="font-medium text-slate-700 dark:text-slate-200">Feriados</span>
           <kbd class="px-2 py-1 font-mono text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow-sm text-slate-800 dark:text-slate-200">F</kbd>
         </div>
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <span class="font-medium text-slate-700 dark:text-slate-200">Meu Perfil &amp; Segurança</span>
+          <span class="font-medium text-slate-700 dark:text-slate-200">Perfil e senha</span>
           <kbd class="px-2 py-1 font-mono text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow-sm text-slate-800 dark:text-slate-200">P</kbd>
         </div>
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <span class="font-medium text-slate-700 dark:text-slate-200">Parâmetros &amp; Sindicato</span>
+          <span class="font-medium text-slate-700 dark:text-slate-200">Regra e jornada</span>
           <kbd class="px-2 py-1 font-mono text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow-sm text-slate-800 dark:text-slate-200">S</kbd>
         </div>
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
@@ -2365,7 +2335,7 @@
         <span class="truncate">Feriados</span>
       </button>
 
-      <button type="button" id="mobileNavNewEntryBtn" aria-label="Novo Lançamento" class="flex flex-col items-center justify-center gap-1 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 min-w-0">
+      <button type="button" id="mobileNavNewEntryBtn" aria-label="Novo lançamento" class="flex flex-col items-center justify-center gap-1 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 min-w-0">
         <span class="w-11 h-7 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-sm shadow-indigo-600/25 flex items-center justify-center transition">
           <i data-lucide="plus" class="w-[18px] h-[18px]"></i>
         </span>
@@ -2394,7 +2364,7 @@
       <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
       <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div>
-          <h2 id="cyclesModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Ciclos e Histórico</h2>
+          <h2 id="cyclesModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Ciclos</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">Encerre períodos antigos sem perder seu saldo</p>
         </div>
         <button type="button" id="closeCyclesModalBtn" aria-label="Fechar ciclos e histórico" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
@@ -2406,9 +2376,10 @@
         <div class="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-3">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Ciclo Atual</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Ciclo atual</span>
               <p id="currentCycleRuleText" class="text-xs font-semibold text-slate-900 dark:text-white mt-0.5 truncate">—</p>
-              <p id="currentCyclePeriodText" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">—</p>
+              <p id="currentCyclePeriodText" class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">—</p>
+              <p id="currentCyclePlannedText" class="hidden text-xs font-semibold text-amber-700 dark:text-amber-300 mt-0.5"></p>
             </div>
             <span id="currentCycleBalanceText" class="font-mono text-base font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">+00:00</span>
           </div>
@@ -2439,7 +2410,7 @@
         </div>
 
         <div class="space-y-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Ciclos Anteriores</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ciclos anteriores</h3>
           <div id="archivedCyclesList" class="space-y-2"></div>
         </div>
       </div>
@@ -2452,7 +2423,7 @@
       <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
       <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="min-w-0">
-          <h2 id="cycleDetailTitle" class="text-base font-bold text-slate-900 dark:text-white truncate">Ciclo Arquivado</h2>
+          <h2 id="cycleDetailTitle" class="text-base font-bold text-slate-900 dark:text-white truncate">Ciclo arquivado</h2>
           <p id="cycleDetailSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">—</p>
         </div>
         <button type="button" id="closeCycleDetailBtn" aria-label="Fechar detalhes do ciclo" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
@@ -2463,7 +2434,7 @@
       <div class="sh-sheet-body py-4 space-y-3">
         <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
           <div>
-            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Saldo Final</span>
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Saldo final</span>
             <strong id="cycleDetailBalance" class="font-mono text-lg font-extrabold tabular-nums text-slate-900 dark:text-white">+00:00</strong>
           </div>
           <span id="cycleDetailCount" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 registros</span>
@@ -2490,11 +2461,8 @@
     <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 my-auto">
       <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
       <div class="sh-sheet-header flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-        <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-          <i data-lucide="cloud-upload" class="w-5 h-5"></i>
-        </div>
         <div class="min-w-0">
-          <h2 id="guestMigrationTitle" class="text-base font-bold text-slate-900 dark:text-white">Trazer seus dados para a nuvem?</h2>
+          <h2 id="guestMigrationTitle" class="text-base font-bold text-slate-900 dark:text-white">Levar seus lançamentos para a conta?</h2>
         </div>
       </div>
 
@@ -2507,7 +2475,7 @@
           Importar meus dados
         </button>
         <button type="button" id="guestMigrationSecondaryBtn" class="sh-touch-h44 w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-          Começar zerado
+          Apagar deste aparelho
         </button>
       </div>
     </div>
@@ -2519,9 +2487,6 @@
       <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
       <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-            <i data-lucide="smartphone" class="w-5 h-5"></i>
-          </div>
           <div>
             <h2 id="iosInstallTitle" class="text-base font-bold text-slate-900 dark:text-white">Instalar no celular</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Acesse direto da tela inicial em 2 passos</p>
@@ -2574,11 +2539,8 @@
       <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
       <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-            <i data-lucide="help-circle" class="w-5 h-5"></i>
-          </div>
           <div class="min-w-0">
-            <h2 id="helpFeedbackTitle" class="text-base font-bold text-slate-900 dark:text-white">Ajuda e Feedback</h2>
+            <h2 id="helpFeedbackTitle" class="text-base font-bold text-slate-900 dark:text-white">Ajuda e sugestões</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Dúvidas rápidas ou envie sua sugestão</p>
           </div>
         </div>
@@ -2588,17 +2550,17 @@
       </div>
 
       <div class="sh-sheet-body py-4 space-y-5">
-        <!-- Dúvidas Rápidas (FAQ em Acordeão) -->
+        <!-- Dúvidas (FAQ em Acordeão) -->
         <div class="space-y-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dúvidas Rápidas</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dúvidas</h3>
 
           <div class="t-acc rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-3.5" data-open="false">
             <button type="button" class="t-acc-head sh-touch-h44 w-full py-2.5 flex items-center justify-between gap-2 text-left text-xs font-semibold text-slate-800 dark:text-slate-100" aria-expanded="false" aria-controls="faqAccBody1">
-              <span>1. Como funciona o adicional (ex.: 1.4x ou 1.5x)?</span>
+              <span>1. Como funciona o adicional (ex.: 1,4x ou 1,5x)?</span>
               <span class="t-acc-chevron shrink-0" aria-hidden="true"><svg class="w-4 h-4 text-slate-400" viewBox="0 0 16 16" fill="none"><path d="M4 6.5L8 10.5L12 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span>
             </button>
             <div id="faqAccBody1" class="t-acc-panel"><div class="t-acc-panel-inner">
-              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">O multiplicador converte horas trabalhadas em crédito no banco. Por exemplo, trabalhar <strong class="font-mono">08:00</strong> em feriado com regra <strong class="font-mono">1.4x</strong> gera <strong class="font-mono text-emerald-600 dark:text-emerald-400">+11:12</strong> para folgar.</p>
+              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">O multiplicador converte horas trabalhadas em crédito no banco. Por exemplo, trabalhar <strong class="font-mono">08:00</strong> em feriado com regra <strong class="font-mono">1,4x</strong> gera <strong class="font-mono text-emerald-600 dark:text-emerald-400">+11:12</strong> para folgar.</p>
             </div></div>
           </div>
 
@@ -2646,12 +2608,12 @@
         <!-- Canal de Feedback -->
         <form id="feedbackForm" class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
           <div class="space-y-1">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Enviar Feedback</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Enviar sugestão</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">Sugira uma melhoria ou avise se algo não funcionou bem.</p>
           </div>
 
           <input type="hidden" id="feedbackTypeValue" value="sugestao" />
-          <div role="radiogroup" aria-label="Tipo de feedback" class="grid grid-cols-2 gap-2">
+          <div role="radiogroup" aria-label="Tipo de mensagem" class="grid grid-cols-2 gap-2">
             <button type="button" id="feedbackTypeSugestaoBtn" role="radio" aria-checked="true" data-feedback-type="sugestao" class="sh-touch-h44 px-3 py-2 rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 text-xs font-semibold transition">
               Sugestão
             </button>
@@ -2677,7 +2639,7 @@
           </div>
 
           <button type="submit" id="feedbackSubmitBtn" class="sh-touch-h44 w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition">
-            Enviar feedback
+            Enviar
           </button>
         </form>
       </div>
@@ -2691,6 +2653,7 @@
     <button type="button" id="toastActionBtn" class="hidden ml-auto min-h-[36px] px-3 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition shrink-0">Desfazer</button>
   </div>
 
-  <script type="module" src="./js/app.js"></script>
+  <link rel="modulepreload" href="./js/main.js">
+  <script type="module" src="./js/inicio.js"></script>
 </body>
 </html>

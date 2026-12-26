@@ -14,7 +14,7 @@ export const UNION_CATALOG = [
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.4,
     expiryDays: 180,
-    note: 'Regra SINDPD-SP (Banco de Horas): jornada 08:00/dia, hora extra 1.5x e feriado trabalhado 1.4x (+40% em horas: 01:00 = 01:24; 08:00 = 11:12).'
+    note: 'Regra SINDPD-SP (Banco de Horas): jornada 08:00/dia, hora extra 1,5x e feriado trabalhado 1,4x (+40% em horas: 01:00 = 01:24; 08:00 = 11:12).'
   },
   {
     code: 'ti_sindpd',
@@ -25,7 +25,7 @@ export const UNION_CATALOG = [
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.4,
     expiryDays: 180,
-    note: 'Referência SINDPD/TI (Banco de Horas): jornada 08:00/dia, hora extra 1.5x, feriado trabalhado 1.4x (+40% em horas) e prazo de 180 dias.'
+    note: 'Referência SINDPD/TI (Banco de Horas): jornada 08:00/dia, hora extra 1,5x, feriado trabalhado 1,4x (+40% em horas) e prazo de 180 dias.'
   },
   {
     code: 'sindpd_rj',
@@ -36,7 +36,7 @@ export const UNION_CATALOG = [
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 180,
-    note: 'Referência TI/RJ: jornada 08:00/dia, extra 1.5x, feriado 2.0x e validade 180 dias.'
+    note: 'Referência TI/RJ: jornada 08:00/dia, extra 1,5x, feriado 2,0x e validade 180 dias.'
   },
   {
     code: 'sindados_mg',
@@ -47,7 +47,7 @@ export const UNION_CATALOG = [
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 180,
-    note: 'Referência TI/MG: jornada 08:00/dia, extra 1.5x, feriado 2.0x e validade 180 dias.'
+    note: 'Referência TI/MG: jornada 08:00/dia, extra 1,5x, feriado 2,0x e validade 180 dias.'
   },
   {
     code: 'bancarios',
@@ -58,33 +58,33 @@ export const UNION_CATALOG = [
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 180,
-    note: 'Referência Bancários: jornada padrão 06:00/dia (30h/sem), extra 1.5x, feriado 2.0x.'
+    note: 'Referência Bancários: jornada padrão 06:00/dia (30h/sem), extra 1,5x, feriado 2,0x.'
   },
   {
     code: 'comerciarios',
-    name: 'Fecomerciários / SECOM — Comércio & Varejo',
+    name: 'Fecomerciários / SECOM — Comércio e Varejo',
     sector: 'comercio',
     stateUf: 'SP',
-    dailyMinutes: 440,
+    dailyMinutes: 504,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.0,
     expiryDays: 180,
-    note: 'Referência Comércio: jornada 07:20/dia (44h/sem em 6 dias), folga compensatória de feriado 1.0x.'
+    note: 'Referência Comércio: 08:24/dia (42h/sem em 5 dias, EC 141/2026; 40h a partir de 16/12/2027), folga compensatória de feriado 1,0x. Confira seu contrato ou acordo.'
   },
   {
     code: 'metalurgicos',
-    name: 'CNTM / SMABC — Metalúrgicos & Indústria',
+    name: 'CNTM / SMABC — Metalúrgicos e Indústria',
     sector: 'industria',
     stateUf: 'SP',
-    dailyMinutes: 528,
+    dailyMinutes: 504,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 365,
-    note: 'Referência Indústria (seg–sex 44h): 08:48/dia, extra 1.5x, feriado 2.0x e banco anual (365 dias).'
+    note: 'Referência Indústria: 08:24/dia (42h/sem em 5 dias, EC 141/2026; 40h a partir de 16/12/2027), extra 1,5x, feriado 2,0x e banco anual (365 dias). Confira seu contrato ou acordo.'
   },
   {
     code: 'saude',
-    name: 'SINDHOSP / Saúde & Hospitais',
+    name: 'SINDHOSP / Saúde e Hospitais',
     sector: 'saude',
     stateUf: 'SP',
     dailyMinutes: 360,
@@ -95,36 +95,36 @@ export const UNION_CATALOG = [
   },
   {
     code: 'callcenter',
-    name: 'Sintratel — Telemarketing & Atendimento',
+    name: 'Sintratel — Telemarketing e Atendimento',
     sector: 'servicos',
     stateUf: 'SP',
-    dailyMinutes: 372,
+    dailyMinutes: 360,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.0,
     expiryDays: 180,
-    note: 'Referência Atendimento (NR-17): 06:12/dia, extra 1.5x e compensação 1.0x.'
+    note: 'Referência Atendimento (NR-17): até 06:00/dia e 36h/sem de atividade, extra 1,5x e compensação 1,0x. Até 15/12/2027 há transição que permite até 07:12 em 5 dias: confira seu contrato ou acordo.'
   },
   {
     code: 'logistica',
-    name: 'Fetrolog — Transportes & Logística',
+    name: 'Fetrolog — Transportes e Logística',
     sector: 'logistica',
     stateUf: 'SP',
-    dailyMinutes: 528,
+    dailyMinutes: 504,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 180,
-    note: 'Referência Logística (seg–sex 44h): 08:48/dia, extra 1.5x e feriado 2.0x.'
+    note: 'Referência Logística: 08:24/dia (42h/sem em 5 dias, EC 141/2026; 40h a partir de 16/12/2027), extra 1,5x e feriado 2,0x. Confira seu contrato ou acordo.'
   },
   {
     code: 'educacao',
-    name: 'SINPRO — Professores & Ensino Privado',
+    name: 'SINPRO — Professores e Ensino Privado',
     sector: 'educacao',
     stateUf: 'SP',
     dailyMinutes: 480,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 180,
-    note: 'Referência Ensino Privado: base 08:00/dia, extra 1.5x, feriado 2.0x e compensação semestral.'
+    note: 'Referência Ensino Privado: base 08:00/dia, extra 1,5x, feriado 2,0x e compensação semestral.'
   },
   {
     code: 'clt_individual',
@@ -153,37 +153,37 @@ export const UNION_CATALOG = [
 export const SECTOR_CATALOG = [
   {
     code: 'tecnologia',
-    label: 'Tecnologia, Software & Dados',
+    label: 'Tecnologia, Software e Dados',
     unionCode: 'sindpd_sp',
     dailyMinutes: 480,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.4,
     expiryDays: 180,
-    desc: 'Ramo de TI (ref. SINDPD-SP): jornada de 08:00/dia, extra 1.5x e feriado trabalhado 1.4x (+40% em banco de horas: 08:00 = 11:12).'
+    desc: 'Ramo de TI (ref. SINDPD-SP): jornada de 08:00/dia, extra 1,5x e feriado trabalhado 1,4x (+40% em banco de horas: 08:00 = 11:12).'
   },
   {
     code: 'comercio',
-    label: 'Comércio, Varejo & Lojas',
+    label: 'Comércio, Varejo e Lojas',
     unionCode: 'comerciarios',
-    dailyMinutes: 440,
+    dailyMinutes: 504,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.0,
     expiryDays: 180,
-    desc: 'Ramo do Comércio: sugerimos 07:20/dia (44h/sem em 6 dias) com compensação de feriados em folga.'
+    desc: 'Ramo do Comércio: sugerimos 08:24/dia (42h/sem em 5 dias; 40h a partir de 16/12/2027) com compensação de feriados em folga. Confira seu acordo.'
   },
   {
     code: 'industria',
-    label: 'Indústria & Manufatura',
+    label: 'Indústria e Manufatura',
     unionCode: 'metalurgicos',
-    dailyMinutes: 528,
+    dailyMinutes: 504,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 365,
-    desc: 'Ramo Industrial: sugerimos 08:48/dia (44h seg–sex), extra 1.5x, feriado 2.0x e banco anual (365 dias).'
+    desc: 'Ramo Industrial: sugerimos 08:24/dia (42h/sem em 5 dias; 40h a partir de 16/12/2027), extra 1,5x, feriado 2,0x e banco anual (365 dias). Confira seu acordo.'
   },
   {
     code: 'saude',
-    label: 'Saúde, Clínicas & Hospitais',
+    label: 'Saúde, Clínicas e Hospitais',
     unionCode: 'saude',
     dailyMinutes: 360,
     overtimeMultiplier: 1.5,
@@ -193,43 +193,43 @@ export const SECTOR_CATALOG = [
   },
   {
     code: 'financeiro',
-    label: 'Bancos, Fintechs & Financeiro',
+    label: 'Bancos, Fintechs e Financeiro',
     unionCode: 'bancarios',
     dailyMinutes: 360,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 180,
-    desc: 'Ramo Financeiro: sugerimos jornada padrão de 06:00/dia (30h/sem), extra 1.5x e feriado 2.0x.'
+    desc: 'Ramo Financeiro: sugerimos jornada padrão de 06:00/dia (30h/sem), extra 1,5x e feriado 2,0x.'
   },
   {
     code: 'logistica',
-    label: 'Logística, Armazenagem & Transportes',
+    label: 'Logística, Armazenagem e Transportes',
     unionCode: 'logistica',
-    dailyMinutes: 528,
+    dailyMinutes: 504,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 180,
-    desc: 'Ramo de Logística: sugerimos 08:48/dia (44h seg–sex), extra 1.5x e feriado 2.0x.'
+    desc: 'Ramo de Logística: sugerimos 08:24/dia (42h/sem em 5 dias; 40h a partir de 16/12/2027), extra 1,5x e feriado 2,0x. Confira seu acordo.'
   },
   {
     code: 'servicos',
-    label: 'Serviços, Escritório & Administrativo',
+    label: 'Serviços, Escritório e Administrativo',
     unionCode: 'sindpd_sp',
     dailyMinutes: 480,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.4,
     expiryDays: 180,
-    desc: 'Ramo de Serviços/Escritório (ref. SINDPD-SP): jornada 08:00/dia, extra 1.5x e feriado 1.4x (+40% em horas), editável conforme sua CCT.'
+    desc: 'Ramo de Serviços/Escritório (ref. SINDPD-SP): jornada 08:00/dia, extra 1,5x e feriado 1,4x (+40% em horas), editável conforme sua CCT.'
   },
   {
     code: 'educacao',
-    label: 'Educação, Escolas & Treinamento',
+    label: 'Educação, Escolas e Treinamento',
     unionCode: 'educacao',
     dailyMinutes: 480,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 2.0,
     expiryDays: 180,
-    desc: 'Ramo Educacional: sugerimos 08:00/dia, extra 1.5x, feriado 2.0x e validade de 180 dias.'
+    desc: 'Ramo Educacional: sugerimos 08:00/dia, extra 1,5x, feriado 2,0x e validade de 180 dias.'
   },
   {
     code: 'publico',

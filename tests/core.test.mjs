@@ -13,7 +13,7 @@ import {
   parseAndCleanShortcutUrl,
   savePendingRulePreset
 } from '../js/pwa.js';
-import { submitFeedbackToCloud, validateAndNormalizeImportedEntries } from '../js/db.js';
+import { adaptImportedEntries, selectBackupEntries, submitFeedbackToCloud, validateAndNormalizeImportedEntries } from '../js/db.js';
 import {
   buildCalendarEventsFromEntries,
   buildCommunicationTemplates,
@@ -26,7 +26,7 @@ import {
   generateIcsContent,
   generateStructuredXml
 } from '../js/export.js';
-import { computeEasterISO, computeOfflineHolidays, getHolidayBridgeOpportunity, isHolidayAlreadyInEntries } from '../js/holidays.js';
+import { computeEasterISO, computeOfflineHolidays, getHolidayBridgeOpportunity, getHolidayNameForDate, isHolidayAlreadyInEntries } from '../js/holidays.js';
 import { findSectorByCode, findUnionByCode } from '../js/rules-catalog.js';
 import { evaluatePasswordPolicy, formatAuthTimestampBR, getUserInitials, mapAuthErrorMessage } from '../js/security.js';
 import {
@@ -65,6 +65,7 @@ import {
   formatDaysFromMinutes,
   formatExpiringQuickPillLabel,
   formatHHMM,
+  formatMultiplier,
   formatUrgentExpiryCardNote,
   getExpiryBadge,
   isHolidayEntry,
@@ -132,7 +133,7 @@ test('isHolidayEntry diferencia feriados de horas extras comuns', () => {
   assert.equal(isHolidayEntry({ type: 'credit', category: 'manual', title: 'Tiradentes' }), true);
 });
 
-test('catálogo de sindicatos e ramos cobre perfis principais e regra Sindpd-SP 1.4x (+40%)', () => {
+test('catálogo de sindicatos e ramos cobre perfis principais e regra Sindpd-SP 1,4x (+40%)', () => {
   const sindpd = findUnionByCode('sindpd_sp');
   assert.equal(sindpd?.dailyMinutes, 480);
   assert.equal(sindpd?.holidayMultiplier, 1.4);
@@ -281,12 +282,12 @@ test('getHolidayBridgeOpportunity detecta pontes de terça/quinta e gera eventos
   // 2026-04-21 é terça-feira (Tiradentes) -> ponte 2026-04-20 (segunda)
   const tueBridge = getHolidayBridgeOpportunity({ date: '2026-04-21', name: 'Tiradentes' }, []);
   assert.equal(tueBridge.bridgeDate, '2026-04-20');
-  assert.equal(tueBridge.bridgeLabel, 'Ponte na Segunda');
+  assert.equal(tueBridge.bridgeLabel, 'Ponte na segunda');
 
   // 2026-06-04 é quinta-feira (Corpus Christi) -> ponte 2026-06-05 (sexta)
   const thuBridge = getHolidayBridgeOpportunity({ date: '2026-06-04', name: 'Corpus Christi' }, []);
   assert.equal(thuBridge.bridgeDate, '2026-06-05');
-  assert.equal(thuBridge.bridgeLabel, 'Ponte na Sexta');
+  assert.equal(thuBridge.bridgeLabel, 'Ponte na sexta');
 
   // 2026-09-07 é segunda-feira -> sem ponte
   assert.equal(getHolidayBridgeOpportunity({ date: '2026-09-07', name: 'Independência' }, []), null);
@@ -298,7 +299,7 @@ test('getHolidayBridgeOpportunity detecta pontes de terça/quinta e gera eventos
   );
   const ics = generateIcsContent(events, new Date('2026-11-25T12:00:00Z'));
   assert.match(ics, /BEGIN:VCALENDAR/);
-  assert.match(ics, /Folga agendada \(Folga Ponte\) — Banco de Horas \(-08:00\)/);
+  assert.match(ics, /Folga: Folga Ponte \(banco de horas\) \(-08:00\)/);
   assert.match(ics, /DTSTART;VALUE=DATE:20260605/);
   assert.match(ics, /DTEND;VALUE=DATE:20260606/);
   assert.match(ics, /BEGIN:VALARM/);
@@ -308,7 +309,7 @@ test('getHolidayBridgeOpportunity detecta pontes de terça/quinta e gera eventos
     new Map([['c1', 384]]),
     { dailyMinutes: 480 }
   );
-  assert.equal(expEvents[0].summary, 'Vencimento de 06:24 no Banco de Horas (Proclamação)');
+  assert.equal(expEvents[0].summary, 'Vencem 06:24 do banco de horas (Proclamação)');
   assert.equal(expEvents[0].alarmDaysBefore, 15);
 });
 
@@ -321,7 +322,7 @@ test('XML estruturado, Excel OOXML (.xlsx), CSV acentuado, sanitização PDF e d
     { id: '2', date: '2026-10-05', title: 'Folga Compensatória', type: 'debit', category: 'time_off', workedMinutes: 480, minutes: 480, multiplier: 1.0, status: 'planned', expiry: '', notes: '' }
   ];
   const { chrono, remainingMap } = computeChronologicalAndFIFO(sample, '2026-11-25');
-  const settings = { userName: 'Vitor Bruno', stateUf: 'SP', dailyMinutes: 480, holidayMultiplier: 1.4, overtimeMultiplier: 1.5, expiryDays: 180, unionMode: 'union', unionCode: 'sindpd_sp' };
+  const settings = { userName: 'Ana Souza', stateUf: 'SP', dailyMinutes: 480, holidayMultiplier: 1.4, overtimeMultiplier: 1.5, expiryDays: 180, unionMode: 'union', unionCode: 'sindpd_sp' };
   const digest = await computeIntegrityDigest(chrono, settings, 'Extrato completo');
   assert.match(digest, /^SH-[0-9A-F]{12}$/);
 
@@ -348,17 +349,17 @@ test('XML estruturado, Excel OOXML (.xlsx), CSV acentuado, sanitização PDF e d
   assert.match(xlsxText, /xl\/worksheets\/sheet1\.xml/);
   assert.match(xlsxText, /xl\/worksheets\/sheet2\.xml/);
   assert.match(xlsxText, /name="Extrato"/);
-  assert.match(xlsxText, /name="Horas a Vencer"/);
+  assert.match(xlsxText, /name="Horas a vencer"/);
   assert.match(xlsxText, /state="frozen"/);
   assert.match(xlsxText, /customWidth="1"/);
   assert.match(xlsxText, /Descrição/);
-  assert.match(xlsxText, /Crédito Inicial/);
+  assert.match(xlsxText, /Já usado/);
   assert.match(xlsxText, /TOTAL GERAL/);
   assert.match(xlsxText, /TOTAL DISPONÍVEL/);
 
   const csv = generateCsvContent(chrono, { includeSummary: true });
   assert.equal(csv.charCodeAt(0), 0xfeff);
-  assert.match(csv, /^﻿Data;Descrição;Categoria;Tipo;Status;Horas Trabalhadas \(HH:MM\);Regra;/);
+  assert.match(csv, /^﻿Data;Descrição;Categoria;Tipo;Status;Horas trabalhadas \(HH:MM\);Regra;/);
   assert.match(csv, /;Crédito;Realizado;/);
   assert.match(csv, /;Débito;Previsto;/);
   assert.match(csv, /TOTAL GERAL;/);
@@ -449,7 +450,7 @@ test('buildExpiryAlertSummary e formatUrgentExpiryCardNote exibem mensagens exat
 
 test('buildCommunicationTemplates adapta saldo, bloco de folgas e fechamento conforme agendamentos', () => {
   const settings = {
-    userName: 'Vitor Bruno',
+    userName: 'Ana Souza',
     dailyMinutes: 480,
     holidayMultiplier: 1.4,
     overtimeMultiplier: 1.5,
@@ -464,18 +465,13 @@ test('buildCommunicationTemplates adapta saldo, bloco de folgas e fechamento con
   ]).chrono;
 
   const tplNoPlanned = buildCommunicationTemplates(withoutPlanned, settings);
-  // Saldo igual -> não duplica saldo nem exibe bloco vazio de folgas no E-mail Formal
-  assert.match(tplNoPlanned.emailText, /• Saldo atual disponível: \+03:12/);
-  assert.doesNotMatch(tplNoPlanned.emailText, /Saldo Projetado \(considerando agendamentos\)/);
-  assert.doesNotMatch(tplNoPlanned.emailText, /Compensações \/ Folgas previstas/);
-  assert.doesNotMatch(tplNoPlanned.emailText, /Nenhuma folga futura agendada/);
-  assert.match(tplNoPlanned.emailText, /Segue meu saldo atualizado para conferência\./);
-  assert.doesNotMatch(tplNoPlanned.emailText, /confirmarmos as datas/);
-
-  assert.match(tplNoPlanned.whatsappText, /\*Saldo atual disponível:\* \+03:12/);
-  assert.doesNotMatch(tplNoPlanned.whatsappText, /\*Saldo projetado:\*/);
-  assert.match(tplNoPlanned.whatsappText, /Segue meu saldo atualizado para conferência\.\n\n— _Vitor Bruno_$/);
-  assert.doesNotMatch(tplNoPlanned.whatsappText, /Podemos confirmar essas datas\?/);
+  // Sem previstos: um saldo só, sem bloco vazio de folgas
+  for (const text of [tplNoPlanned.emailText, tplNoPlanned.whatsappText]) {
+    assert.match(text, /Saldo em \d{2}\/\d{2}\/\d{4}: \+03:12 \(0,4 dias\)/);
+    assert.doesNotMatch(text, /Folgas previstas|Contando o que está previsto|confirmar essas datas/);
+    assert.match(text, /Pode conferir, por favor\?\n\nAna Souza$/);
+    assert.doesNotMatch(text, /\p{Extended_Pictographic}|\*/u);
+  }
 
   const withPlanned = computeChronologicalAndFIFO([
     { id: '1', date: '2026-09-07', title: 'Independência', type: 'credit', minutes: 672, status: 'realized' },
@@ -483,15 +479,12 @@ test('buildCommunicationTemplates adapta saldo, bloco de folgas e fechamento con
   ]).chrono;
 
   const tplWithPlanned = buildCommunicationTemplates(withPlanned, settings);
-  assert.match(tplWithPlanned.emailText, /Saldo Realizado \(disponível hoje\): \+11:12/);
-  assert.match(tplWithPlanned.emailText, /Saldo Projetado \(considerando agendamentos\): \+03:12/);
-  assert.match(tplWithPlanned.emailText, /Compensações \/ Folgas previstas:\n• 04\/12\/2026: Folga Ponte/);
-  assert.match(tplWithPlanned.emailText, /confirmarmos as datas/);
-
-  assert.match(tplWithPlanned.whatsappText, /\*Saldo disponível hoje:\* \+11:12/);
-  assert.match(tplWithPlanned.whatsappText, /\*Saldo projetado:\* \+03:12/);
-  assert.match(tplWithPlanned.whatsappText, /04\/12\/2026: Folga Ponte/);
-  assert.match(tplWithPlanned.whatsappText, /Podemos confirmar essas datas\?\n\n— _Vitor Bruno_$/);
+  for (const text of [tplWithPlanned.emailText, tplWithPlanned.whatsappText]) {
+    assert.match(text, /Saldo em \d{2}\/\d{2}\/\d{4}: \+11:12/);
+    assert.match(text, /Folgas previstas:\n- 04\/12\/2026: Folga Ponte \(-08:00\)/);
+    assert.match(text, /Contando o que está previsto, o saldo fica em \+03:12/);
+    assert.match(text, /Podemos confirmar essas datas\?\n\nAna Souza$/);
+  }
 });
 
 test('ponto noturno (cruzando meia-noite), breakMinutes, privacidade e lançamentos especiais', () => {
@@ -702,6 +695,7 @@ test('PWA offline: sw.js, manifest shortcuts, limpeza de sessão no logout e RLS
 
   // 1. Versão sincronizada entre config.js e sw.js + estrutura de cache segura
   assert.match(swSource, new RegExp(`const APP_VERSION = '${APP_VERSION.replace(/\./g, '\\.')}'`));
+  assert.ok(fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8').includes(`data-version="${APP_VERSION}"`), 'app.html precisa do mesmo APP_VERSION');
   assert.match(swSource, /const CACHE_NAME = `saldohoras-static-\$\{APP_VERSION\}`/);
   assert.match(swSource, /'\.\/js\/pwa\.js'/);
   assert.match(swSource, /type === 'SKIP_WAITING'/);
@@ -716,8 +710,8 @@ test('PWA offline: sw.js, manifest shortcuts, limpeza de sessão no logout e RLS
   assert.deepEqual(
     manifestJson.shortcuts.map((s) => ({ name: s.name, url: s.url })),
     [
-      { name: '+ Ganhei Horas', url: './app.html?atalho=ganho' },
-      { name: '- Tirei Folga', url: './app.html?atalho=folga' }
+      { name: 'Ganhei horas', url: './app.html?atalho=ganho' },
+      { name: 'Tirei folga', url: './app.html?atalho=folga' }
     ]
   );
 
@@ -812,19 +806,21 @@ test('Open Graph 1200x630, Desktop 1120px/modais 480px, FAQ 5 itens, Feedback e 
   const landingHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../assets/app.css', import.meta.url), 'utf8');
   const feedbackSql = fs.readFileSync(new URL('../supabase/migrations/005_user_feedback.sql', import.meta.url), 'utf8');
-  const ogPng = fs.readFileSync(new URL('../assets/og-cover.png', import.meta.url));
+  const ogImg = fs.readFileSync(new URL('../assets/og-cover.jpg', import.meta.url));
 
-  // 1. assets/og-cover.png 1200x630 real + meta tags absolutas https:// na Landing Page e no App
-  assert.equal(ogPng.readUInt32BE(16), 1200);
-  assert.equal(ogPng.readUInt32BE(20), 630);
+  // 1. assets/og-cover.jpg 1200x630 real + meta tags absolutas https:// na Landing Page e no App
+  const sof = ogImg.indexOf(Buffer.from([0xff, 0xc0]));
+  assert.equal(ogImg.readUInt16BE(sof + 7), 1200);
+  assert.equal(ogImg.readUInt16BE(sof + 5), 630);
+  assert.ok(ogImg.length < 150 * 1024);
   assert.equal(APP_PUBLIC_URL, 'https://vb2103.github.io/MeuBancodeHoras.brunosantos/');
-  assert.match(landingHtml, /property="og:image" content="https:\/\/vb2103\.github\.io\/MeuBancodeHoras\.brunosantos\/assets\/og-cover\.png"/);
-  assert.match(landingHtml, /property="og:image:secure_url" content="https:\/\/vb2103\.github\.io\/MeuBancodeHoras\.brunosantos\/assets\/og-cover\.png"/);
+  assert.match(landingHtml, /property="og:image" content="https:\/\/vb2103\.github\.io\/MeuBancodeHoras\.brunosantos\/assets\/og-cover\.jpg"/);
+  assert.match(landingHtml, /property="og:image:secure_url" content="https:\/\/vb2103\.github\.io\/MeuBancodeHoras\.brunosantos\/assets\/og-cover\.jpg"/);
   assert.match(landingHtml, /property="og:image:width" content="1200"/);
   assert.match(landingHtml, /property="og:image:height" content="630"/);
   assert.match(landingHtml, /name="twitter:card" content="summary_large_image"/);
-  assert.match(landingHtml, /name="twitter:image" content="https:\/\/vb2103\.github\.io\/MeuBancodeHoras\.brunosantos\/assets\/og-cover\.png"/);
-  assert.match(html, /property="og:image" content="https:\/\/vb2103\.github\.io\/MeuBancodeHoras\.brunosantos\/assets\/og-cover\.png"/);
+  assert.match(landingHtml, /name="twitter:image" content="https:\/\/vb2103\.github\.io\/MeuBancodeHoras\.brunosantos\/assets\/og-cover\.jpg"/);
+  assert.match(html, /property="og:image" content="https:\/\/vb2103\.github\.io\/MeuBancodeHoras\.brunosantos\/assets\/og-cover\.jpg"/);
 
   // 2. Desktop layout 1120px, 2 colunas, modal centralizado 480px e navegação no header
   assert.match(css, /@media \(min-width: 768px\)[\s\S]*max-width: 480px !important/);
@@ -890,17 +886,13 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(landingHtml, /href="app\.html\?mode=login"/);
   assert.match(landingHtml, /href="app\.html\?mode=signup"/);
   assert.match(landingHtml, /href="app\.html\?mode=guest"/);
-  assert.match(landingHtml, /href="\.\/assets\/landing\.css\?v=32"/);
+  assert.match(landingHtml, /href="\.\/assets\/landing\.css\?v=34"/);
   assert.doesNotMatch(landingHtml, /cdn\.tailwindcss\.com/);
   assert.match(landingHtml, /id="demo-union"/);
-  assert.match(landingHtml, /id="preview-device-mobile"/);
-  assert.match(landingHtml, /id="preview-device-desktop"/);
-  assert.match(landingHtml, /id="desktop-mock-eye-btn"/);
-  assert.match(landingHtml, /id="web-mock-search"/);
-  assert.match(landingHtml, /web-mock-tab-btn/);
-  assert.match(landingHtml, /web-mock-filter/);
-  assert.match(landingHtml, /Ir para o Painel/);
-  assert.match(landingHtml, /sb\.auth\.getSession/);
+  assert.match(landingHtml, /src="\.\/assets\/shots\/celular-claro-420\.webp"/);
+  assert.match(landingHtml, /src="\.\/assets\/shots\/computador-escuro-960\.webp"/);
+  assert.match(landingHtml, /sb-opctsxkugbljvghcgnvj-auth-token/);
+  assert.match(landingHtml, /addEventListener\('storage', refreshSessionUI\)/);
 
   // 2. Parser de parâmetros (?mode=, ?preset=, ?cat=, ?h=, ?m=, ?atalho=) preservando PKCE ?code=
   const signupWithPreset = parseAndCleanAppLaunchUrl(
@@ -948,16 +940,16 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(authSource, /getAppRedirectUrl\(/);
   assert.match(profileSource, /getAppRedirectUrl\(/);
 
-  // 5. sw.js inclui landing + landing.css + app.html + assets/og-cover.png e distingue rota app.html no fallback offline
+  // 5. sw.js inclui landing + landing.css + app.html + assets/og-cover.jpg e distingue rota app.html no fallback offline
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
-  assert.match(swSource, /'\.\/assets\/landing\.css\?v=32'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=35'/);
-  assert.match(swSource, /'\.\/assets\/og-cover\.png'/);
+  assert.match(swSource, /'\.\/assets\/landing\.css\?v=34'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=36'/);
+  assert.match(swSource, /'\.\/assets\/og-cover\.jpg'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=35"/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=36"/);
   assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
   assert.match(appHtmlSource, /sm:grid-cols-12/);
   assert.match(appHtmlSource, /sm:col-span-8/);
@@ -1043,13 +1035,48 @@ test('folga desconta primeiro das horas vencidas, sem perder minutos nem esconde
   assert.equal(split.realizedCreditsMinutes - split.realizedDebitsMinutes, split.realizedMinutes);
   assert.deepEqual([split.realizedDebitsMinutes, split.debitsMinutes - split.realizedDebitsMinutes], [240, 480]);
 
-  // Virada de ciclo transporta exatamente o saldo projetado, mesmo com folga após o prazo
+  // Virada de ciclo: compacta só o realizado e leva o previsto intacto (item 15, aprovado pelo dono).
+  // Antes a folga prevista era descontada e sumia; por isso a soma agora leva o sinal de cada lançamento.
   const carry = computeCycleCarryOver([
     expiring,
     { ...valid, minutes: 300 },
     { id: 'd', date: '2027-12-01', title: 'Folga', type: 'debit', minutes: 200, status: 'planned' }
   ], {}, { closingDate: today });
-  assert.equal(carry.nextEntries.reduce((sum, e) => sum + e.minutes, 0), 580);
+  assert.equal(computeChronologicalAndFIFO(carry.nextEntries, today).summary.realizedMinutes, 780);
+  assert.equal(computeChronologicalAndFIFO(carry.nextEntries, today).summary.projectedMinutes, 580);
+  assert.ok(carry.nextEntries.some((e) => e.id === 'd' && e.status === 'planned' && e.minutes === 200));
+});
+
+test('virada de ciclo mantém previstos, saldo atual e projetado, e não duplica entre aparelhos', () => {
+  const today = '2026-12-26';
+  const list = [
+    { id: 'c1', date: '2026-08-01', type: 'credit', minutes: 960, status: 'realized', title: 'Plantão', expiry: '2027-01-28' },
+    { id: 'p1', date: '2027-01-15', type: 'debit', minutes: 480, status: 'planned', title: 'Folga combinada' },
+    { id: 'p2', date: '2027-01-20', type: 'credit', minutes: 120, status: 'planned', title: 'Plantão previsto', expiry: '2027-07-19' }
+  ];
+  const balance = (entries) => {
+    const { summary } = computeChronologicalAndFIFO(entries, today);
+    return [summary.realizedMinutes, summary.projectedMinutes];
+  };
+  for (const source of [list, [{ id: 'n', date: '2026-12-01', type: 'debit', minutes: 60, status: 'realized', title: 'Saída' }, list[1]]]) {
+    const carry = computeCycleCarryOver(source, {}, { closingDate: today });
+    assert.deepEqual(balance(carry.nextEntries), balance(source));
+    for (const item of source.filter((e) => e.status === 'planned')) {
+      assert.deepEqual(carry.nextEntries.find((e) => e.id === item.id), item);
+      assert.ok(!carry.removedIds.includes(item.id));
+      assert.ok(!carry.newEntries.some((e) => e.id === item.id));
+    }
+    assert.ok(carry.archivedCycle.entries.every((e) => e.status === 'realized'));
+    // Mesmo conteúdo em outro aparelho: mesmos identificadores, então nada é somado duas vezes
+    const other = computeCycleCarryOver(source, {}, { closingDate: today });
+    assert.deepEqual(other.newEntries.map((e) => e.id), carry.newEntries.map((e) => e.id));
+    assert.equal(other.archivedCycle.id, carry.archivedCycle.id);
+    assert.equal(mergeArchivedCycles([carry.archivedCycle], [other.archivedCycle]).length, 1);
+  }
+  const zero = computeCycleCarryOver(list, {}, { mode: 'zero', closingDate: today });
+  assert.deepEqual(zero.nextEntries.map((e) => e.id), ['p1', 'p2']);
+  assert.deepEqual(zero.removedIds, ['c1']);
+  assert.ok(computeCycleCarryOver(list, {}, { closingDate: today }).newEntries.every((e) => isValidUUID(e.id)));
 });
 
 test('commitCycleRollover só exclui os lançamentos antigos depois de gravar o novo ciclo', async () => {
@@ -1194,6 +1221,38 @@ test('Sair da conta preserva o que foi criado sem conta e a troca de conta limpa
   assert.equal(shared.getItem(STORAGE_KEYS.GUEST_STATE), guest);
 });
 
+test('Baixa encerra o crédito escolhido e folga já tirada não gasta ganho previsto', () => {
+  const credit = (id, date, expiry, extra = {}) => ({ id, type: 'credit', date, title: id, minutes: 240, status: 'realized', expiry, ...extra });
+  const old = credit('Velha', '2026-05-01', '2026-10-28');
+  const soon = credit('Nova', '2026-07-20', '2027-01-15', { minutes: 480 });
+  const writeOff = {
+    id: 'b', type: 'debit', date: '2026-12-01', minutes: 480, status: 'realized', category: 'adjustment',
+    title: 'Baixa por vencimento — Nova', notes: 'Expirou sem uso (ref. 20/07/2026)'
+  };
+  const afterWriteOff = computeChronologicalAndFIFO([old, soon, writeOff], '2026-12-01');
+  assert.equal(afterWriteOff.remainingMap.get('Nova'), 0);
+  assert.equal(afterWriteOff.remainingMap.get('Velha'), 240);
+
+  const planned = credit('Plano', '2026-04-01', '2026-09-28', { status: 'planned' });
+  const real = credit('Real', '2026-11-01', '2027-04-30');
+  const leave = { id: 'f', type: 'debit', date: '2026-12-01', minutes: 240, status: 'realized', title: 'Folga' };
+  const afterLeave = computeChronologicalAndFIFO([planned, real, leave], '2026-12-02');
+  assert.equal(afterLeave.remainingMap.get('Real'), 0);
+  assert.equal(afterLeave.remainingMap.get('Plano'), 240);
+});
+
+test('mesclar dados sem conta não descarta lançamentos iguais que a nuvem não tem', () => {
+  const e = (id) => ({ id, date: '2026-12-01', type: 'credit', minutes: 60, title: 'Hora extra' });
+  assert.deepEqual(mergeGuestWithCloudEntries([], [e('a'), e('b')]).map((x) => x.id), ['a', 'b']);
+  assert.deepEqual(mergeGuestWithCloudEntries([e('c')], [e('a'), e('b')]).map((x) => x.id), ['b']);
+});
+
+test('Arredondamento do bônus, entrada igual à saída e saldo negativo pequeno', () => {
+  assert.equal(applyMultiplierToMinutes(50, 1.13), 57);
+  assert.equal(computePunchBalance({ entryTime: '08:00', exitTime: '08:00', breakMinutes: 0 }), null);
+  assert.equal(formatDaysFromMinutes(-10, 480), '0,0 dias');
+});
+
 test('Página inicial e app informam ícone, nome e manifesto para o atalho na tela de início', () => {
   for (const file of ['../index.html', '../app.html']) {
     const html = fs.readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -1201,4 +1260,74 @@ test('Página inicial e app informam ícone, nome e manifesto para o atalho na t
     assert.match(html, /<meta name="apple-mobile-web-app-title" content="SaldoHoras"/);
     assert.match(html, /<link rel="manifest" href="\.\/manifest\.json"/);
   }
+});
+
+test('Item 8: a regra do simulador vale em outra aba e expira em 7 dias', () => {
+  const store = new Map();
+  const local = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k)
+  };
+  const antes = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: local, configurable: true, writable: true });
+  try {
+    // Outra aba só compartilha o localStorage
+    assert.equal(savePendingRulePreset({ presetKey: 'bancarios', hours: 6, minutes: 0 }), true);
+    assert.equal(loadPendingRulePreset()?.unionCode, 'bancarios');
+    assert.equal(loadPendingRulePreset()?.hours, 6);
+    const salvo = JSON.parse(store.get(STORAGE_KEYS.PENDING_PRESET));
+    store.set(STORAGE_KEYS.PENDING_PRESET, JSON.stringify({ ...salvo, savedAt: Date.now() - 8 * 24 * 60 * 60 * 1000 }));
+    assert.equal(loadPendingRulePreset(), null);
+    assert.equal(store.has(STORAGE_KEYS.PENDING_PRESET), false);
+  } finally {
+    if (antes) Object.defineProperty(globalThis, 'localStorage', antes);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('lembrete da agenda usa o que resta do crédito e multiplicador aparece com vírgula', () => {
+  const credit = { id: 'c1', date: '2099-01-10', title: 'Plantão', type: 'credit', minutes: 600, status: 'realized', category: 'overtime', expiry: '2099-06-10' };
+  const [event] = buildCalendarEventsFromEntries([credit], new Map([['c1', 120]]), { dailyMinutes: 480 });
+  assert.match(event.summary, /02:00/);
+  assert.doesNotMatch(event.summary, /10:00/);
+  assert.equal(buildCalendarEventsFromEntries([credit], new Map([['c1', 0]]), {}).length, 0);
+
+  assert.equal(formatMultiplier(1.4), '1,4x');
+  assert.equal(formatMultiplier(2), '2,0x');
+  assert.equal(formatMultiplier(undefined), '1,0x');
+  assert.equal(getHolidayNameForDate('2026-12-25', 'SP'), 'Natal');
+  assert.equal(getHolidayNameForDate('2026-12-22', 'SP'), '');
+});
+
+test('importar cópia de segurança não conta horas de novo nem desfaz alterações mais novas', () => {
+  const credit = (n, minutes = 480) => ({ id: `00000000-0000-4000-8000-00000000000${n}`, date: `2026-07-0${n}`, title: `Extra ${n}`, type: 'credit', minutes, workedMinutes: minutes, multiplier: 1, category: 'overtime', status: 'realized', expiry: '2027-01-05', notes: '' });
+  const sum = (list) => list.reduce((acc, e) => acc + (e.type === 'credit' ? e.minutes : -e.minutes), 0);
+  const settings = { dailyMinutes: 480 };
+
+  // Cópia feita antes de encerrar o ciclo e importada depois
+  for (const mode of ['carry', 'zero']) {
+    const before = [credit(1), credit(2)];
+    const { archivedCycle, nextEntries } = computeCycleCarryOver(before, settings, { mode, closingDate: '2026-07-31' });
+    const { incoming, archivedCount } = selectBackupEntries([...before, credit(3, 60)], nextEntries, [archivedCycle], 'user-a');
+    assert.equal(archivedCount, 2);
+    assert.equal(sum([...nextEntries, ...incoming]), (mode === 'carry' ? 960 : 0) + 60);
+  }
+  // A mesma cópia, quando os lançamentos entraram nesta conta vindos de outra
+  const adopted = adaptImportedEntries([credit(1)], [], 'user-b');
+  const { archivedCycle } = computeCycleCarryOver(adopted, settings, { closingDate: '2026-07-31' });
+  assert.equal(selectBackupEntries([credit(1)], [], [archivedCycle], 'user-b').incoming.length, 0);
+
+  // Lançamento alterado depois da cópia fica como está; o que foi excluído volta
+  const edited = { ...credit(1, 600), title: 'Corrigido' };
+  const back = selectBackupEntries([credit(1, 60), credit(2)], [edited], [], 'user-a').incoming;
+  assert.deepEqual(back.map((e) => e.title), ['Extra 2']);
+  // Aparelho vazio: volta tudo
+  assert.equal(selectBackupEntries([credit(1), credit(2)], [], [], '').incoming.length, 2);
+});
+
+test('ciclo encerrado sem conta é oferecido ao entrar na conta', () => {
+  assert.equal(computeGuestMigrationPlan({ guestCycles: [{ id: 'c1' }] }).action, 'new_account_prompt');
+  assert.equal(computeGuestMigrationPlan({ guestCycles: [{ id: 'c1' }], cloudEntries: [{ id: 'x' }] }).action, 'merge_prompt');
+  assert.equal(computeGuestMigrationPlan({}).action, 'silent');
 });

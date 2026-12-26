@@ -1,0 +1,2 @@
+# Bibliotecas copiadas do npm: nunca converter fim de linha (o hash SRI conferiria errado).
+vendor/** -text

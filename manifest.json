@@ -11,8 +11,8 @@
   "lang": "pt-BR",
   "shortcuts": [
     {
-      "name": "+ Ganhei Horas",
-      "short_name": "+ Ganhei Horas",
+      "name": "Ganhei horas",
+      "short_name": "Ganhei horas",
       "description": "Registrar horas extras ou feriado trabalhado",
       "url": "./app.html?atalho=ganho",
       "icons": [
@@ -24,8 +24,8 @@
       ]
     },
     {
-      "name": "- Tirei Folga",
-      "short_name": "- Tirei Folga",
+      "name": "Tirei folga",
+      "short_name": "Tirei folga",
       "description": "Registrar folga ou saída compensatória",
       "url": "./app.html?atalho=folga",
       "icons": [

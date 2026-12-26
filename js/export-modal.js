@@ -52,6 +52,11 @@ export function createExportModalManager(ctx) {
     const scope = getActiveScope();
     let rows = chrono;
     let scopeLabel = `Extrato completo (${chrono.length} registros)`;
+    // Sem os previstos, o acumulado precisa ser refeito
+    let running = 0;
+    const realizedOnly = chrono
+      .filter((e) => e.status === 'realized')
+      .map((e) => ({ ...e, runningMinutes: (running += e.deltaMinutes) }));
 
     if (scope === 'screen') {
       rows = filtered;
@@ -59,16 +64,15 @@ export function createExportModalManager(ctx) {
         ? `Filtros ativos da tela (${rows.length} de ${chrono.length} registros)`
         : `Extrato completo (${rows.length} registros)`;
     } else if (scope === 'realized') {
-      rows = chrono.filter((e) => e.status === 'realized');
-      scopeLabel = `Somente Realizados p/ RH (${rows.length} de ${chrono.length} registros)`;
+      rows = realizedOnly;
+      scopeLabel = `Só realizados (${rows.length} de ${chrono.length} registros)`;
     } else if (scope === 'custom') {
       const from = dateFromEl?.value || '';
       const to = dateToEl?.value || '';
       const onlyRealized = Boolean(customRealizedOnlyEl?.checked);
-      rows = chrono.filter((e) => {
+      rows = (onlyRealized ? realizedOnly : chrono).filter((e) => {
         if (from && e.date < from) return false;
         if (to && e.date > to) return false;
-        if (onlyRealized && e.status !== 'realized') return false;
         return true;
       });
       const rangeNote = from || to ? `${from || 'início'} até ${to || 'hoje'}` : 'todo o período';
@@ -76,6 +80,11 @@ export function createExportModalManager(ctx) {
     }
 
     return { chrono, remainingMap, rows, scopeLabel, hasActiveFilters };
+  }
+
+  // Quando há lançamentos marcados, o número não é o saldo de hoje e o nome diz isso
+  function balanceName(sum, base) {
+    return sum.projectedMinutes !== sum.realizedMinutes ? base.replace('Saldo', 'Saldo previsto') : base;
   }
 
   function refreshExportPreview() {
@@ -104,13 +113,15 @@ export function createExportModalManager(ctx) {
         const breakdown = `${recSum.creditsCount} ${recSum.creditsCount === 1 ? 'crédito' : 'créditos'} • ${recSum.debitsCount} ${recSum.debitsCount === 1 ? 'folga' : 'folgas'}`;
         countEl.textContent = balancesDiffer
           ? `${countText} (${breakdown})`
-          : `${countText} (${breakdown}) • Saldo: ${formatHHMM(recSum.projectedMinutes, true)}`;
+          : `${countText} (${breakdown}) • ${balanceName(recSum, 'Saldo')}: ${formatHHMM(recSum.projectedMinutes, true)}${recSum.projectedMinutes !== recSum.realizedMinutes ? ' (conta o que está marcado)' : ''}`;
       }
     }
 
     balancesRowEl?.classList.toggle('hidden', !balancesDiffer);
     if (recSaldoEl) recSaldoEl.textContent = formatHHMM(recSum.projectedMinutes, true);
     if (globSaldoEl) globSaldoEl.textContent = formatHHMM(globSum.projectedMinutes, true);
+    if (recSaldoEl) recSaldoEl.previousElementSibling.textContent = balanceName(recSum, 'Saldo selecionado');
+    if (globSaldoEl) globSaldoEl.previousElementSibling.textContent = balanceName(globSum, 'Saldo total na conta');
   }
 
   function openExportModal() {
@@ -247,7 +258,7 @@ export function createExportModalManager(ctx) {
 
   document.getElementById('modalDownloadJsonBtn')?.addEventListener('click', async () => {
     const { chrono } = ctx.getExportContext();
-    const code = await computeIntegrityDigest(chrono, ctx.getSettings(), 'Backup Completo do Aplicativo');
+    const code = await computeIntegrityDigest(chrono, ctx.getSettings(), 'Cópia de segurança completa');
     exportJSONBackup(ctx.getSettings(), ctx.getEntries(), code);
     ctx.showToast('Backup salvo com sucesso!');
   });

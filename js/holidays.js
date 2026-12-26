@@ -24,25 +24,28 @@ export function computeEasterISO(year) {
 }
 
 export const STATE_HOLIDAYS_BY_UF = {
+  // AC: Lei 2.126/2009 (redação da Lei 2.247/2009) leva para sexta o feriado de terça a quinta.
   AC: [
-    { mmdd: '01-23', name: 'Dia do Evangélico (AC)' },
-    { mmdd: '03-08', name: 'Dia Internacional da Mulher (AC)' },
+    { mmdd: '01-20', name: 'Dia do Católico (AC)', move: 'sexta' },
+    { mmdd: '01-23', name: 'Dia do Evangélico (AC)', move: 'sexta' },
+    { mmdd: '03-08', name: 'Dia Internacional da Mulher (AC)', move: 'sexta' },
     { mmdd: '06-15', name: 'Aniversário do Estado do Acre' },
-    { mmdd: '09-05', name: 'Dia da Amazônia (AC)' },
-    { mmdd: '11-17', name: 'Tratado de Petrópolis (AC)' }
+    { mmdd: '09-05', name: 'Dia da Amazônia (AC)', move: 'sexta' },
+    { mmdd: '11-17', name: 'Tratado de Petrópolis (AC)', move: 'sexta' }
   ],
   AL: [
     { mmdd: '06-24', name: 'São João (AL)' },
     { mmdd: '06-29', name: 'São Pedro (AL)' },
-    { mmdd: '09-16', name: 'Emancipação Política de Alagoas' }
+    { mmdd: '09-16', name: 'Emancipação Política de Alagoas' },
+    // Lei 7.530/2013: na terça vai para segunda, na quinta vai para sexta
+    { mmdd: '11-30', name: 'Dia do Evangélico (AL)', move: 'ponte' }
   ],
   AP: [
     { mmdd: '03-19', name: 'Dia de São José (AP)' },
     { mmdd: '09-13', name: 'Criação do Território Federal do Amapá' }
   ],
   AM: [
-    { mmdd: '09-05', name: 'Elevação do Amazonas à Província' },
-    { mmdd: '12-08', name: 'Nossa Senhora da Conceição (AM)' }
+    { mmdd: '09-05', name: 'Elevação do Amazonas à Província' }
   ],
   BA: [
     { mmdd: '07-02', name: 'Independência da Bahia' }
@@ -56,7 +59,8 @@ export const STATE_HOLIDAYS_BY_UF = {
     { mmdd: '11-30', name: 'Dia do Evangélico (DF)' }
   ],
   ES: [
-    { mmdd: '04-12', name: 'Nossa Senhora da Penha (ES — ref.)', optional: true }
+    // Lei 11.010/2019: oitavo dia após o domingo de Páscoa
+    { easterOffset: 8, name: 'Nossa Senhora da Penha (ES)' }
   ],
   GO: [
     { mmdd: '07-26', name: 'Fundação da Cidade de Goiás (GO)', optional: true },
@@ -78,9 +82,7 @@ export const STATE_HOLIDAYS_BY_UF = {
   PB: [
     { mmdd: '08-05', name: 'Fundação do Estado da Paraíba' }
   ],
-  PR: [
-    { mmdd: '12-19', name: 'Emancipação Política do Paraná' }
-  ],
+  PR: [], // 19/12 não é feriado civil (Lei 18.384/2014)
   PE: [
     { mmdd: '03-06', name: 'Revolução Pernambucana de 1817 (Data Magna)' },
     { mmdd: '06-24', name: 'São João (PE)', optional: true }
@@ -89,8 +91,9 @@ export const STATE_HOLIDAYS_BY_UF = {
     { mmdd: '10-19', name: 'Dia do Piauí' }
   ],
   RJ: [
+    { easterOffset: -47, name: 'Carnaval (RJ)' }, // Lei 5.243/2008
     { mmdd: '04-23', name: 'Dia de São Jorge (RJ)' },
-    { mmdd: '10-19', name: 'Dia do Comércio (RJ)', optional: true }
+    { thirdMondayOf: 10, name: 'Dia do Comércio (RJ, só comerciários)', optional: true }
   ],
   RN: [
     { mmdd: '10-03', name: 'Mártires de Cunhaú e Uruaçu (RN)' }
@@ -99,14 +102,14 @@ export const STATE_HOLIDAYS_BY_UF = {
     { mmdd: '09-20', name: 'Dia do Gaúcho — Revolução Farroupilha (RS)' }
   ],
   RO: [
-    { mmdd: '01-04', name: 'Criação do Estado de Rondônia' },
-    { mmdd: '06-18', name: 'Dia do Evangélico (RO)' }
+    { mmdd: '01-04', name: 'Criação do Estado de Rondônia' }
   ],
   RR: [
     { mmdd: '10-05', name: 'Criação do Estado de Roraima' }
   ],
   SC: [
-    { mmdd: '08-11', name: 'Dia de Santa Catarina (data ref.)', optional: true }
+    // Lei 18.531/2022: comemorado no domingo seguinte quando não cai em domingo
+    { mmdd: '08-11', name: 'Data Magna de Santa Catarina (SC)', move: 'domingo' }
   ],
   SP: [
     { mmdd: '07-09', name: 'Revolução Constitucionalista de 1932 (SP)' }
@@ -115,26 +118,20 @@ export const STATE_HOLIDAYS_BY_UF = {
     { mmdd: '07-08', name: 'Emancipação Política de Sergipe' }
   ],
   TO: [
+    { mmdd: '08-15', name: 'Senhor do Bonfim (TO)', since: 2025 }, // Lei 4.509/2024
     { mmdd: '09-08', name: 'Nossa Senhora da Natividade (TO)' },
     { mmdd: '10-05', name: 'Criação do Estado do Tocantins' }
   ]
 };
 
-/**
- * Gera calendário offline completo (Nacionais + Móveis + Estaduais da UF) para qualquer ano.
- */
-export function computeOfflineHolidays(year, stateUf = 'SP') {
-  const y = Number(year);
-  const easterISO = computeEasterISO(y);
-
-  const national = [
+function computeNationalHolidays(y, easterISO) {
+  return [
     { date: `${y}-01-01`, name: 'Confraternização Universal', scope: 'Nacional' },
-    { date: addDaysToISO(easterISO, -47), name: 'Carnaval', scope: 'Nacional' },
+    { date: addDaysToISO(easterISO, -47), name: 'Carnaval', scope: 'Facultativo' },
     { date: addDaysToISO(easterISO, -2), name: 'Paixão de Cristo (Sexta-Feira Santa)', scope: 'Nacional' },
-    { date: easterISO, name: 'Páscoa', scope: 'Nacional' },
     { date: `${y}-04-21`, name: 'Tiradentes', scope: 'Nacional' },
     { date: `${y}-05-01`, name: 'Dia do Trabalho', scope: 'Nacional' },
-    { date: addDaysToISO(easterISO, 60), name: 'Corpus Christi', scope: 'Nacional' },
+    { date: addDaysToISO(easterISO, 60), name: 'Corpus Christi', scope: 'Facultativo' },
     { date: `${y}-09-07`, name: 'Independência do Brasil', scope: 'Nacional' },
     { date: `${y}-10-12`, name: 'Nossa Senhora Aparecida', scope: 'Nacional' },
     { date: `${y}-11-02`, name: 'Finados', scope: 'Nacional' },
@@ -142,17 +139,67 @@ export function computeOfflineHolidays(year, stateUf = 'SP') {
     { date: `${y}-11-20`, name: 'Dia da Consciência Negra', scope: 'Nacional' },
     { date: `${y}-12-25`, name: 'Natal', scope: 'Nacional' }
   ];
+}
 
+function weekdayOfISO(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+/** Data em que o feriado estadual vale no ano, já com a transferência prevista em lei. */
+function resolveStateDate(rule, y, easterISO, takenDates) {
+  if (rule.easterOffset !== undefined) return addDaysToISO(easterISO, rule.easterOffset);
+  if (rule.thirdMondayOf) {
+    const first = `${y}-${String(rule.thirdMondayOf).padStart(2, '0')}-01`;
+    return addDaysToISO(first, ((8 - weekdayOfISO(first)) % 7) + 14);
+  }
+  const date = `${y}-${rule.mmdd}`;
+  const weekday = weekdayOfISO(date);
+  if (rule.move === 'domingo') return addDaysToISO(date, (7 - weekday) % 7);
+  if (rule.move === 'ponte') {
+    if (weekday === 2) return addDaysToISO(date, -1);
+    if (weekday === 4) return addDaysToISO(date, 1);
+  }
+  if (rule.move === 'sexta' && weekday >= 2 && weekday <= 4) {
+    const friday = addDaysToISO(date, 5 - weekday);
+    // Sexta já ocupada por outro feriado: o calendário do Acre usou a quinta (2026)
+    return takenDates.has(friday) ? addDaysToISO(friday, -1) : friday;
+  }
+  return date;
+}
+
+function computeStateHolidays(y, uf, easterISO, nationalList) {
+  const rules = (STATE_HOLIDAYS_BY_UF[uf] || []).filter((rule) => !rule.since || y >= rule.since);
+  const takenDates = new Set([
+    ...nationalList.filter((h) => h.scope === 'Nacional').map((h) => h.date),
+    ...rules.filter((rule) => rule.mmdd).map((rule) => `${y}-${rule.mmdd}`)
+  ]);
+  return rules.map((rule) => {
+    const date = resolveStateDate(rule, y, easterISO, takenDates);
+    let name = rule.name;
+    if (rule.move && date !== `${y}-${rule.mmdd}` && rule.move !== 'domingo') {
+      const [mm, dd] = rule.mmdd.split('-');
+      name = name.replace(/\)$/, `, transferido de ${dd}/${mm})`);
+    }
+    return { date, name, scope: rule.optional ? `Facultativo (${uf})` : uf };
+  });
+}
+
+/**
+ * Gera calendário offline completo (Nacionais + Móveis + Estaduais da UF) para qualquer ano.
+ */
+export function computeOfflineHolidays(year, stateUf = 'SP') {
+  const y = Number(year);
+  const easterISO = computeEasterISO(y);
   const uf = String(stateUf || 'NONE').toUpperCase();
-  const stateItems = uf !== 'NONE' && STATE_HOLIDAYS_BY_UF[uf]
-    ? STATE_HOLIDAYS_BY_UF[uf].map((sh) => ({
-        date: `${y}-${sh.mmdd}`,
-        name: sh.name,
-        scope: sh.optional ? `Facultativo (${uf})` : uf
-      }))
-    : [];
+  const national = computeNationalHolidays(y, easterISO);
+  return mergeHolidayLists(national, computeStateHolidays(y, uf, easterISO, national));
+}
 
-  return mergeHolidayLists(national, stateItems);
+/** Nome do feriado naquele dia, ou '' se a data não for feriado nacional nem do estado. */
+export function getHolidayNameForDate(isoDate, stateUf = 'SP') {
+  const found = computeOfflineHolidays(String(isoDate || '').slice(0, 4), stateUf).find((h) => h.date === isoDate);
+  return found?.name || '';
 }
 
 function mergeHolidayLists(primaryNational, secondaryItems) {
@@ -164,6 +211,9 @@ function mergeHolidayLists(primaryNational, secondaryItems) {
     const existing = byDate.get(h.date);
     if (!existing) {
       byDate.set(h.date, h);
+    } else if (existing.scope === 'Facultativo' && h.scope && !h.scope.startsWith('Facultativo') && h.scope !== 'Nacional') {
+      // Ponto facultativo nacional que é feriado no estado (terça de Carnaval no RJ)
+      byDate.set(h.date, { ...existing, scope: h.scope });
     } else if (existing.scope === 'Nacional' && h.scope !== 'Nacional' && !existing.name.includes(h.name)) {
       byDate.set(h.date, {
         ...existing,
@@ -208,8 +258,9 @@ function writeHolidayCache(year, items, updatedAt) {
 export async function fetchHolidaysForYear(year, stateUf = 'SP', forceRefresh = false) {
   const y = Number(year);
   const uf = String(stateUf || 'NONE').toUpperCase();
-  const offlineAll = computeOfflineHolidays(y, uf);
-  const offlineStateOnly = offlineAll.filter((h) => h.scope !== 'Nacional');
+  const easterISO = computeEasterISO(y);
+  const offlineNational = computeNationalHolidays(y, easterISO);
+  const offlineState = computeStateHolidays(y, uf, easterISO, offlineNational);
 
   let nationalItems = null;
   let sourceLabel = 'Calendário Algorítmico Local';
@@ -234,15 +285,17 @@ export async function fetchHolidaysForYear(year, stateUf = 'SP', forceRefresh = 
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const apiData = await resp.json();
       if (Array.isArray(apiData) && apiData.length > 0) {
+        // A BrasilAPI chama tudo de nacional: Páscoa não é feriado; Carnaval e Corpus Christi são facultativos
+        const facultativos = new Set(offlineNational.filter((h) => h.scope === 'Facultativo').map((h) => h.date));
         const apiNational = apiData
           .filter((item) => item && typeof item.date === 'string' && typeof item.name === 'string')
+          .filter((item) => !(item.date === easterISO && /p[áa]scoa/i.test(item.name)))
           .map((item) => ({
             date: item.date,
             name: item.name,
-            scope: 'Nacional'
+            scope: facultativos.has(item.date) ? 'Facultativo' : 'Nacional'
           }));
-        // Garante que Corpus Christi / Páscoa / Consciência Negra constem caso alguma resposta omita
-        const offlineNational = offlineAll.filter((h) => h.scope === 'Nacional');
+        // Garante que Corpus Christi / Consciência Negra constem caso alguma resposta omita
         nationalItems = mergeHolidayLists(apiNational, offlineNational);
         updatedAt = new Date().toLocaleString('pt-BR');
         writeHolidayCache(y, nationalItems, updatedAt);
@@ -255,9 +308,7 @@ export async function fetchHolidaysForYear(year, stateUf = 'SP', forceRefresh = 
     }
   }
 
-  const finalList = nationalItems
-    ? mergeHolidayLists(nationalItems, offlineStateOnly)
-    : offlineAll;
+  const finalList = mergeHolidayLists(nationalItems || offlineNational, offlineState);
 
   const todayISO = getLocalDateISO();
   const [ty, tm, td] = todayISO.split('-').map(Number);
@@ -301,10 +352,10 @@ export function getHolidayBridgeOpportunity(holiday, entries = []) {
   let bridgeLabel = '';
   if (weekday === 2) {
     bridgeDate = addDaysToISO(holiday.date, -1);
-    bridgeLabel = 'Ponte na Segunda';
+    bridgeLabel = 'Ponte na segunda';
   } else if (weekday === 4) {
     bridgeDate = addDaysToISO(holiday.date, 1);
-    bridgeLabel = 'Ponte na Sexta';
+    bridgeLabel = 'Ponte na sexta';
   } else {
     return null;
   }

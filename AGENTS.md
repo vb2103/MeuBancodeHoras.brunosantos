@@ -16,7 +16,8 @@
 - `js/modals.js`: Modais próprios acessíveis (confirmação sem `window.confirm`, lançamento, parâmetros), suporte a `ESC`, backdrop e tema claro/escuro.
 - `js/charts.js`: Gráficos Chart.js em `HH:MM` adaptados ao tema.
 - `js/export.js`: Exportação PDF, CSV, JSON com validação rigorosa e templates E-mail/WhatsApp.
-- `js/app.js`: Orquestração da UI, filtros, abas e estado da aplicação.
+- `js/inicio.js`: Entrada (o `js/app.js` só aponta para ele, por causa de páginas antigas): confere se página e arquivos são da mesma versão e abre o `main.js`.
+- `js/main.js`: Orquestração da UI, filtros, abas e estado da aplicação.
 
 ## Regras de Ouro
 1. **Precisão em Minutos (`HH:MM`) & Tudo Vira Banco de Horas:** Realizar todos os cálculos em minutos inteiros (sem valores financeiros/monetários) e enviar `minutes` (`NOT NULL`) e `daily_minutes` (`NOT NULL`) em todos os upserts no Supabase. Para **SINDPD-SP** e perfis vinculados, feriado trabalhado vale **`1.4x` (`+40%` em horas)**: `01:00` = `01:24` e `08:00` = `11:12`.
@@ -24,3 +25,11 @@
 3. **Sem Diálogos Nativos:** Nunca usar `window.alert()` ou `window.confirm()`; usar os modais próprios de `js/modals.js`.
 4. **Integridade de Dados:** Nunca apagar ou sobrescrever lançamentos existentes do usuário ao consultar/adicionar feriados; sempre sincronizar com rollback em caso de erro de rede.
 5. **Segurança XSS:** Sempre aplicar `escapeHtml()` antes de inserir textos de usuário em HTML dinâmico.
+6. **Publicação:** toda publicação muda `APP_VERSION` (em `sw.js` e `js/config.js`) e o `data-version` do `app.html`. O app instalado só busca arquivos novos quando o `sw.js` muda; a versão instalada é servida inteira do cache, sem misturar arquivos. Arquivo novo em `js/`, `assets/` ou `vendor/` entra na lista do `sw.js` (`node --test tests/*.test.mjs` confere).
+
+## Configuração de login no Supabase (feita no painel, não pelo código)
+- **Site URL:** `https://vb2103.github.io/MeuBancodeHoras.brunosantos/`.
+- **Redirect URLs:** a Site URL e `https://vb2103.github.io/MeuBancodeHoras.brunosantos/app.html`. O app sempre usa a segunda (`getAppRedirectUrl` em `js/config.js`); mudou o endereço do site, muda aqui e no painel.
+- **Provedores:** só e-mail, com confirmação de cadastro ligada. Sem entrada anônima e sem vínculo manual de contas.
+- **Senha:** mínimo de 8 caracteres, o mesmo de `evaluatePasswordPolicy` em `js/security.js`.
+- **Troca de e-mail e de senha:** *Secure email change* e *Secure password change* ligados. O app confirma a senha atual antes de trocar. *Require current password* fica desligado: o app não envia esse campo, e a troca seria recusada.

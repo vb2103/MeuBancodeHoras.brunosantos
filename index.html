@@ -2,10 +2,12 @@
 <html lang="pt-BR" class="dark scroll-smooth">
 <head>
   <meta charset="UTF-8" />
+  <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fsG7H39HFB2h7X779axUKFcw+P0F89v3ksQpXEKgjW4=' 'sha256-1HJqMG+zcAGjauSE4Y5/GmMz32X0SkiY3jC50ilcfII='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
-  <meta name="description" content="SaldoHoras — Controle exato de banco de horas em HH:MM, feriados e horas extras por sindicato, alertas de vencimento e folgas compensatórias." />
-  <title>SaldoHoras — Seu Banco de Horas &amp; Folgas no Controle Exato</title>
+  <meta name="description" content="Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH. Grátis e sem anúncios." />
+  <title>SaldoHoras: seu banco de horas, sem nenhuma hora esquecida</title>
 
   <!-- Favicon SVG dedicado -->
   <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
@@ -14,43 +16,45 @@
   <meta name="apple-mobile-web-app-title" content="SaldoHoras" />
   <link rel="manifest" href="./manifest.json" />
 
+  <!-- Endereço oficial da página (para o Google não contar ?parâmetros como páginas diferentes) -->
+  <link rel="canonical" href="https://vb2103.github.io/MeuBancodeHoras.brunosantos/" />
+
   <!-- Open Graph & Twitter Card -->
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:site_name" content="SaldoHoras" />
-  <meta property="og:title" content="SaldoHoras — Banco de Horas &amp; Folgas em HH:MM" />
-  <meta property="og:description" content="Calcule feriados e extras pela regra do seu sindicato (1,4x no SINDPD-SP), veja quais horas vencem primeiro e use no celular ou computador." />
+  <meta property="og:title" content="SaldoHoras: seu banco de horas, sem nenhuma hora esquecida" />
+  <meta property="og:description" content="Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH. Grátis e sem anúncios." />
   <meta property="og:url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/" />
-  <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.png" />
-  <meta property="og:image:secure_url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.png" />
-  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
+  <meta property="og:image:secure_url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="SaldoHoras — Controle de Banco de Horas e Folgas em HH:MM" />
+  <meta property="og:image:alt" content="SaldoHoras: seu banco de horas, sem nenhuma hora esquecida" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="SaldoHoras — Banco de Horas &amp; Folgas em HH:MM" />
-  <meta name="twitter:description" content="Substitua planilhas quebradas por um app gratuito com precisão em HH:MM, feriados automáticos e exportação pronta para o RH." />
-  <meta name="twitter:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.png" />
+  <meta name="twitter:title" content="SaldoHoras: seu banco de horas, sem nenhuma hora esquecida" />
+  <meta name="twitter:description" content="Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH. Grátis e sem anúncios." />
+  <meta name="twitter:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
 
-  <!-- Fontes: Inter e JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Fontes guardadas no próprio site: a página não espera outro servidor para aparecer -->
+  <link rel="preload" href="./vendor/fonts/inter-5.3.2/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./vendor/fonts/fonts.css?v=1" />
 
   <!-- Aplica tema e estado de sessão salvos antes do primeiro paint (zero flash) -->
   <script>
     (function () {
       var doc = document.documentElement;
+      // Link de e-mail (confirmação ou senha) que caia aqui segue para o app, que é quem faz o login
+      if (/[#&](access_token|error_code|error_description)=/.test(window.location.hash)) {
+        window.location.replace('app.html' + window.location.search + window.location.hash);
+        return;
+      }
       try {
         var saved = localStorage.getItem('saldohoras_theme') || localStorage.getItem('saldohoras_landing_theme');
-        if (saved === 'light') {
-          doc.classList.remove('dark');
-        } else {
-          doc.classList.add('dark');
-          if (!saved) {
-            localStorage.setItem('saldohoras_theme', 'dark');
-          }
-        }
+        // Sem escolha salva, segue o aparelho (só grava quando a pessoa toca no botão de tema)
+        var escuro = saved ? saved !== 'light' : !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+        doc.classList.toggle('dark', escuro);
       } catch (e) {
         doc.classList.add('dark');
       }
@@ -70,35 +74,27 @@
   </script>
 
   <!-- CSS Estático Compilado (Zero runtime JS / Offline-ready) -->
-  <link rel="stylesheet" href="./assets/landing.css?v=32" />
+  <link rel="stylesheet" href="./assets/landing.css?v=34" />
 
-  <!-- Supabase JS v2 pinado com SRI (detecção silenciosa de sessão ativa) -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" integrity="sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u" crossorigin="anonymous"></script>
 </head>
 <body class="bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500/25 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-200">
 
-  <!-- Barra de Progresso de Leitura -->
-  <div class="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none bg-transparent">
-    <div id="reading-progress" class="h-full w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400"></div>
-  </div>
-
   <!-- ==================== CABEÇALHO FIXO ENXUTO ==================== -->
-  <header class="sticky top-0 z-40 bg-white/90 dark:bg-surface-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
+  <header class="sh-header sticky top-0 z-40 bg-white dark:bg-surface-950 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
+    <div class="sh-header-row max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
       <a href="#topo" class="flex items-center shrink-0 min-w-0">
         <img src="./assets/icons/logo.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo dark:hidden"><img src="./assets/icons/logo-escuro.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo hidden dark:block">
       </a>
 
       <!-- Navegação Desktop -->
-      <nav aria-label="Navegação principal" class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+      <nav aria-label="Navegação principal" class="sh-nav-desk items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
         <a href="#simulador" data-section="simulador" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Simulador</a>
-        <a href="#recursos" data-section="recursos" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Recursos</a>
-        <a href="#comparativo" data-section="comparativo" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Comparativo</a>
+        <a href="#recursos" data-section="recursos" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">O que faz</a>
         <a href="#instalar" data-section="instalar" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Instalar</a>
         <a href="#faq" data-section="faq" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Dúvidas</a>
       </nav>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="sh-header-actions flex items-center gap-1.5 sm:gap-2">
         <button
           id="btn-theme-toggle"
           type="button"
@@ -115,25 +111,14 @@
         </button>
 
         <a
-          id="nav-login-btn"
-          href="app.html?mode=login"
-          class="sh-session-hide hidden sm:inline-flex items-center justify-center px-3.5 h-10 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition shrink-0"
-        >
-          Entrar
-        </a>
-
-        <a
           id="nav-cta-btn"
-          href="app.html?mode=signup"
-          class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 h-9 sm:h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-600/25 transition shrink-0 whitespace-nowrap"
+          href="app.html?mode=login"
+          class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 h-9 sm:h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition shrink-0 whitespace-nowrap"
         >
           <span id="nav-cta-text">
-            <span class="sh-session-default-label">Acessar App</span>
-            <span class="sh-session-auth-label">Ir para o Painel</span>
+            <span class="sh-session-default-label">Entrar</span>
+            <span class="sh-session-auth-label">Abrir app</span>
           </span>
-          <svg aria-hidden="true" class="hidden sm:block w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-          </svg>
         </a>
 
         <button
@@ -142,7 +127,7 @@
           aria-label="Abrir menu de navegação"
           aria-expanded="false"
           aria-controls="mobile-nav-drawer"
-          class="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
+          class="sh-nav-mobile w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
         >
           <svg id="mobile-menu-icon-open" aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
@@ -155,23 +140,22 @@
     </div>
 
     <!-- Gaveta Mobile -->
-    <div id="mobile-nav-drawer" class="mobile-drawer md:hidden border-t border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-surface-950/95 backdrop-blur-md">
+    <div id="mobile-nav-drawer" class="mobile-drawer sh-nav-mobile-drawer border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-surface-950">
       <div>
         <nav aria-label="Navegação mobile" class="px-4 py-3 flex flex-col gap-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          <a href="#simulador" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Simulador de Feriados e Extras</a>
-          <a href="#recursos" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Recursos</a>
-          <a href="#comparativo" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Comparativo</a>
+          <a href="#simulador" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Simulador</a>
+          <a href="#recursos" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">O que faz</a>
           <a href="#instalar" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Instalar no celular</a>
-          <a href="#faq" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Dúvidas frequentes</a>
+          <a href="#faq" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Dúvidas</a>
           <div class="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-2">
             <a id="mobile-login-btn" href="app.html?mode=login" class="sh-session-hide py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-700 dark:text-slate-200">Entrar</a>
             <a id="mobile-signup-btn" href="app.html?mode=signup" class="sh-session-span-2 py-2.5 px-3 rounded-xl bg-indigo-600 text-center text-xs font-bold text-white">
               <span class="sh-session-default-label">Criar conta</span>
-              <span class="sh-session-auth-label">Ir para o Painel</span>
+              <span class="sh-session-auth-label">Abrir o app</span>
             </a>
           </div>
           <a id="mobile-guest-btn" href="app.html?mode=guest" class="sh-session-hide mt-1 py-2 text-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-            Testar sem criar conta ›
+            Testar sem criar conta
           </a>
         </nav>
       </div>
@@ -180,1024 +164,185 @@
 
   <main id="topo">
 
-    <!-- ==================== 1. HERO + PRÉVIA DUAL INTERATIVA ==================== -->
-    <section class="sh-hero-section relative overflow-hidden pt-6 pb-10 lg:pt-8 sm:pb-14">
-      <div class="pointer-events-none absolute inset-0 hero-grid-bg" aria-hidden="true"></div>
-      <div class="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[680px] h-[360px] rounded-full bg-indigo-600/15 dark:bg-indigo-500/15 blur-3xl" aria-hidden="true"></div>
-
-      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="sh-hero-grid grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-
-          <!-- Coluna Esquerda: Visível imediatamente sem reveal opacity:0 (evita flash em branco no F5) -->
-          <div class="sh-hero-copy lg:col-span-6 space-y-4 text-center lg:text-left">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></span>
-              <span>Gratuito • Web &amp; App no Celular • Sem anúncios</span>
-            </div>
-
-            <h1 class="sh-hero-title text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.12]">
-              Seu Banco de Horas e Folgas com
-              <span class="bg-gradient-to-r from-indigo-600 via-violet-600 to-emerald-600 dark:from-indigo-400 dark:via-violet-400 dark:to-emerald-400 bg-clip-text text-transparent">
-                precisão de minuto
-              </span>
-            </h1>
-
-            <p class="text-base sm:text-lg text-slate-700 dark:text-slate-300 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-              Substitua planilhas manuais por um painel claro que converte horas extras e feriados pela regra do seu acordo, prioriza folgas antes do vencimento e deixa tudo pronto para alinhar com o RH.
-            </p>
-
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-1">
-              <a
-                id="hero-signup-btn"
-                href="app.html?mode=signup"
-                class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-600/30 hover:-translate-y-0.5 transition-all"
-              >
-                <span id="hero-signup-text">
-                  <span class="sh-session-default-label">Criar conta grátis</span>
-                  <span class="sh-session-auth-label">Ir para o Painel</span>
-                </span>
-                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </a>
-
-              <a
-                id="hero-login-btn"
-                href="app.html?mode=login"
-                class="sh-session-hide inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white dark:bg-surface-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold text-sm sm:text-base border border-slate-200 dark:border-slate-700/90 transition"
-              >
-                <span>Já tenho conta</span>
-              </a>
-            </div>
-
-            <div id="hero-guest-row" class="sh-session-hide flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 text-xs">
-              <a id="hero-guest-link" href="app.html?mode=guest" class="inline-flex items-center gap-1.5 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-                <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><circle cx="12" cy="12" r="9" /></svg>
-                <span>Testar agora sem criar conta</span>
-              </a>
-              <span class="hidden sm:inline text-slate-400">•</span>
-              <span class="text-slate-600 dark:text-slate-400">Salva neste aparelho e sincroniza quando quiser</span>
-            </div>
-          </div>
-
-          <!-- Coluna Direita: Prévia Dual (visível no primeiro paint, ajustada para notebooks <= 820px de altura) -->
-          <div class="sh-hero-device-stage lg:col-span-6 flex flex-col items-center">
-            <div class="mb-3 inline-flex items-center p-1 rounded-2xl bg-white/90 dark:bg-surface-900/90 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <button
-                type="button"
-                data-device-preview="mobile"
-                aria-pressed="true"
-                class="device-preview-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer"
-              >
-                <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <rect x="7" y="2" width="10" height="20" rx="2" />
-                  <path stroke-linecap="round" d="M12 18h.01" />
-                </svg>
-                <span>Celular</span>
-              </button>
-              <button
-                type="button"
-                data-device-preview="desktop"
-                aria-pressed="false"
-                class="device-preview-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-              >
-                <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <rect x="2" y="3" width="20" height="14" rx="2" />
-                  <path stroke-linecap="round" d="M8 21h8M12 17v4" />
-                </svg>
-                <span>Computador (Web)</span>
-              </button>
-            </div>
-
-            <!-- Prévia 1: Smartphone PWA -->
-            <div id="preview-device-mobile" class="w-full flex flex-col items-center animate-tab-in">
-              <div class="relative w-full max-w-[336px] animate-float-slow">
-                <div class="pointer-events-none absolute -inset-4 rounded-[2.6rem] bg-gradient-to-tr from-indigo-600/25 via-violet-500/10 to-emerald-500/20 blur-2xl -z-10" aria-hidden="true"></div>
-
-                <div class="rounded-[2.2rem] bg-surface-900 border-[5px] border-slate-800 shadow-2xl shadow-indigo-950/50 overflow-hidden text-slate-100">
-                  <div class="px-4 pt-3.5 pb-2.5 bg-surface-950/90 border-b border-slate-800/80 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                      <img src="./assets/icons/icon.svg" alt="" width="32" height="32" class="w-6 h-6">
-                      <span class="text-xs font-extrabold tracking-tight text-white">SaldoHoras</span>
-                      <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[9px] font-bold">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Nuvem
-                      </span>
-                    </div>
-                    <span class="w-7 h-7 rounded-lg bg-indigo-600/30 border border-indigo-400/40 text-[10px] font-bold text-indigo-200 flex items-center justify-center">VB</span>
-                  </div>
-
-                  <div class="p-3.5 bg-surface-950">
-                    <!-- EXTRATO -->
-                    <div id="mock-screen-extrato" class="mock-screen space-y-3 animate-tab-in">
-                      <div class="rounded-2xl bg-surface-900 border border-slate-800 p-3.5 space-y-2.5">
-                        <div class="flex items-center justify-between text-[11px] text-slate-400">
-                          <span>Seu saldo atual</span>
-                          <span class="text-emerald-300 font-semibold">Em dia</span>
-                        </div>
-                        <div class="flex items-baseline gap-2.5 flex-wrap">
-                          <span id="mock-balance-counter" class="font-mono text-3xl font-extrabold text-emerald-400 tracking-tight">+88:48</span>
-                          <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">11,1 dias de folga</span>
-                        </div>
-                        <div class="pt-2 border-t border-slate-800/90 flex items-center justify-between text-[11px]">
-                          <span class="text-slate-400">Entradas: <strong class="font-mono text-slate-100">+124:00</strong></span>
-                          <span class="text-slate-400">Folgas: <strong class="font-mono text-rose-400">-35:12</strong></span>
-                        </div>
-                        <div class="text-[10px] text-slate-400 flex items-center justify-between">
-                          <span>SINDPD-SP (SP) • 08:00/dia</span>
-                          <span class="text-indigo-400 font-semibold">1,4x</span>
-                        </div>
-                      </div>
-
-                      <div class="rounded-xl bg-rose-950/40 border border-rose-500/30 px-3 py-2 flex items-center justify-between text-[11px]">
-                        <span class="text-rose-200 font-medium flex items-center gap-1.5">
-                          <span class="w-2 h-2 rounded-full bg-rose-400"></span>
-                          09:36 vencendo em breve
-                        </span>
-                        <span class="text-rose-300 font-bold">Ver &rsaquo;</span>
-                      </div>
-
-                      <div class="space-y-2">
-                        <div class="rounded-xl bg-surface-900 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
-                          <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-1 h-7 rounded-full bg-emerald-400 shrink-0"></span>
-                            <div class="min-w-0">
-                              <p class="text-xs font-bold text-white truncate">Consciência Negra</p>
-                              <p class="text-[10px] text-slate-400">20/11 • Feriado (1,4x)</p>
-                            </div>
-                          </div>
-                          <span class="font-mono text-xs font-bold text-emerald-400 shrink-0">+11:12</span>
-                        </div>
-
-                        <div class="rounded-xl bg-surface-900 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
-                          <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-1 h-7 rounded-full bg-emerald-400 shrink-0"></span>
-                            <div class="min-w-0">
-                              <p class="text-xs font-bold text-white truncate">Proclamação da Rep.</p>
-                              <p class="text-[10px] text-slate-400">15/11 • Feriado (1,4x)</p>
-                            </div>
-                          </div>
-                          <span class="font-mono text-xs font-bold text-emerald-400 shrink-0">+11:12</span>
-                        </div>
-
-                        <div class="rounded-xl bg-surface-900 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
-                          <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-1 h-7 rounded-full bg-rose-400 shrink-0"></span>
-                            <div class="min-w-0">
-                              <p class="text-xs font-bold text-white truncate">Folga Compensatória</p>
-                              <p class="text-[10px] text-slate-400">26/11 • Prevista</p>
-                            </div>
-                          </div>
-                          <span class="font-mono text-xs font-bold text-rose-400 shrink-0">-08:00</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- FERIADOS (Alinhado ao topo, sem espaço vazio) -->
-                    <div id="mock-screen-feriados" class="mock-screen hidden space-y-2.5 animate-tab-in">
-                      <div class="flex items-center justify-between">
-                        <div>
-                          <p class="text-xs font-extrabold text-white">Calendário Oficial</p>
-                          <p class="text-[10px] text-slate-400">Nacionais + Estaduais • UF: SP</p>
-                        </div>
-                        <span class="px-2 py-0.5 rounded-lg bg-indigo-600/20 text-indigo-300 font-mono text-[10px] font-bold">2026</span>
-                      </div>
-
-                      <div class="space-y-2">
-                        <div class="rounded-xl bg-surface-900 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
-                          <div class="min-w-0">
-                            <p class="text-xs font-bold text-white truncate">Tiradentes</p>
-                            <p class="text-[10px] text-slate-400">21/04 • Terça • Ponte de folga</p>
-                          </div>
-                          <span class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[10px] font-bold shrink-0">+11:12</span>
-                        </div>
-
-                        <div class="rounded-xl bg-surface-900 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
-                          <div class="min-w-0">
-                            <p class="text-xs font-bold text-white truncate">Revolução Const. (SP)</p>
-                            <p class="text-[10px] text-slate-400">09/07 • Quinta • Estadual</p>
-                          </div>
-                          <span class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[10px] font-bold shrink-0">+11:12</span>
-                        </div>
-
-                        <div class="rounded-xl bg-surface-900 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
-                          <div class="min-w-0">
-                            <p class="text-xs font-bold text-white truncate">Consciência Negra</p>
-                            <p class="text-[10px] text-slate-400">20/11 • Sexta • Lançado</p>
-                          </div>
-                          <span class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[10px] font-bold shrink-0">Lançado</span>
-                        </div>
-
-                        <div class="rounded-xl bg-surface-900 border border-indigo-500/40 px-3 py-2.5 flex items-center justify-between gap-2">
-                          <div class="min-w-0">
-                            <p class="text-xs font-bold text-white truncate">Natal</p>
-                            <p class="text-[10px] text-slate-400">25/12 • Sexta • 1,4x</p>
-                          </div>
-                          <span class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold shrink-0">+ Lançar</span>
-                        </div>
-                      </div>
-
-                      <div class="rounded-xl bg-indigo-950/50 border border-indigo-500/30 p-2.5 text-[10px] text-indigo-200 leading-relaxed">
-                        Sugestão de pontes e importação individual — seus lançamentos atuais nunca são apagados.
-                      </div>
-                    </div>
-
-                    <!-- GRÁFICOS -->
-                    <div id="mock-screen-graficos" class="mock-screen hidden space-y-2.5 animate-tab-in">
-                      <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 p-3 space-y-1.5">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-100">Simulador de Folga</p>
-                        <div class="flex items-baseline justify-between">
-                          <span class="text-xs font-bold text-white">Folgar 2 dias (-16:00)</span>
-                          <span class="font-mono text-xs font-extrabold text-emerald-300">Resta +72:48</span>
-                        </div>
-                        <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden">
-                          <div class="w-2/3 h-full rounded-full bg-emerald-300"></div>
-                        </div>
-                      </div>
-
-                      <div class="rounded-2xl bg-surface-900 border border-slate-800 p-3 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                          <span class="text-[11px] font-bold text-white">Evolução do Saldo</span>
-                          <span class="text-[10px] font-mono text-emerald-400">+88:48</span>
-                        </div>
-                        <div class="h-24 flex items-end justify-between gap-2 pt-2">
-                          <div class="flex-1 flex flex-col items-center gap-1">
-                            <div class="w-full bg-emerald-500/80 rounded-t-md h-10"></div>
-                            <span class="text-[9px] text-slate-400">Abr</span>
-                          </div>
-                          <div class="flex-1 flex flex-col items-center gap-1">
-                            <div class="w-full bg-emerald-500/80 rounded-t-md h-14"></div>
-                            <span class="text-[9px] text-slate-400">Jul</span>
-                          </div>
-                          <div class="flex-1 flex flex-col items-center gap-1">
-                            <div class="w-full bg-emerald-500/80 rounded-t-md h-20"></div>
-                            <span class="text-[9px] text-slate-400">Nov</span>
-                          </div>
-                          <div class="flex-1 flex flex-col items-center gap-1">
-                            <div class="w-full bg-rose-500/80 rounded-t-md h-12"></div>
-                            <span class="text-[9px] text-slate-400">Folga</span>
-                          </div>
-                          <div class="flex-1 flex flex-col items-center gap-1">
-                            <div class="w-full bg-indigo-500/90 rounded-t-md h-16"></div>
-                            <span class="text-[9px] text-slate-400">Prev</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div class="grid grid-cols-2 gap-2 text-[10px]">
-                        <div class="rounded-xl bg-surface-900 border border-slate-800 px-3 py-2 flex items-center justify-between">
-                          <span class="text-slate-400">Bônus 1,4x</span>
-                          <span class="font-mono font-bold text-emerald-400">+19:12</span>
-                        </div>
-                        <div class="rounded-xl bg-surface-900 border border-slate-800 px-3 py-2 flex items-center justify-between">
-                          <span class="text-slate-400">A vencer</span>
-                          <span class="font-mono font-bold text-amber-300">09:36</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- RH & EXPORTAÇÕES (Clicável no celular) -->
-                    <div id="mock-screen-rh" class="mock-screen hidden space-y-2.5 animate-tab-in">
-                      <div class="flex items-center justify-between">
-                        <div>
-                          <p class="text-xs font-extrabold text-white">Comunicação com RH</p>
-                          <p class="text-[10px] text-slate-400">Texto pronto para aprovação</p>
-                        </div>
-                        <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 text-[9px] font-bold">1 clique</span>
-                      </div>
-
-                      <div class="rounded-2xl bg-surface-900 border border-slate-800 p-3 space-y-2">
-                        <div class="flex items-center justify-between text-[10px]">
-                          <span class="text-indigo-300 font-bold">WhatsApp / E-mail</span>
-                          <span class="text-slate-400 font-mono">SINDPD-SP</span>
-                        </div>
-                        <p class="text-[10px] text-slate-300 leading-relaxed font-mono bg-surface-950 rounded-xl p-2.5 border border-slate-800/80">
-                          Olá! Meu banco de horas atual está em +88:48 (11,1 dias). Gostaria de alinhar folga em 26/11 (-08:00).
-                        </p>
-                        <div class="grid grid-cols-2 gap-2">
-                          <span class="py-1.5 rounded-lg bg-indigo-600 text-white text-[10px] font-bold text-center">Enviar E-mail</span>
-                          <span class="py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold text-center">WhatsApp</span>
-                        </div>
-                      </div>
-
-                      <div class="rounded-xl bg-surface-900 border border-slate-800 p-2.5 space-y-1.5">
-                        <p class="text-[10px] font-bold text-slate-300">Arquivos prontos para enviar</p>
-                        <div class="grid grid-cols-3 gap-1.5 text-[9px] font-bold text-center">
-                          <span class="py-1 rounded-lg bg-rose-500/15 text-rose-300">PDF</span>
-                          <span class="py-1 rounded-lg bg-emerald-500/15 text-emerald-300">Excel</span>
-                          <span class="py-1 rounded-lg bg-sky-500/15 text-sky-300">CSV / .ICS</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Barra Inferior Mobile -->
-                  <div class="px-2 py-2 bg-surface-900 border-t border-slate-800 grid grid-cols-5 items-center text-[9px] font-bold">
-                    <button type="button" data-mock-tab="extrato" aria-pressed="true" class="mock-tab-btn flex flex-col items-center gap-0.5 text-indigo-400 cursor-pointer">
-                      <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" /></svg>
-                      <span>Extrato</span>
-                    </button>
-                    <button type="button" data-mock-tab="feriados" aria-pressed="false" class="mock-tab-btn flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-200 cursor-pointer">
-                      <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18" /></svg>
-                      <span>Feriados</span>
-                    </button>
-                    <div class="flex justify-center">
-                      <span class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-600/40">
-                        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
-                      </span>
-                    </div>
-                    <button type="button" data-mock-tab="graficos" aria-pressed="false" class="mock-tab-btn flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-200 cursor-pointer">
-                      <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 20V10M12 20V4M6 20v-6" /></svg>
-                      <span>Gráficos</span>
-                    </button>
-                    <button type="button" data-mock-tab="rh" aria-pressed="false" class="mock-tab-btn flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-200 cursor-pointer">
-                      <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
-                      <span>RH</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Prévia 2: Painel Desktop Web 100% Interativo -->
-            <div id="preview-device-desktop" class="hidden w-full animate-tab-in">
-              <div class="relative w-full max-w-[560px] mx-auto animate-float-slow">
-                <div class="pointer-events-none absolute -inset-4 rounded-3xl bg-gradient-to-tr from-indigo-600/20 via-violet-500/10 to-emerald-500/20 blur-2xl -z-10" aria-hidden="true"></div>
-
-                <div class="rounded-2xl bg-[#070b14] border border-slate-700/90 shadow-2xl shadow-indigo-950/50 overflow-hidden text-slate-100">
-                  <div class="px-3 py-2 bg-slate-900/95 border-b border-slate-800 flex items-center gap-2">
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
-                      <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
-                      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
-                    </div>
-                    <div class="flex-1 mx-2 px-2.5 py-0.5 rounded-md bg-[#090d16] border border-slate-800 text-[9px] font-mono text-slate-400 truncate">
-                      vb2103.github.io/MeuBancodeHoras.brunosantos/app.html
-                    </div>
-                  </div>
-
-                  <!-- Cabeçalho Fiel + Botões de Aba Clicáveis no Desktop Mockup -->
-                  <div class="px-3 py-2 bg-[#0b101d] border-b border-slate-800/90 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      <img src="./assets/icons/icon.svg" alt="" width="32" height="32" class="w-5 h-5">
-                      <span class="text-[11px] font-extrabold tracking-tight text-white">SaldoHoras</span>
-                      <span class="w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-emerald-500/25"></span>
-                    </div>
-
-                    <div class="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg bg-[#0f1629] border border-slate-800 text-[8.5px] font-semibold">
-                      <button type="button" data-web-tab="extrato" class="web-mock-tab-btn px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300 cursor-pointer transition">Extrato</button>
-                      <button type="button" data-web-tab="feriados" class="web-mock-tab-btn px-1.5 py-0.5 rounded-md text-slate-400 hover:text-white cursor-pointer transition">Feriados</button>
-                      <button type="button" data-web-tab="graficos" class="web-mock-tab-btn px-1.5 py-0.5 rounded-md text-slate-400 hover:text-white cursor-pointer transition">Gráficos</button>
-                      <button type="button" data-web-tab="rh" class="web-mock-tab-btn px-1.5 py-0.5 rounded-md text-slate-400 hover:text-white cursor-pointer transition">RH</button>
-                    </div>
-
-                    <div class="flex items-center gap-1 shrink-0">
-                      <span class="hidden sm:inline-flex items-center h-6 px-1.5 rounded-md border border-slate-800 bg-[#0f1629] text-[8px] font-semibold text-slate-300">Exportar ▾</span>
-                      <span class="inline-flex items-center h-6 px-2 rounded-md bg-indigo-600 text-[8px] font-bold text-white">+ Novo</span>
-                      <button
-                        id="desktop-mock-eye-btn"
-                        type="button"
-                        aria-pressed="false"
-                        title="Testar Modo Privacidade (ocultar/mostrar saldo)"
-                        aria-label="Alternar privacidade dos valores na prévia"
-                        class="w-6 h-6 rounded-md border border-slate-700 bg-[#0f1629] hover:border-indigo-400 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
-                      >
-                        <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      </button>
-                      <span class="inline-flex items-center gap-1 h-6 px-1.5 rounded-md border border-slate-700 bg-[#0f1629] text-[8px] font-bold text-slate-200">
-                        <span class="w-3.5 h-3.5 rounded bg-indigo-600 text-white text-[7px] flex items-center justify-center">VB</span>
-                        <span>Vitor</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  <!-- Tela Web 1: Extrato (2 colunas + Busca Real + Filtros Clicáveis) -->
-                  <div id="web-screen-extrato" class="web-mock-screen p-3 bg-[#070b14] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start min-h-[290px]">
-                    <div class="sm:col-span-5 rounded-xl bg-[#0e1526] border border-slate-800/90 p-3 space-y-2">
-                      <div class="flex items-center justify-between text-[9px] text-slate-400">
-                        <span>Seu saldo atual</span>
-                        <button
-                          id="desktop-mock-card-eye-btn"
-                          type="button"
-                          aria-pressed="false"
-                          aria-label="Ocultar ou mostrar valores no card"
-                          class="text-slate-400 hover:text-indigo-300 transition cursor-pointer"
-                        >
-                          <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                          </svg>
-                        </button>
-                      </div>
-
-                      <div>
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="mock-secret-val font-mono text-xl font-extrabold text-emerald-400 tracking-tight" data-real="+26:24">+26:24</span>
-                          <span class="mock-secret-val px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[8px] font-bold" data-real="3,3 dias de folga">3,3 dias de folga</span>
-                        </div>
-                        <p class="text-[8.5px] text-slate-400 mt-1">
-                          Com previstos: <strong class="mock-secret-val font-mono text-indigo-300" data-real="+15:12">+15:12</strong>
-                        </p>
-                      </div>
-
-                      <div class="pt-2 border-t border-slate-800/90 flex items-center justify-between text-[8.5px]">
-                        <span class="text-slate-400">Entradas: <strong class="mock-secret-val font-mono text-slate-100" data-real="+34:24">+34:24</strong></span>
-                        <span class="text-slate-400">Folgas: <strong class="mock-secret-val font-mono text-rose-400" data-real="-19:12">-19:12</strong></span>
-                      </div>
-
-                      <div class="pt-1.5 border-t border-slate-800/60 flex items-center justify-between text-[8px]">
-                        <span class="text-slate-400 truncate">SINDPD-SP (SP) • 08:00/dia</span>
-                        <span class="text-indigo-400 font-bold shrink-0 ml-1">Alterar</span>
-                      </div>
-                    </div>
-
-                    <div class="sm:col-span-7 space-y-2">
-                      <div class="rounded-xl bg-[#0e1526] border border-slate-800/90 p-2.5 space-y-2">
-                        <div class="relative flex items-center">
-                          <svg aria-hidden="true" class="w-3 h-3 text-slate-500 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-                          </svg>
-                          <input
-                            id="web-mock-search"
-                            type="text"
-                            aria-label="Filtrar lançamentos de demonstração"
-                            placeholder="Buscar evento ou feriado..."
-                            class="w-full pl-7 pr-2 py-1 rounded-lg bg-[#090d16] border border-slate-800 text-[9px] text-slate-200 placeholder-slate-500 focus:border-indigo-500 outline-none"
-                          />
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1 text-[8px] font-semibold">
-                          <button type="button" data-web-filter="all" class="web-mock-filter px-2 py-0.5 rounded-full bg-indigo-600 text-white transition cursor-pointer">Todos</button>
-                          <button type="button" data-web-filter="credit" class="web-mock-filter px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition cursor-pointer">Créditos</button>
-                          <button type="button" data-web-filter="folga" class="web-mock-filter px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition cursor-pointer">Folgas</button>
-                          <button type="button" data-web-filter="previsto" class="web-mock-filter px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition cursor-pointer">Previstos</button>
-                          <button type="button" data-web-filter="feriado" class="web-mock-filter px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition cursor-pointer">Feriados</button>
-                        </div>
-                        <p id="web-mock-count" class="text-[8px] text-slate-400 font-medium">5 de 5 registros</p>
-                      </div>
-
-                      <div id="web-mock-list" class="space-y-1.5 min-h-[195px]">
-                        <div class="web-mock-card rounded-xl bg-[#0e1526] border border-slate-800/90 px-2.5 py-1.5 flex items-center justify-between gap-2" data-tags="credit feriado" data-search="finados feriado trabalhado">
-                          <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-0.5 h-6 rounded-full bg-emerald-400 shrink-0"></span>
-                            <div class="min-w-0">
-                              <p class="text-[9.5px] font-bold text-white truncate">Finados</p>
-                              <p class="text-[8px] text-slate-400 truncate">02/11/2026 • Feriado trabalhado</p>
-                            </div>
-                          </div>
-                          <span class="mock-secret-val font-mono text-[10px] font-bold text-emerald-400 shrink-0" data-real="+11:12">+11:12</span>
-                        </div>
-
-                        <div class="web-mock-card rounded-xl bg-[#0e1526] border border-slate-800/90 px-2.5 py-1.5 flex items-center justify-between gap-2" data-tags="folga" data-search="folga compensatoria">
-                          <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-0.5 h-6 rounded-full bg-rose-400 shrink-0"></span>
-                            <div class="min-w-0">
-                              <p class="text-[9.5px] font-bold text-white truncate">Folga Compensatória</p>
-                              <p class="text-[8px] text-slate-400 truncate">06/11/2026 • Folga</p>
-                            </div>
-                          </div>
-                          <span class="mock-secret-val font-mono text-[10px] font-bold text-rose-400 shrink-0" data-real="-08:00">-08:00</span>
-                        </div>
-
-                        <div class="web-mock-card rounded-xl bg-[#0e1526] border border-slate-800/90 px-2.5 py-1.5 flex items-center justify-between gap-2" data-tags="credit feriado" data-search="consciencia negra feriado trabalhado">
-                          <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-0.5 h-6 rounded-full bg-emerald-400 shrink-0"></span>
-                            <div class="min-w-0">
-                              <p class="text-[9.5px] font-bold text-white truncate">Consciência Negra</p>
-                              <p class="text-[8px] text-slate-400 truncate">20/11/2026 • Feriado trabalhado</p>
-                            </div>
-                          </div>
-                          <span class="mock-secret-val font-mono text-[10px] font-bold text-emerald-400 shrink-0" data-real="+11:12">+11:12</span>
-                        </div>
-
-                        <div class="web-mock-card rounded-xl bg-[#0e1526] border border-slate-800/90 px-2.5 py-1.5 flex items-center justify-between gap-2" data-tags="credit" data-search="hora extra plantao">
-                          <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-0.5 h-6 rounded-full bg-emerald-400 shrink-0"></span>
-                            <div class="min-w-0">
-                              <p class="text-[9.5px] font-bold text-white truncate">Hora Extra / Plantão</p>
-                              <p class="text-[8px] text-slate-400 truncate">26/11/2026 • Hora extra</p>
-                            </div>
-                          </div>
-                          <span class="mock-secret-val font-mono text-[10px] font-bold text-emerald-400 shrink-0" data-real="+12:00">+12:00</span>
-                        </div>
-
-                        <div class="web-mock-card rounded-xl bg-[#0e1526] border border-slate-800/90 px-2.5 py-1.5 flex items-center justify-between gap-2" data-tags="folga previsto" data-search="folga planejada previsto natal">
-                          <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-0.5 h-6 rounded-full bg-amber-400 shrink-0"></span>
-                            <div class="min-w-0">
-                              <p class="text-[9.5px] font-bold text-white truncate">Ponte Natal planejada</p>
-                              <p class="text-[8px] text-slate-400 flex items-center gap-1 truncate">
-                                <span>24/12/2026 • Folga</span>
-                                <span class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[7px]">Previsto</span>
-                              </p>
-                            </div>
-                          </div>
-                          <span class="mock-secret-val font-mono text-[10px] font-bold text-rose-400 shrink-0" data-real="-11:12">-11:12</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Tela Web 2: Feriados -->
-                  <div id="web-screen-feriados" class="web-mock-screen hidden p-3.5 bg-[#070b14] min-h-[290px] space-y-2.5 animate-tab-in">
-                    <div class="flex items-center justify-between">
-                      <div>
-                        <p class="text-[11px] font-extrabold text-white">Calendário Oficial &amp; Pontes</p>
-                        <p class="text-[8.5px] text-slate-400">Nacionais + Estaduais (SP) • Adição seletiva</p>
-                      </div>
-                      <span class="px-2 py-0.5 rounded-lg bg-indigo-600/20 text-indigo-300 font-mono text-[9px] font-bold">UF: SP • 2026</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                      <div class="rounded-xl bg-[#0e1526] border border-slate-800 p-2.5 flex items-center justify-between">
-                        <div>
-                          <p class="text-[9.5px] font-bold text-white">Finados</p>
-                          <p class="text-[8px] text-slate-400">02/11 • Segunda</p>
-                        </div>
-                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[8px] font-bold">Lançado</span>
-                      </div>
-                      <div class="rounded-xl bg-[#0e1526] border border-slate-800 p-2.5 flex items-center justify-between">
-                        <div>
-                          <p class="text-[9.5px] font-bold text-white">Consciência Negra</p>
-                          <p class="text-[8px] text-slate-400">20/11 • Sexta</p>
-                        </div>
-                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[8px] font-bold">Lançado</span>
-                      </div>
-                      <div class="rounded-xl bg-[#0e1526] border border-indigo-500/40 p-2.5 flex items-center justify-between">
-                        <div>
-                          <p class="text-[9.5px] font-bold text-white">Natal</p>
-                          <p class="text-[8px] text-slate-400">25/12 • Sexta</p>
-                        </div>
-                        <span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[8px] font-bold">+ Trabalhei</span>
-                      </div>
-                      <div class="rounded-xl bg-[#0e1526] border border-amber-500/30 p-2.5 flex items-center justify-between">
-                        <div>
-                          <p class="text-[9.5px] font-bold text-white">Sugestão de Ponte</p>
-                          <p class="text-[8px] text-amber-300">Emendar 24/12 (-08:00)</p>
-                        </div>
-                        <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[8px] font-bold">.ICS</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Tela Web 3: Gráficos & Simulador -->
-                  <div id="web-screen-graficos" class="web-mock-screen hidden p-3.5 bg-[#070b14] min-h-[290px] grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch animate-tab-in">
-                    <div class="rounded-xl bg-[#0e1526] border border-slate-800 p-3 flex flex-col justify-between">
-                      <div>
-                        <p class="text-[10px] font-bold text-white">Evolução por Mês</p>
-                        <p class="text-[8px] text-slate-400">Créditos vs. Folgas em HH:MM</p>
-                      </div>
-                      <div class="h-28 flex items-end justify-between gap-2 pt-3">
-                        <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full bg-emerald-500/80 rounded-t h-12"></div><span class="text-[8px] text-slate-400">Set</span></div>
-                        <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full bg-emerald-500/80 rounded-t h-16"></div><span class="text-[8px] text-slate-400">Out</span></div>
-                        <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full bg-emerald-500/80 rounded-t h-24"></div><span class="text-[8px] text-slate-400">Nov</span></div>
-                        <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full bg-rose-500/80 rounded-t h-14"></div><span class="text-[8px] text-slate-400">Folga</span></div>
-                      </div>
-                    </div>
-                    <div class="rounded-xl bg-gradient-to-br from-indigo-600 to-violet-700 p-3 flex flex-col justify-between text-white">
-                      <div>
-                        <p class="text-[8.5px] font-bold uppercase tracking-wider text-indigo-100">Simulador de Folga</p>
-                        <p class="text-xs font-extrabold mt-1">Tirar 2 dias seguidos</p>
-                      </div>
-                      <div class="space-y-1.5">
-                        <div class="flex justify-between text-[9px]"><span>Debita</span><span class="font-mono font-bold">-16:00</span></div>
-                        <div class="flex justify-between text-[10px] pt-1 border-t border-white/20"><span>Saldo restante</span><span class="font-mono font-extrabold text-emerald-300">+10:24</span></div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Tela Web 4: RH & Exportações -->
-                  <div id="web-screen-rh" class="web-mock-screen hidden p-3.5 bg-[#070b14] min-h-[290px] space-y-2.5 animate-tab-in">
-                    <div class="flex items-center justify-between">
-                      <p class="text-[10.5px] font-bold text-white">Mensagem pronta para Gestor / RH</p>
-                      <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[8px] font-bold">WhatsApp &amp; E-mail</span>
-                    </div>
-                    <div class="rounded-xl bg-[#0e1526] border border-slate-800 p-2.5 text-[8.5px] font-mono text-slate-300 leading-relaxed">
-                      Olá! Segue atualização do meu banco de horas (SINDPD-SP): saldo atual de <span class="text-emerald-400 font-bold">+26:24</span> (3,3 dias), considerando feriados em 1,4x e folga prevista em 24/12.
-                    </div>
-                    <div class="grid grid-cols-4 gap-1.5 text-[8px] font-bold text-center">
-                      <span class="py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">PDF Executivo</span>
-                      <span class="py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Excel (.xlsx)</span>
-                      <span class="py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30">CSV / .ICS</span>
-                      <span class="py-1.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Backup JSON</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <p id="preview-device-hint" class="mt-3 text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-1.5 text-center">
-              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
-              <span>Toque em <strong>Extrato</strong>, <strong>Feriados</strong>, <strong>Gráficos</strong> ou <strong>RH</strong> no celular acima</span>
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 2. SIMULADOR INTERATIVO DE FERIADOS E HORAS EXTRAS ==================== -->
-    <section id="simulador" class="scroll-mt-20 py-12 sm:py-16 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-surface-900/40">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-8 space-y-2 reveal">
-          <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Simulador ao vivo</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Quanto vale seu turno ou feriado trabalhado?</h2>
-          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400">
-            Escolha a categoria e veja quanto entra no banco em <span class="font-mono font-semibold">HH:MM</span> com a regra exata aplicada no app.
-          </p>
-        </div>
-
-        <div class="reveal rounded-3xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-900/5 dark:shadow-black/30 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div class="lg:col-span-7 space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-              <div class="sm:col-span-7">
-                <label for="demo-union" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                  Sindicato ou Ramo
-                </label>
-                <select
-                  id="demo-union"
-                  class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-white text-sm font-semibold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer"
-                >
-                  <option value="sindpd" selected>SINDPD-SP — TI (1,4x • +40%)</option>
-                  <option value="industria">Indústria / Metal. (2,0x • 08:48)</option>
-                  <option value="bancarios">Bancários (2,0x • 06:00)</option>
-                  <option value="saude">Saúde / Clínicas (2,0x)</option>
-                  <option value="comercio">Comércio &amp; Varejo (1,0x)</option>
-                  <option value="servicos">Acordo CLT Padrão (1:1)</option>
-                </select>
-              </div>
-              <div class="sm:col-span-5">
-                <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Tipo de registro</span>
-                <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-                  <button type="button" data-sim-cat="holiday" aria-pressed="true" class="sim-cat-btn py-1.5 rounded-lg bg-indigo-600 text-white transition cursor-pointer">Feriado</button>
-                  <button type="button" data-sim-cat="overtime" aria-pressed="false" class="sim-cat-btn py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition cursor-pointer">Hora Extra</button>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Tempo trabalhado</span>
-                <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Atalhos</span>
-              </div>
-              <div class="flex flex-wrap gap-1.5 mb-3">
-                <button type="button" data-quick-h="4" data-quick-m="0" class="quick-shift-btn px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-surface-950 hover:border-indigo-500 text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer">04:00</button>
-                <button type="button" data-quick-h="6" data-quick-m="0" class="quick-shift-btn px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-surface-950 hover:border-indigo-500 text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer">06:00</button>
-                <button type="button" data-quick-h="8" data-quick-m="0" class="quick-shift-btn px-2.5 py-1.5 rounded-lg border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-xs font-mono font-bold text-indigo-700 dark:text-indigo-300 transition cursor-pointer">08:00</button>
-                <button type="button" data-quick-h="8" data-quick-m="48" class="quick-shift-btn px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-surface-950 hover:border-indigo-500 text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer">08:48</button>
-                <button type="button" data-quick-h="12" data-quick-m="0" class="quick-shift-btn px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-surface-950 hover:border-indigo-500 text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer">12:00</button>
-              </div>
-
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label for="demo-hours" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Horas</label>
-                  <input id="demo-hours" type="number" min="0" max="24" value="8" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-white font-mono text-base font-bold focus:border-indigo-500 outline-none" />
-                </div>
-                <div>
-                  <label for="demo-minutes" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Minutos</label>
-                  <input id="demo-minutes" type="number" min="0" max="59" value="0" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-white font-mono text-base font-bold focus:border-indigo-500 outline-none" />
-                </div>
-              </div>
-            </div>
-
-            <p id="demo-rule-desc" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Regra SINDPD-SP (Banco de Horas): jornada 08:00/dia, hora extra 1,5x e feriado trabalhado 1,4x (+40% em horas: 08:00 = 11:12).
-            </p>
-          </div>
-
-          <div class="lg:col-span-5 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white p-6 space-y-4 shadow-lg shadow-indigo-900/30">
-            <div class="flex items-center justify-between text-xs text-indigo-100 font-semibold">
-              <span id="demo-card-label">Crédito por Feriado Trabalhado</span>
-              <span id="demo-badge-mult" class="px-2 py-0.5 rounded-full bg-white/15 font-mono font-bold">1,4x</span>
-            </div>
-
-            <div>
-              <p id="demo-result-time" class="font-mono text-4xl sm:text-5xl font-extrabold tracking-tight text-emerald-300">+11:12</p>
-              <p id="demo-result-formula" class="text-xs text-indigo-100 font-mono mt-1.5">08:00 × 1,40 = +11:12 (+03:12 bônus)</p>
-            </div>
-
-            <div class="pt-3 border-t border-white/15 flex items-center justify-between text-xs">
-              <span class="text-indigo-100">Equivalência em folga</span>
-              <span id="demo-result-days" class="font-mono font-bold text-white">1,4 dias</span>
-            </div>
-
-            <div class="space-y-2">
-              <a
-                id="demo-save-link"
-                href="app.html?mode=signup&amp;preset=sindpd&amp;cat=holiday&amp;h=8&amp;m=0"
-                class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs transition"
-              >
-                <span id="demo-save-text">
-                  <span class="sh-session-default-label">Salvar isso na minha conta</span>
-                  <span class="sh-session-auth-label">Ir para o Painel</span>
-                </span>
-                <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </a>
-              <a
-                id="demo-guest-link"
-                href="app.html?mode=guest&amp;preset=sindpd&amp;cat=holiday&amp;h=8&amp;m=0"
-                class="sh-session-hide w-full inline-flex items-center justify-center py-1.5 text-xs font-semibold text-indigo-100 hover:text-white underline decoration-white/40 transition"
-              >
-                Pré-lançar agora sem criar conta
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 3. RECURSOS ESSENCIAIS (SEM REPETIÇÃO) ==================== -->
-    <section id="recursos" class="scroll-mt-20 py-12 sm:py-16 border-t border-slate-200/80 dark:border-slate-800/80">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div class="text-center max-w-2xl mx-auto space-y-2 reveal">
-          <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Feito para o dia a dia</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">O que o aplicativo resolve por você</h2>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          <div class="reveal rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-2.5">
-            <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" /></svg>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Minutos Inteiros &amp; Ponto</h3>
-            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Calcule pela batida de ponto (entrada, pausa e saída) ou lance durações como <span class="font-mono font-semibold">08:48</span> sem distorções decimais.
-            </p>
-          </div>
-
-          <div class="reveal rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-2.5" style="--reveal-delay: 50ms;">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Acordos &amp; Modo Personalizado</h3>
-            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Regras de sindicatos e ramos já prontas, com liberdade para ajustar a jornada, o bônus e a validade do seu acordo.
-            </p>
-          </div>
-
-          <div class="reveal rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-2.5" style="--reveal-delay: 100ms;">
-            <div class="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 flex items-center justify-center">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18" /></svg>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Folga em Vários Dias + Feriados</h3>
-            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Marque múltiplos dias salteados no mini calendário com feriados da sua UF e receba avisos inteligentes de pontes para emendar.
-            </p>
-          </div>
-
-          <div class="reveal rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-2.5" style="--reveal-delay: 50ms;">
-            <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">O que vence primeiro, sai primeiro</h3>
-            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Suas folgas descontam primeiro as horas que vencem antes. O alerta só acende quando realmente existe crédito em aberto prestes a vencer.
-            </p>
-          </div>
-
-          <div class="reveal rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-2.5" style="--reveal-delay: 100ms;">
-            <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 flex items-center justify-center">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Virada de Ciclo &amp; Histórico</h3>
-            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Encerre ciclos antigos levando seu saldo acumulado com prazos preservados e consulte extratos anteriores quando precisar.
-            </p>
-          </div>
-
-          <div class="reveal rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-2.5" style="--reveal-delay: 150ms;">
-            <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Sem Internet + Modo Discreto</h3>
-            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Funciona sem internet com sincronização automática ao reconectar e botão rápido para ocultar saldos em telas compartilhadas.
-            </p>
-          </div>
-        </div>
-
-        <!-- Faixa Única de Exportação & Comunicação -->
-        <div class="reveal rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 px-5 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div class="text-center md:text-left">
-            <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Exportações &amp; Envio</p>
-            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Gere comprovantes ou mensagens prontas em 1 clique</p>
-          </div>
-          <div class="flex flex-wrap items-center justify-center gap-2">
-            <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-900/60 text-xs font-bold text-rose-700 dark:text-rose-300">PDF Executivo</span>
-            <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-900/60 text-xs font-bold text-emerald-700 dark:text-emerald-300">Excel (.xlsx) &amp; CSV</span>
-            <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-900/60 text-xs font-bold text-indigo-700 dark:text-indigo-300">Agenda .ICS</span>
-            <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300">JSON &amp; XML RH</span>
-            <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200/70 dark:border-sky-900/60 text-xs font-bold text-sky-700 dark:text-sky-300">WhatsApp &amp; E-mail</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 4. COMPARATIVO + INSTALAÇÃO PWA ==================== -->
-    <section id="comparativo" class="scroll-mt-20 py-12 sm:py-16 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-surface-900/30">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div class="text-center max-w-2xl mx-auto space-y-2 reveal">
-          <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Comparativo prático</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Por que trocar a planilha pelo SaldoHoras</h2>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="reveal rounded-3xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <span class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold">✕</span>
-              <div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Planilha Manual</h3>
-                <p class="text-xs text-slate-600 dark:text-slate-400">Fórmulas frágeis e consulta difícil</p>
-              </div>
-            </div>
-            <ul class="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
-              <li>• Somas em decimal viram diferença de minutos no fechamento.</li>
-              <li>• Folgas soltas não mostram quais créditos antigos ainda restam.</li>
-              <li>• Ruim de abrir e preencher rapidamente pelo celular.</li>
-              <li>• Depende de atualização manual anual de datas e textos ao gestor.</li>
-            </ul>
-          </div>
-
-          <div class="reveal rounded-3xl bg-gradient-to-br from-indigo-600/10 via-white to-emerald-500/10 dark:from-indigo-950/60 dark:via-surface-900 dark:to-emerald-950/30 border-2 border-indigo-500/40 dark:border-indigo-500/50 p-6 space-y-4 shadow-lg shadow-indigo-950/10" style="--reveal-delay: 80ms;">
-            <div class="flex items-center justify-between pb-3 border-b border-indigo-200/60 dark:border-slate-800">
-              <div class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">✓</span>
-                <div>
-                  <h3 class="text-base font-bold text-slate-900 dark:text-white">SaldoHoras</h3>
-                  <p class="text-xs text-indigo-700 dark:text-indigo-300 font-medium">Celular e computador sincronizados</p>
-                </div>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs font-bold">Gratuito</span>
-            </div>
-            <ul class="space-y-2.5 text-sm text-slate-700 dark:text-slate-200">
-              <li>• Conta em minutos exatos, com os bônus já aplicados.</li>
-              <li>• Mostra na hora quais horas vencem primeiro.</li>
-              <li>• App instalável no iPhone e Android + painel amplo em 2 colunas no PC.</li>
-              <li>• Só você vê seus dados, e pode exportar quando quiser.</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Guia Compacto de Instalação PWA -->
-        <div id="instalar" class="scroll-mt-20 reveal rounded-3xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-7 space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Sem loja de aplicativos</span>
-              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Instale direto na tela inicial do celular</h3>
-            </div>
-            <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-surface-950 border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
-              <button type="button" data-pwa-os="ios" aria-pressed="true" class="pwa-os-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer">
-                iPhone (Safari)
-              </button>
-              <button type="button" data-pwa-os="android" aria-pressed="false" class="pwa-os-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
-                Android (Chrome)
-              </button>
-            </div>
-          </div>
-
-          <div id="pwa-steps-ios" class="grid grid-cols-1 sm:grid-cols-3 gap-3 animate-tab-in">
-            <div class="rounded-2xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800 p-4 space-y-1">
-              <span class="font-mono text-xs font-extrabold text-indigo-600 dark:text-indigo-400">1. Abra o App</span>
-              <p class="text-xs text-slate-600 dark:text-slate-400">Acesse <strong>SaldoHoras</strong> pelo Safari no iPhone.</p>
-            </div>
-            <div class="rounded-2xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800 p-4 space-y-1">
-              <span class="font-mono text-xs font-extrabold text-indigo-600 dark:text-indigo-400">2. Toque em Compartilhar</span>
-              <p class="text-xs text-slate-600 dark:text-slate-400">Use o ícone de compartilhamento na barra inferior.</p>
-            </div>
-            <div class="rounded-2xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800 p-4 space-y-1">
-              <span class="font-mono text-xs font-extrabold text-emerald-700 dark:text-emerald-400">3. Tela de Início</span>
-              <p class="text-xs text-slate-600 dark:text-slate-400">Escolha <strong>Adicionar à Tela de Início</strong> para abrir em tela cheia.</p>
-            </div>
-          </div>
-
-          <div id="pwa-steps-android" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 animate-tab-in">
-            <div class="rounded-2xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800 p-4 space-y-1">
-              <span class="font-mono text-xs font-extrabold text-indigo-600 dark:text-indigo-400">1. Abra no Chrome</span>
-              <p class="text-xs text-slate-600 dark:text-slate-400">Acesse o aplicativo pelo Google Chrome no Android.</p>
-            </div>
-            <div class="rounded-2xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800 p-4 space-y-1">
-              <span class="font-mono text-xs font-extrabold text-indigo-600 dark:text-indigo-400">2. Abra o menu (⋮)</span>
-              <p class="text-xs text-slate-600 dark:text-slate-400">Toque nos três pontinhos no canto superior direito.</p>
-            </div>
-            <div class="rounded-2xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800 p-4 space-y-1">
-              <span class="font-mono text-xs font-extrabold text-emerald-700 dark:text-emerald-400">3. Instalar app</span>
-              <p class="text-xs text-slate-600 dark:text-slate-400">Confirme em <strong>Instalar aplicativo</strong> e use inclusive offline.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 5. FAQ OBJETIVO + CTA FINAL ==================== -->
-    <section id="faq" class="scroll-mt-20 py-12 sm:py-16 border-t border-slate-200/80 dark:border-slate-800/80">
-      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div class="text-center space-y-2 reveal">
-          <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Dúvidas frequentes</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Respostas rápidas</h2>
-        </div>
-
-        <div class="space-y-3 reveal">
-          <div class="faq-item rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <button type="button" aria-expanded="false" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer">
-              <span class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Posso experimentar o app antes de criar minha conta?</span>
-              <svg aria-hidden="true" class="faq-chevron w-5 h-5 text-slate-500 dark:text-slate-400 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-            </button>
-            <div class="faq-panel">
-              <div class="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Sim. No botão <strong>Testar sem criar conta</strong> você usa tudo localmente neste aparelho e pode migrar seus registros para a nuvem depois sem perder nada.
-              </div>
-            </div>
-          </div>
-
-          <div class="faq-item rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <button type="button" aria-expanded="false" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer">
-              <span class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Outras pessoas ou empresas conseguem ver meus lançamentos?</span>
-              <svg aria-hidden="true" class="faq-chevron w-5 h-5 text-slate-500 dark:text-slate-400 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-            </button>
-            <div class="faq-panel">
-              <div class="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Não. Cada conta é separada das outras: somente você acessa seus horários, ajustes e exportações.
-              </div>
-            </div>
-          </div>
-
-          <div class="faq-item rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <button type="button" aria-expanded="false" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer">
-              <span class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">O calendário de feriados altera ou apaga registros que já lancei?</span>
-              <svg aria-hidden="true" class="faq-chevron w-5 h-5 text-slate-500 dark:text-slate-400 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-            </button>
-            <div class="faq-panel">
-              <div class="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Nunca. Ele serve para consulta de feriados nacionais/estaduais e adição pontual apenas dos dias em que você trabalhou, bloqueando duplicidades.
-              </div>
-            </div>
-          </div>
-
-          <div class="faq-item rounded-2xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <button type="button" aria-expanded="false" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer">
-              <span class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">E quando fechar o ciclo do banco de horas na empresa?</span>
-              <svg aria-hidden="true" class="faq-chevron w-5 h-5 text-slate-500 dark:text-slate-400 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-            </button>
-            <div class="faq-panel">
-              <div class="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Use <strong>Ciclos e Histórico</strong> no perfil para arquivar o ciclo anterior, zerar ou levar seu saldo remanescente e gerar relatórios em PDF/Excel para conferência.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- CTA Final Compacto -->
-        <div class="reveal rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white p-7 sm:p-10 text-center space-y-4 shadow-2xl shadow-indigo-950/30 relative overflow-hidden">
-          <div class="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden="true"></div>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight relative z-10">
-            Pronto para deixar a planilha para trás?
-          </h2>
-          <p class="text-sm text-indigo-100 max-w-lg mx-auto relative z-10">
-            Comece gratuitamente agora em menos de 1 minuto no computador ou direto do celular.
-          </p>
-          <div class="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3 relative z-10">
-            <a
-              id="footer-signup-btn"
-              href="app.html?mode=signup"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-white text-indigo-700 hover:bg-indigo-50 font-extrabold text-sm shadow-lg transition"
-            >
-              <span id="footer-signup-text">
-                <span class="sh-session-default-label">Criar conta grátis</span>
-                <span class="sh-session-auth-label">Ir para o Painel</span>
-              </span>
-              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
+    <!-- ==================== TOPO ==================== -->
+    <section class="sh-hero-section">
+      <div class="sh-box sh-top">
+        <div class="sh-hero-copy">
+          <h1 class="sh-hero-title">Seu banco de&nbsp;horas, <span class="sh-hl">sem nenhuma <span class="sh-nw">hora esquecida</span></span></h1>
+          <p class="sh-lead">Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH.</p>
+
+          <div class="sh-cta">
+            <a id="hero-signup-btn" href="app.html?mode=signup" class="sh-btn sh-btn-main">
+              <span class="sh-session-default-label">Criar conta grátis</span><span class="sh-session-auth-label">Abrir o app</span>
             </a>
-            <a
-              id="footer-guest-btn"
-              href="app.html?mode=guest"
-              class="sh-session-hide w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 rounded-2xl border border-white/30 bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition"
-            >
-              Testar sem conta
-            </a>
+            <a id="hero-guest-link" href="app.html?mode=guest" class="sh-session-hide sh-btn sh-btn-line">Testar sem criar conta</a>
           </div>
+          <p id="hero-guest-row" class="sh-session-hide sh-hero-extra">
+            <span>Já tem conta? <a id="hero-login-btn" href="app.html?mode=login">Entrar</a></span>
+          </p>
+          <p class="sh-note">É grátis e não tem anúncio. Funciona no celular e no computador.</p>
+        </div>
+
+        <figure class="sh-phone">
+        <img class="sh-shot dark:hidden" src="./assets/shots/celular-claro-420.webp" srcset="./assets/shots/celular-claro-420.webp 420w, ./assets/shots/celular-claro-640.webp 640w" sizes="(min-width: 900px) 280px, (min-width: 640px) 300px, 78vw" width="420" height="700" loading="lazy" decoding="async" alt="Tela do SaldoHoras no celular, com dados de exemplo: saldo de 47 horas e 51 minutos, aviso de 4 horas para vencer e a lista de lançamentos." />
+        <img class="sh-shot hidden dark:block" src="./assets/shots/celular-escuro-420.webp" srcset="./assets/shots/celular-escuro-420.webp 420w, ./assets/shots/celular-escuro-640.webp 640w" sizes="(min-width: 900px) 280px, (min-width: 640px) 300px, 78vw" width="420" height="700" loading="lazy" decoding="async" alt="Tela do SaldoHoras no celular, com dados de exemplo: saldo de 47 horas e 51 minutos, aviso de 4 horas para vencer e a lista de lançamentos." />
+          <figcaption>O app no celular, com dados de exemplo.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ==================== SIMULADOR ==================== -->
+    <section id="simulador" class="sh-section">
+      <div class="sh-box">
+        <h2>Quanto vale a hora que você fez?</h2>
+        <p class="sh-sub">Escolha a regra e o tempo. Confira no seu contrato ou acordo, porque a regra da sua empresa pode ser outra.</p>
+
+        <div class="sh-sim">
+          <div class="sh-sim-form">
+            <label for="demo-union">Sua regra</label>
+            <select id="demo-union" class="sh-field">
+              <option value="sindpd" selected>SINDPD-SP, TI (feriado vale 1,4x)</option>
+              <option value="industria">Indústria e metalúrgicos (2x, dia de 8h24)</option>
+              <option value="bancarios">Bancários (2x, dia de 6h)</option>
+              <option value="saude">Saúde e clínicas (2x)</option>
+              <option value="comercio">Comércio e varejo (1x)</option>
+              <option value="servicos">Acordo individual CLT (1 por 1)</option>
+            </select>
+
+            <span class="sh-label" id="sh-tipo">O que foi</span>
+            <div class="sh-chips" role="group" aria-labelledby="sh-tipo">
+              <button type="button" data-sim-cat="holiday" aria-pressed="true" class="sim-cat-btn sh-chip">Feriado</button>
+              <button type="button" data-sim-cat="overtime" aria-pressed="false" class="sim-cat-btn sh-chip">Hora extra</button>
+            </div>
+
+            <span class="sh-label" id="sh-tempo">Quanto tempo</span>
+            <div class="sh-chips" role="group" aria-labelledby="sh-tempo">
+              <button type="button" data-quick-h="4" data-quick-m="0" aria-pressed="false" class="quick-shift-btn sh-chip">04:00</button>
+              <button type="button" data-quick-h="6" data-quick-m="0" aria-pressed="false" class="quick-shift-btn sh-chip">06:00</button>
+              <button type="button" data-quick-h="8" data-quick-m="0" aria-pressed="true" class="quick-shift-btn sh-chip">08:00</button>
+              <button type="button" data-quick-h="8" data-quick-m="24" aria-pressed="false" class="quick-shift-btn sh-chip">08:24</button>
+              <button type="button" data-quick-h="12" data-quick-m="0" aria-pressed="false" class="quick-shift-btn sh-chip">12:00</button>
+            </div>
+            <div class="sh-two">
+              <div><label for="demo-hours">Horas</label><input id="demo-hours" type="number" min="0" max="24" value="8" class="sh-field" /></div>
+              <div><label for="demo-minutes">Minutos</label><input id="demo-minutes" type="number" min="0" max="59" value="0" class="sh-field" /></div>
+            </div>
+            <p id="demo-rule-desc" class="sh-small">Regra de TI em São Paulo (SINDPD-SP): dia de 8h, hora extra vale 1,5x e feriado vale 1,4x.</p>
+          </div>
+
+          <div class="sh-result" aria-live="polite">
+            <p>Entra no seu banco</p>
+            <p id="demo-result-time" class="sh-big">+11:12</p>
+            <p id="demo-result-formula" class="sh-small">08:00 × 1,4 = 11:12</p>
+            <p class="sh-days">Dá de folga: <strong id="demo-result-days">1,4 dia</strong></p>
+            <a id="demo-save-link" href="app.html?mode=signup&amp;preset=sindpd&amp;cat=holiday&amp;h=8&amp;m=0" class="sh-btn sh-btn-main">
+              <span class="sh-session-default-label">Criar conta com esta regra</span><span class="sh-session-auth-label">Abrir o app</span>
+            </a>
+            <a id="demo-guest-link" href="app.html?mode=guest&amp;preset=sindpd&amp;cat=holiday&amp;h=8&amp;m=0" class="sh-session-hide sh-link">Lançar isso sem cadastro</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== O QUE FAZ ==================== -->
+    <section id="recursos" class="sh-section">
+      <div class="sh-box">
+        <h2>O que dá para fazer</h2>
+        <dl class="sh-list">
+          <div><dt>Anotar do seu jeito</dt><dd>Ponha a entrada, a pausa e a saída e o app faz a conta. Ou anote direto quanto tempo foi.</dd></div>
+          <div><dt>Saber o que vence</dt><dd>A folga desconta primeiro as horas que vencem antes. Quando o prazo está perto, aparece um aviso na tela.</dd></div>
+          <div><dt>Usar a regra do seu acordo</dt><dd>Já vêm regras de alguns sindicatos e ramos. Você pode mudar a jornada, o quanto vale a hora e o prazo.</dd></div>
+          <div><dt>Marcar folga</dt><dd>Escolha um ou mais dias no calendário, que mostra os feriados do seu estado.</dd></div>
+          <div><dt>Mandar para o RH</dt><dd>Sai um texto pronto para WhatsApp ou e-mail. Se pedirem arquivo, tem PDF e Excel.</dd></div>
+          <div><dt>Anotar sem internet</dt><dd>Funciona sem sinal. Com conta, o que você anotou é enviado quando a internet volta.</dd></div>
+        </dl>
+
+        <figure class="sh-desk">
+        <img class="sh-shot dark:hidden" src="./assets/shots/computador-claro-960.webp" srcset="./assets/shots/computador-claro-960.webp 960w, ./assets/shots/computador-claro-1600.webp 1600w" sizes="(min-width: 1088px) 1040px, 94vw" width="960" height="624" loading="lazy" decoding="async" alt="Tela do SaldoHoras no computador, com dados de exemplo: saldo à esquerda, próximos prazos embaixo dele e a lista de lançamentos à direita." />
+        <img class="sh-shot hidden dark:block" src="./assets/shots/computador-escuro-960.webp" srcset="./assets/shots/computador-escuro-960.webp 960w, ./assets/shots/computador-escuro-1600.webp 1600w" sizes="(min-width: 1088px) 1040px, 94vw" width="960" height="624" loading="lazy" decoding="async" alt="Tela do SaldoHoras no computador, com dados de exemplo: saldo à esquerda, próximos prazos embaixo dele e a lista de lançamentos à direita." />
+          <figcaption>No computador, o saldo e os prazos ficam ao lado da lista.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ==================== INSTALAR ==================== -->
+    <section class="sh-section">
+      <div id="instalar" class="sh-box sh-narrow">
+        <h2>Colocar na tela do celular</h2>
+        <p class="sh-sub">Não precisa de loja de aplicativos.</p>
+        <div class="sh-chips" role="group" aria-label="Qual é o seu celular">
+          <button type="button" data-pwa-os="ios" aria-pressed="true" class="pwa-os-btn sh-chip">iPhone (Safari)</button>
+          <button type="button" data-pwa-os="android" aria-pressed="false" class="pwa-os-btn sh-chip">Android (Chrome)</button>
+        </div>
+        <ol id="pwa-steps-ios" class="sh-steps">
+          <li>Abra o app no <strong>Safari</strong> pelo botão abaixo.</li>
+          <li>Toque no botão de compartilhar, na barra de baixo.</li>
+          <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
+        </ol>
+        <ol id="pwa-steps-android" class="sh-steps hidden">
+          <li>Abra o app no <strong>Chrome</strong> pelo botão abaixo.</li>
+          <li>Toque nos três pontinhos, no canto de cima.</li>
+          <li>Toque em <strong>Instalar aplicativo</strong>.</li>
+        </ol>
+        <div class="sh-install-next">
+          <a id="install-open-app" href="app.html" class="sh-btn sh-btn-line">Abrir o app</a>
+          <p class="sh-session-hide sh-small">Já anotou algo sem conta? <strong>Crie a conta antes de instalar.</strong> O ícone instalado, principalmente no iPhone, pode não enxergar o que ficou salvo só no navegador.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DÚVIDAS ==================== -->
+    <section id="faq" class="sh-section">
+      <div class="sh-box sh-narrow">
+        <h2>Dúvidas</h2>
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" class="faq-trigger">
+            <span>Onde ficam meus dados?</span>
+            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+          </button></h3>
+          <div class="faq-panel"><div><p>Sem conta, ficam só neste navegador: se você limpar os dados dele, eles se perdem. Com conta, ficam num servidor na internet (Supabase), com uma cópia no aparelho. Dá para começar sem conta e criar depois. O app pergunta se você quer levar o que já anotou.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" class="faq-trigger">
+            <span>Quem pode ver meus lançamentos?</span>
+            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+          </button></h3>
+          <div class="faq-panel"><div><p>Outros usuários não veem. Sua empresa só recebe o que você enviar. Quem administra o banco de dados do app tem acesso técnico ao que está na nuvem.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" class="faq-trigger">
+            <span>O SaldoHoras substitui o ponto da empresa?</span>
+            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+          </button></h3>
+          <div class="faq-panel"><div><p>Não. Serve para você conferir suas horas e conversar com o RH. O registro que vale é o da empresa.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" class="faq-trigger">
+            <span>Ele me avisa antes de as horas vencerem?</span>
+            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+          </button></h3>
+          <div class="faq-panel"><div><p>O aviso aparece quando você abre o app. Ele não manda notificação. Se quiser um lembrete, use <strong>Salvar na Agenda</strong> no menu de exportar: o prazo vai para a sua agenda com aviso 15 dias antes. Alguns aplicativos de agenda usam o aviso padrão deles.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <h3><button type="button" aria-expanded="false" class="faq-trigger">
+            <span>E quando a empresa fechar o ciclo?</span>
+            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+          </button></h3>
+          <div class="faq-panel"><div><p>Abra <strong>Ciclos e Histórico</strong> no seu perfil. O ciclo que acabou fica guardado e você escolhe se o saldo vai para o próximo ou se começa do zero.</p></div></div>
         </div>
       </div>
     </section>
   </main>
 
   <!-- ==================== RODAPÉ ==================== -->
-  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-7">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
-      <div class="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
-        <img src="./assets/icons/icon.svg" alt="" width="32" height="32" class="w-6 h-6">
-        <span>SaldoHoras</span>
-        <span class="text-slate-500 dark:text-slate-400">•</span>
-        <span id="footer-year">2026</span>
-      </div>
-      <div class="flex flex-wrap items-center justify-center gap-5">
-        <a href="#simulador" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Simulador</a>
-        <a href="#recursos" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Recursos</a>
-        <a href="#comparativo" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Comparativo</a>
-        <a href="#instalar" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Instalar no celular</a>
-        <a href="app.html?mode=login" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Entrar no App</a>
+  <footer class="sh-footer">
+    <div class="sh-box sh-foot">
+      <p>SaldoHoras <span id="footer-year">2026</span></p>
+      <div class="sh-foot-links">
+        <a href="#simulador">Simulador</a>
+        <a href="#recursos">O que faz</a>
+        <a href="#instalar">Instalar no celular</a>
+        <a href="app.html?mode=login">Entrar no app</a>
       </div>
     </div>
   </footer>
@@ -1207,7 +352,7 @@
     id="btn-back-to-top"
     type="button"
     aria-label="Voltar ao topo"
-    class="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-indigo-600/80 sm:bg-indigo-600 hover:bg-indigo-500 backdrop-blur-sm text-white shadow-lg shadow-indigo-900/30 flex items-center justify-center opacity-0 pointer-events-none translate-y-3 transition-all duration-300 cursor-pointer"
+    class="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center opacity-0 pointer-events-none translate-y-3 transition-all duration-300 cursor-pointer"
   >
     <svg aria-hidden="true" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
@@ -1250,37 +395,37 @@
           holidayMult: 1.4,
           overtimeMult: 1.5,
           dailyMinutes: 480,
-          desc: 'Regra SINDPD-SP (Banco de Horas): jornada 08:00/dia, hora extra 1,5x e feriado trabalhado 1,4x (+40% em horas: 08:00 = 11:12).'
+          desc: 'Regra de TI em São Paulo (SINDPD-SP): dia de 8h, hora extra vale 1,5x e feriado vale 1,4x.'
         },
         industria: {
           holidayMult: 2.0,
           overtimeMult: 1.5,
-          dailyMinutes: 528,
-          desc: 'Perfil Indústria / Metalúrgicos: jornada 08:48/dia (44h seg–sex), extra 1,5x e feriado em dobro (2,0x / +100%).'
+          dailyMinutes: 504,
+          desc: 'Indústria e metalúrgicos: dia de 8h24, hora extra vale 1,5x e feriado vale o dobro.'
         },
         bancarios: {
           holidayMult: 2.0,
           overtimeMult: 1.5,
           dailyMinutes: 360,
-          desc: 'Perfil Bancários / Financeiro: jornada 06:00/dia (30h/sem), extra 1,5x e feriado 2,0x (+100%).'
+          desc: 'Bancários: dia de 6h, hora extra vale 1,5x e feriado vale o dobro.'
         },
         saude: {
           holidayMult: 2.0,
           overtimeMult: 1.5,
           dailyMinutes: 360,
-          desc: 'Perfil Saúde / Clínicas: referência 06:00/dia (editável para 12:00 em escala 12x36), extra 1,5x e feriado 2,0x.'
+          desc: 'Saúde e clínicas: dia de 6h (dá para mudar para 12h na escala 12x36), hora extra vale 1,5x e feriado vale o dobro.'
         },
         comercio: {
           holidayMult: 1.0,
           overtimeMult: 1.5,
-          dailyMinutes: 440,
-          desc: 'Perfil Comércio & Varejo: jornada 07:20/dia (6x1), extra 1,5x e compensação simples de feriado 1,0x (1:1).'
+          dailyMinutes: 504,
+          desc: 'Comércio e varejo: dia de 8h24, hora extra vale 1,5x e o feriado é compensado 1 por 1.'
         },
         servicos: {
           holidayMult: 1.0,
           overtimeMult: 1.0,
           dailyMinutes: 480,
-          desc: 'Acordo Individual CLT (1:1): compensação 1,0x sobre jornada de 08:00/dia, ajustável livremente dentro do app.'
+          desc: 'Acordo individual CLT: dia de 8h e tudo compensado 1 por 1. Dá para mudar no app.'
         }
       };
 
@@ -1303,11 +448,7 @@
 
       function highlightQuickShift(h, m) {
         quickShiftBtns.forEach(function (btn) {
-          var isMatch = Number(btn.dataset.quickH) === h && Number(btn.dataset.quickM) === m;
-          btn.setAttribute('aria-pressed', String(isMatch));
-          btn.className = isMatch
-            ? 'quick-shift-btn px-2.5 py-1.5 rounded-lg border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-xs font-mono font-bold text-indigo-700 dark:text-indigo-300 transition cursor-pointer'
-            : 'quick-shift-btn px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-surface-950 hover:border-indigo-500 text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer';
+          btn.setAttribute('aria-pressed', String(Number(btn.dataset.quickH) === h && Number(btn.dataset.quickM) === m));
         });
       }
 
@@ -1319,28 +460,17 @@
         var m = Math.max(0, Math.min(59, parseInt(minutesInput.value, 10) || 0));
         var workedMins = h * 60 + m;
         var creditMins = Math.round(workedMins * mult);
-        var bonusMins = Math.max(0, creditMins - workedMins);
         var daysEq = (creditMins / preset.dailyMinutes).toFixed(1).replace('.', ',');
-        var multStr = mult.toFixed(1).replace('.', ',');
+        var multStr = String(mult).replace('.', ',');
 
-        var cardLabelEl = document.getElementById('demo-card-label');
         var resultEl = document.getElementById('demo-result-time');
-        var badgeEl = document.getElementById('demo-badge-mult');
         var formulaEl = document.getElementById('demo-result-formula');
         var daysEl = document.getElementById('demo-result-days');
         var descEl = document.getElementById('demo-rule-desc');
 
-        if (cardLabelEl) {
-          cardLabelEl.textContent = activeSimCat === 'overtime' ? 'Crédito por Hora Extra' : 'Crédito por Feriado Trabalhado';
-        }
         if (resultEl) resultEl.textContent = '+' + formatHHMM(creditMins);
-        if (badgeEl) badgeEl.textContent = multStr + 'x';
-        if (formulaEl) {
-          formulaEl.textContent = bonusMins > 0
-            ? formatHHMM(workedMins) + ' × ' + mult.toFixed(2).replace('.', ',') + ' = +' + formatHHMM(creditMins) + ' (+' + formatHHMM(bonusMins) + ' bônus)'
-            : formatHHMM(workedMins) + ' × 1,00 = +' + formatHHMM(creditMins) + ' (compensação 1:1)';
-        }
-        if (daysEl) daysEl.textContent = daysEq + ' dias';
+        if (formulaEl) formulaEl.textContent = formatHHMM(workedMins) + ' × ' + multStr + ' = ' + formatHHMM(creditMins);
+        if (daysEl) daysEl.textContent = daysEq + (Number(daysEq.replace(',', '.')) < 2 ? ' dia' : ' dias');
         if (descEl) descEl.textContent = preset.desc;
 
         highlightQuickShift(h, m);
@@ -1353,11 +483,6 @@
           demoGuestLink.href = 'app.html?mode=guest&' + query;
         }
 
-        if (animate && resultEl) {
-          resultEl.classList.remove('animate-pop');
-          void resultEl.offsetWidth;
-          resultEl.classList.add('animate-pop');
-        }
       }
 
       simCatBtns.forEach(function (btn) {
@@ -1366,9 +491,6 @@
           simCatBtns.forEach(function (b) {
             var active = b.dataset.simCat === activeSimCat;
             b.setAttribute('aria-pressed', String(active));
-            b.className = active
-              ? 'sim-cat-btn py-1.5 rounded-lg bg-indigo-600 text-white transition cursor-pointer'
-              : 'sim-cat-btn py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition cursor-pointer';
           });
           updateDemoCalculator(true);
         });
@@ -1386,157 +508,7 @@
       updateDemoCalculator(false);
 
       // =========================================================================
-      // 3. ALTERNADOR CELULAR / COMPUTADOR + INTERAÇÕES DOS MOCKUPS
-      // =========================================================================
-      var deviceBtns = document.querySelectorAll('.device-preview-btn');
-      var mobileDevicePanel = document.getElementById('preview-device-mobile');
-      var desktopDevicePanel = document.getElementById('preview-device-desktop');
-      var deviceHint = document.getElementById('preview-device-hint');
-
-      deviceBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var target = btn.dataset.devicePreview;
-          deviceBtns.forEach(function (b) {
-            var active = b.dataset.devicePreview === target;
-            b.setAttribute('aria-pressed', String(active));
-            b.className = active
-              ? 'device-preview-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
-              : 'device-preview-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
-          });
-          if (mobileDevicePanel) mobileDevicePanel.classList.toggle('hidden', target !== 'mobile');
-          if (desktopDevicePanel) desktopDevicePanel.classList.toggle('hidden', target !== 'desktop');
-          if (deviceHint) {
-            deviceHint.innerHTML = target === 'mobile'
-              ? '<span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span><span>Toque em <strong>Extrato</strong>, <strong>Feriados</strong>, <strong>Gráficos</strong> ou <strong>RH</strong> no celular acima</span>'
-              : '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span><span>Clique nas <strong>abas</strong>, digite na <strong>busca</strong> ou teste o <strong>olho de privacidade</strong> acima</span>';
-          }
-        });
-      });
-
-      // Abas clicáveis na prévia Desktop Web (Extrato / Feriados / Gráficos / RH)
-      var webTabBtns = document.querySelectorAll('.web-mock-tab-btn');
-      var webScreens = document.querySelectorAll('.web-mock-screen');
-      webTabBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var tab = btn.dataset.webTab;
-          webTabBtns.forEach(function (b) {
-            var active = b.dataset.webTab === tab;
-            b.className = active
-              ? 'web-mock-tab-btn px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300 cursor-pointer transition'
-              : 'web-mock-tab-btn px-1.5 py-0.5 rounded-md text-slate-400 hover:text-white cursor-pointer transition';
-          });
-          webScreens.forEach(function (scr) {
-            scr.classList.toggle('hidden', scr.id !== 'web-screen-' + tab);
-          });
-        });
-      });
-
-      // Modo Privacidade interativo na prévia Web
-      var desktopEyeBtn = document.getElementById('desktop-mock-eye-btn');
-      var desktopCardEyeBtn = document.getElementById('desktop-mock-card-eye-btn');
-      var desktopPrivacyHidden = false;
-
-      function toggleDesktopPrivacy() {
-        desktopPrivacyHidden = !desktopPrivacyHidden;
-        document.querySelectorAll('.mock-secret-val').forEach(function (el) {
-          el.textContent = desktopPrivacyHidden ? '•••••' : el.dataset.real;
-        });
-        [desktopEyeBtn, desktopCardEyeBtn].forEach(function (btn) {
-          if (btn) btn.setAttribute('aria-pressed', String(desktopPrivacyHidden));
-        });
-        if (desktopEyeBtn) {
-          desktopEyeBtn.classList.toggle('border-indigo-400', desktopPrivacyHidden);
-          desktopEyeBtn.classList.toggle('text-indigo-300', desktopPrivacyHidden);
-        }
-      }
-      if (desktopEyeBtn) desktopEyeBtn.addEventListener('click', toggleDesktopPrivacy);
-      if (desktopCardEyeBtn) desktopCardEyeBtn.addEventListener('click', toggleDesktopPrivacy);
-
-      // Filtros e busca em tempo real na prévia Web
-      var webFilterBtns = document.querySelectorAll('.web-mock-filter');
-      var webMockCards = document.querySelectorAll('.web-mock-card');
-      var webMockCount = document.getElementById('web-mock-count');
-      var webMockSearch = document.getElementById('web-mock-search');
-      var currentWebFilter = 'all';
-
-      function normalizeSearchText(str) {
-        return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-      }
-
-      function applyWebMockFilters() {
-        var q = normalizeSearchText(webMockSearch && webMockSearch.value ? webMockSearch.value : '');
-        var visible = 0;
-        webMockCards.forEach(function (card) {
-          var tags = (card.dataset.tags || '').split(' ');
-          var hay = normalizeSearchText((card.dataset.search || '') + ' ' + (card.textContent || ''));
-          var tagMatch = currentWebFilter === 'all' || tags.indexOf(currentWebFilter) !== -1;
-          var textMatch = !q || hay.indexOf(q) !== -1;
-          var show = tagMatch && textMatch;
-          card.classList.toggle('hidden', !show);
-          if (show) visible += 1;
-        });
-        if (webMockCount) {
-          webMockCount.textContent = visible + ' de ' + webMockCards.length + ' registros';
-        }
-      }
-
-      webFilterBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          currentWebFilter = btn.dataset.webFilter || 'all';
-          webFilterBtns.forEach(function (b) {
-            var active = b.dataset.webFilter === currentWebFilter;
-            b.className = active
-              ? 'web-mock-filter px-2 py-0.5 rounded-full bg-indigo-600 text-white transition cursor-pointer'
-              : 'web-mock-filter px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition cursor-pointer';
-          });
-          applyWebMockFilters();
-        });
-      });
-      if (webMockSearch) {
-        webMockSearch.addEventListener('input', applyWebMockFilters);
-      }
-
-      // Abas clicáveis no mockup mobile (Extrato / Feriados / Gráficos / RH)
-      var mockTabBtns = document.querySelectorAll('.mock-tab-btn');
-      var mockScreens = document.querySelectorAll('.mock-screen');
-      mockTabBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var tab = btn.dataset.mockTab;
-          mockTabBtns.forEach(function (b) {
-            var active = b.dataset.mockTab === tab;
-            b.setAttribute('aria-pressed', String(active));
-            b.classList.toggle('text-indigo-400', active);
-            b.classList.toggle('text-slate-400', !active);
-          });
-          mockScreens.forEach(function (scr) {
-            scr.classList.toggle('hidden', scr.id !== 'mock-screen-' + tab);
-          });
-        });
-      });
-
-      // Contador animado no saldo do celular
-      (function animateBalance() {
-        var el = document.getElementById('mock-balance-counter');
-        if (!el) return;
-        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var targetMinutes = 88 * 60 + 48;
-        if (reduced) {
-          el.textContent = '+' + formatHHMM(targetMinutes);
-          return;
-        }
-        var duration = 850;
-        var start = performance.now();
-        function step(now) {
-          var progress = Math.min(1, (now - start) / duration);
-          var eased = 1 - Math.pow(1 - progress, 3);
-          el.textContent = '+' + formatHHMM(Math.round(targetMinutes * eased));
-          if (progress < 1) requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-      })();
-
-      // =========================================================================
-      // 4. SELETOR DE INSTALAÇÃO PWA E FAQ ACESSÍVEL
+      // 3. SELETOR DE INSTALAÇÃO PWA E FAQ ACESSÍVEL
       // =========================================================================
       var pwaBtns = document.querySelectorAll('.pwa-os-btn');
       var pwaIos = document.getElementById('pwa-steps-ios');
@@ -1548,9 +520,6 @@
           pwaBtns.forEach(function (b) {
             var active = b.dataset.pwaOs === os;
             b.setAttribute('aria-pressed', String(active));
-            b.className = active
-              ? 'pwa-os-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
-              : 'pwa-os-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
           });
           if (pwaIos) pwaIos.classList.toggle('hidden', os !== 'ios');
           if (pwaAndroid) pwaAndroid.classList.toggle('hidden', os !== 'android');
@@ -1576,7 +545,7 @@
       });
 
       // =========================================================================
-      // 5. MENU MOBILE + SCROLLSPY + REVEAL + BARRA DE PROGRESSO + TOPO
+      // 4. MENU MOBILE + SCROLLSPY + TOPO
       // =========================================================================
       var mobileMenuBtn = document.getElementById('btn-mobile-menu');
       var mobileDrawer = document.getElementById('mobile-nav-drawer');
@@ -1601,7 +570,9 @@
         link.addEventListener('click', function () { setMobileMenuOpen(false); });
       });
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') setMobileMenuOpen(false);
+        if (e.key !== 'Escape' || !mobileDrawer || !mobileDrawer.classList.contains('is-open')) return;
+        setMobileMenuOpen(false);
+        mobileMenuBtn.focus();
       });
 
       var desktopNavLinks = document.querySelectorAll('.nav-link[data-section]');
@@ -1632,34 +603,11 @@
         });
       }
 
-      var revealEls = document.querySelectorAll('.reveal');
-      if ('IntersectionObserver' in window) {
-        var revealObserver = new IntersectionObserver(
-          function (entries, observer) {
-            entries.forEach(function (entry) {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
-                observer.unobserve(entry.target);
-              }
-            });
-          },
-          { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
-        );
-        revealEls.forEach(function (el) { revealObserver.observe(el); });
-      } else {
-        revealEls.forEach(function (el) { el.classList.add('is-visible'); });
-      }
-
-      var progressBar = document.getElementById('reading-progress');
       var backToTopBtn = document.getElementById('btn-back-to-top');
 
       function onScroll() {
         var doc = document.documentElement;
         var scrollTop = window.scrollY || doc.scrollTop || 0;
-        var maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-        var ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
-
-        if (progressBar) progressBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
         if (backToTopBtn) {
           var show = scrollTop > 420;
           backToTopBtn.classList.toggle('opacity-0', !show);
@@ -1679,7 +627,7 @@
       }
 
       // =========================================================================
-      // 6. DETECÇÃO SÍNCRONA + VERIFICAÇÃO LEVE DE SESSÃO ATIVA NO SUPABASE
+      // 5. SESSÃO ATIVA (lida do aparelho, sem biblioteca de login)
       // =========================================================================
       function applySessionUI(active) {
         hasActiveSession = Boolean(active);
@@ -1688,45 +636,35 @@
         var navCta = document.getElementById('nav-cta-btn');
         var mobileSignup = document.getElementById('mobile-signup-btn');
         var heroSignup = document.getElementById('hero-signup-btn');
-        var footerSignup = document.getElementById('footer-signup-btn');
 
         if (hasActiveSession) {
           if (navCta) navCta.href = 'app.html';
           if (mobileSignup) mobileSignup.href = 'app.html';
           if (heroSignup) heroSignup.href = 'app.html';
-          if (footerSignup) footerSignup.href = 'app.html';
           if (demoSaveLink) demoSaveLink.href = 'app.html';
         } else {
-          if (navCta) navCta.href = 'app.html?mode=signup';
+          if (navCta) navCta.href = 'app.html?mode=login';
           if (mobileSignup) mobileSignup.href = 'app.html?mode=signup';
           if (heroSignup) heroSignup.href = 'app.html?mode=signup';
-          if (footerSignup) footerSignup.href = 'app.html?mode=signup';
           updateDemoCalculator(false);
         }
       }
 
       applySessionUI(document.documentElement.classList.contains('sh-has-session'));
 
-      async function detectActiveSession() {
+      // A sessão fica salva neste navegador; basta reler quando ela muda em outra aba ou ao voltar pela seta
+      function refreshSessionUI() {
+        var active = false;
         try {
-          if (typeof window.supabase === 'undefined') return;
-          var sb = window.supabase.createClient(
-            'https://opctsxkugbljvghcgnvj.supabase.co',
-            'sb_publishable_nClSbvyd31jCHu1qpz4t-w_tUJ0RzUh'
-          );
-          var res = await sb.auth.getSession();
-          var data = res && res.data;
-          applySessionUI(Boolean(data && data.session && data.session.user));
-        } catch (err) {
-          // Modo offline/preview mantém detecção local
-        }
+          var parsed = JSON.parse(window.localStorage.getItem('sb-opctsxkugbljvghcgnvj-auth-token'));
+          var session = parsed && (parsed.currentSession || parsed.session || parsed);
+          active = Boolean(session && session.user && (session.refresh_token || (session.access_token && (!session.expires_at || Number(session.expires_at) * 1000 > Date.now()))));
+        } catch (e) {}
+        if (active !== hasActiveSession) applySessionUI(active);
       }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', detectActiveSession);
-      } else {
-        detectActiveSession();
-      }
+      window.addEventListener('storage', refreshSessionUI);
+      window.addEventListener('pageshow', refreshSessionUI);
     })();
   </script>
 </body>

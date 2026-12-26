@@ -12,6 +12,7 @@ import {
 import { getActiveRuleSummary } from './rules-catalog.js';
 import {
   applyMultiplierToMinutes,
+  formatMultiplier,
   computeAnalyticsSummary,
   formatDaysFromMinutes,
   formatHHMM,
@@ -43,6 +44,7 @@ export function computeExportSummary(rows = []) {
   let bonusMinutes = 0;
   let creditsCount = 0;
   let debitsCount = 0;
+  let plannedDebitsMinutes = 0;
 
   for (const item of rows) {
     const mins = Math.max(0, Math.round(Number(item.minutes) || 0));
@@ -59,6 +61,7 @@ export function computeExportSummary(rows = []) {
     } else {
       debitsMinutes += mins;
       debitsCount += 1;
+      if (item.status === 'planned') plannedDebitsMinutes += mins;
     }
   }
 
@@ -71,7 +74,8 @@ export function computeExportSummary(rows = []) {
     bonusMinutes,
     count: rows.length,
     creditsCount,
-    debitsCount
+    debitsCount,
+    plannedDebitsMinutes
   };
 }
 
@@ -122,12 +126,12 @@ function formatCleanEntryTitle(item) {
 
 function getEntryTypeDisplayLabel(item, includePlannedTag = false) {
   let base = 'Manual';
-  if (isInitialBalanceEntry(item)) base = 'Saldo Inicial';
-  else if (isWriteOffEntry(item)) base = 'Encerramento / Baixa';
-  else if (item?.category === 'holiday') base = 'Feriado Trabalhado';
-  else if (item?.category === 'overtime') base = 'Hora Extra';
-  else if (item?.category === 'time_off') base = 'Folga Compensatória';
-  else if (item?.category === 'adjustment') base = 'Ajuste de Saldo';
+  if (isInitialBalanceEntry(item)) base = 'Saldo inicial';
+  else if (isWriteOffEntry(item)) base = 'Baixa de saldo';
+  else if (item?.category === 'holiday') base = 'Feriado trabalhado';
+  else if (item?.category === 'overtime') base = 'Hora extra';
+  else if (item?.category === 'time_off') base = 'Folga';
+  else if (item?.category === 'adjustment') base = 'Ajuste de saldo';
 
   if (includePlannedTag && item?.status === 'planned') {
     return `${base} [Previsto]`;
@@ -148,9 +152,7 @@ function getCleanEntryNotes(item) {
 
 function formatRuleFactorDisplay(item) {
   if (item?.type === 'debit') return '-';
-  const mult = Number(item?.multiplier);
-  if (!Number.isFinite(mult) || mult <= 0) return '1.0x';
-  return Number.isInteger(mult) ? `${mult}.0x` : `${String(mult).replace(',', '.')}x`;
+  return formatMultiplier(item?.multiplier);
 }
 
 function formatFifoExpiryClean(bucket) {
@@ -175,11 +177,11 @@ export function generateCsvContent(chronoEntries, options = {}) {
     'Categoria',
     'Tipo',
     'Status',
-    'Horas Trabalhadas (HH:MM)',
+    'Horas trabalhadas (HH:MM)',
     'Regra',
     'Impacto (HH:MM)',
-    'Impacto Decimal (h)',
-    'Saldo Acumulado (HH:MM)',
+    'Impacto decimal (h)',
+    'Saldo acumulado (HH:MM)',
     'Vencimento',
     'Observações'
   ];
@@ -281,7 +283,8 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
   const hasProjectedDiff = globalSummary.realizedMinutes !== globalSummary.projectedMinutes;
   const hasAnyPlanned = chronoEntries.some((i) => i.status === 'planned');
 
-  const ownerName = sanitizePdfText(settings.userName || opts.userEmail || 'Colaborador');
+  const knownName = getOwnerName(settings) || opts.userEmail || '';
+  const ownerName = sanitizePdfText(knownName || 'Colaborador');
   const ruleLabel = sanitizePdfText(getActiveRuleSummary(settings));
   const todayIso = getLocalDateISO();
   const holidayMult = Number(settings.holidayMultiplier) || 1.4;
@@ -294,10 +297,10 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(14.5);
   doc.setFont('helvetica', 'bold');
-  doc.text(sanitizePdfText('SaldoHoras - Extrato de Banco de Horas & Folgas'), margin, 10.5);
+  doc.text(sanitizePdfText('SaldoHoras - Extrato do banco de horas'), margin, 10.5);
 
   const metaLine1 = sanitizePdfText(
-    `Colaborador: ${ownerName}   |   Regra: ${ruleLabel} (${settings.stateUf || 'SP'})   |   Jornada: ${formatHHMM(settings.dailyMinutes)}/dia`
+    `${knownName ? `Colaborador: ${ownerName}   |   ` : ''}Regra: ${ruleLabel} (${settings.stateUf || 'SP'})   |   Jornada: ${formatHHMM(settings.dailyMinutes)}/dia`
   );
   const metaLine2 = sanitizePdfText(
     `Escopo: ${opts.scopeLabel}   |   Emissão: ${formatDateBR(todayIso)}`
@@ -353,7 +356,9 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
     {
       title: isFilteredRecorte ? 'FOLGAS NO RECORTE' : 'FOLGAS UTILIZADAS',
       value: formatHHMM(-recorteSummary.debitsMinutes, false),
-      sub: `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}`,
+      sub: recorteSummary.plannedDebitsMinutes > 0
+        ? `inclui ${formatHHMM(recorteSummary.plannedDebitsMinutes)} previstas`
+        : `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}`,
       fill: [255, 241, 242],
       stroke: [254, 205, 211],
       titleColor: [190, 18, 60],
@@ -421,7 +426,7 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
   doc.autoTable({
     startY: cursorY,
     margin: { left: margin, right: margin, bottom: 16 },
-    head: [['Data', 'Descrição', 'Tipo', 'Horas', 'Regra', 'Impacto', 'Saldo Acum.']],
+    head: [['Data', 'Descrição', 'Tipo', 'Horas', 'Regra', 'Impacto', 'Saldo acum.']],
     body: tableRows,
     foot: [[
       'TOTAL GERAL',
@@ -484,7 +489,7 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
 
   let nextY = (doc.lastAutoTable?.finalY || cursorY) + 7;
 
-  // Tabela 2: Horas Disponíveis para Folga (Vencem Primeiro)
+  // Tabela 2: Horas disponíveis para folga (as que vencem primeiro)
   if (opts.includeFifo) {
     const analytics = computeAnalyticsSummary(globalRows, opts.remainingMap, settings.dailyMinutes, todayIso);
     if (analytics.openBuckets.length > 0) {
@@ -495,7 +500,7 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
       doc.setFontSize(9.8);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text('Horas Disponíveis para Folga (Vencem Primeiro)', margin, nextY);
+      doc.text('Horas disponíveis para folga (as que vencem primeiro)', margin, nextY);
       nextY += 4;
       doc.setFontSize(7.6);
       doc.setFont('helvetica', 'normal');
@@ -517,7 +522,7 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
       doc.autoTable({
         startY: nextY,
         margin: { left: margin, right: margin, bottom: 16 },
-        head: [['Data Origem', 'Evento', 'Crédito Inicial', 'Já Usado', 'Disponível', 'Vencimento']],
+        head: [['Data', 'Evento', 'Crédito', 'Já usado', 'Disponível', 'Vencimento']],
         body: fifoBody,
         foot: [[
           'TOTAL DISPONÍVEL',
@@ -582,7 +587,7 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
     doc.setTextColor(100, 116, 139);
     const exHoliday = formatHHMM(applyMultiplierToMinutes(480, holidayMult));
     const multText = sanitizePdfText(
-      `Regra de conversão: 08:00 em feriado (${holidayMult}x) equivalem a +${exHoliday} no banco de horas; hora extra a ${overtimeMult}x.`
+      `Regra de conversão: 08:00 em feriado (${formatMultiplier(holidayMult)}) equivalem a +${exHoliday} no banco de horas; hora extra a ${formatMultiplier(overtimeMult)}.`
     );
     doc.text(multText, margin, nextY, { maxWidth: pageW - margin * 2 });
     nextY += 6;
@@ -597,8 +602,8 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(71, 85, 105);
-    doc.text(sanitizePdfText(`${ownerName} (Colaborador)`), margin + lineW / 2, ySig + 4.5, { align: 'center' });
-    doc.text('Gestão / Recursos Humanos', margin + lineW + 24 + lineW / 2, ySig + 4.5, { align: 'center' });
+    doc.text(sanitizePdfText(knownName ? `${ownerName} (Colaborador)` : 'Colaborador'), margin + lineW / 2, ySig + 4.5, { align: 'center' });
+    doc.text('Gestor ou RH', margin + lineW + 24 + lineW / 2, ySig + 4.5, { align: 'center' });
   }
 
   // Rodapé paginado em todas as páginas
@@ -639,7 +644,7 @@ export function generateStructuredXml(rows, remainingMap = new Map(), settings =
     `    <registrosTotaisConta>${globalRows.length}</registrosTotaisConta>`,
     '  </metadados>',
     '  <colaborador>',
-    `    <nome>${escapeXml(settings.userName || options.userEmail || 'Colaborador')}</nome>`,
+    `    <nome>${escapeXml(getOwnerName(settings) || options.userEmail || 'Colaborador')}</nome>`,
     `    <email>${escapeXml(options.userEmail || '')}</email>`,
     `    <uf>${escapeXml(settings.stateUf || 'SP')}</uf>`,
     `    <regraAtiva>${escapeXml(getActiveRuleSummary(settings))}</regraAtiva>`,
@@ -886,7 +891,7 @@ function buildXlsxWorksheetXml(headers, dataRows, minWidths = []) {
 }
 
 /**
- * Gera planilha Excel OOXML real (.xlsx) com 2 abas ("Extrato" e "Horas a Vencer"),
+ * Gera planilha Excel OOXML real (.xlsx) com 2 abas ("Extrato" e "Horas a vencer"),
  * cabeçalhos congelados, colunas auto-ajustadas e linha de totais.
  */
 export function generateExcelXlsxBytes(rows, remainingMap = new Map(), settings = {}, options = {}) {
@@ -895,7 +900,8 @@ export function generateExcelXlsxBytes(rows, remainingMap = new Map(), settings 
   const recorteSummary = computeExportSummary(rows);
   const globalSummary = computeExportSummary(globalRows);
   const analytics = computeAnalyticsSummary(globalRows, remainingMap, settings.dailyMinutes, todayIso);
-  const ownerName = settings.userName || options.userEmail || 'Colaborador';
+  const knownName = getOwnerName(settings) || options.userEmail || '';
+  const ownerName = knownName || 'Colaborador';
   const lastRunning = rows[rows.length - 1]?.runningMinutes ?? recorteSummary.projectedMinutes;
 
   const extractHeaders = [
@@ -903,11 +909,11 @@ export function generateExcelXlsxBytes(rows, remainingMap = new Map(), settings 
     'Descrição',
     'Tipo',
     'Status',
-    'Horas Trabalhadas',
+    'Horas trabalhadas',
     'Regra',
     'Impacto (HH:MM)',
-    'Impacto Decimal (h)',
-    'Saldo Acumulado',
+    'Impacto decimal (h)',
+    'Saldo acumulado',
     'Vencimento',
     'Observações'
   ];
@@ -949,7 +955,7 @@ export function generateExcelXlsxBytes(rows, remainingMap = new Map(), settings 
     { v: balanceNote, s: 7 }
   ]);
 
-  const fifoHeaders = ['Data Origem', 'Evento', 'Crédito Inicial', 'Já Usado', 'Disponível', 'Vencimento', 'Situação'];
+  const fifoHeaders = ['Data', 'Evento', 'Crédito', 'Já usado', 'Disponível', 'Vencimento', 'Situação'];
   const fifoRows = analytics.openBuckets.map((b) => {
     const situacao = !b.expiry || !isValidISODate(b.expiry)
       ? 'Sem vencimento'
@@ -983,14 +989,14 @@ export function generateExcelXlsxBytes(rows, remainingMap = new Map(), settings 
   fifoRows.push([]);
   fifoRows.push([{ v: 'RESUMO DA CONTA', s: 11 }, { v: options.scopeLabel || 'Extrato completo', s: 0 }]);
   fifoRows.push([{ v: 'Colaborador', s: 11 }, { v: ownerName, s: 0 }]);
-  fifoRows.push([{ v: 'Regra de Banco', s: 11 }, { v: `${getActiveRuleSummary(settings)} (${settings.stateUf || 'SP'})`, s: 0 }]);
-  fifoRows.push([{ v: 'Jornada Diária', s: 11 }, { v: `${formatHHMM(settings.dailyMinutes || 480)}/dia`, s: 0 }]);
-  fifoRows.push([{ v: 'Saldo Atual Disponível', s: 11 }, { v: `${formatHHMM(globalSummary.realizedMinutes, true)} (${formatDaysFromMinutes(globalSummary.realizedMinutes, settings.dailyMinutes)})`, s: 4 }]);
+  fifoRows.push([{ v: 'Regra', s: 11 }, { v: `${getActiveRuleSummary(settings)} (${settings.stateUf || 'SP'})`, s: 0 }]);
+  fifoRows.push([{ v: 'Jornada por dia', s: 11 }, { v: `${formatHHMM(settings.dailyMinutes || 480)}/dia`, s: 0 }]);
+  fifoRows.push([{ v: 'Saldo atual', s: 11 }, { v: `${formatHHMM(globalSummary.realizedMinutes, true)} (${formatDaysFromMinutes(globalSummary.realizedMinutes, settings.dailyMinutes)})`, s: 4 }]);
   if (summaryDiffers) {
-    fifoRows.push([{ v: 'Saldo Projetado', s: 11 }, { v: `${formatHHMM(globalSummary.projectedMinutes, true)} (${formatDaysFromMinutes(globalSummary.projectedMinutes, settings.dailyMinutes)})`, s: 0 }]);
+    fifoRows.push([{ v: 'Saldo previsto', s: 11 }, { v: `${formatHHMM(globalSummary.projectedMinutes, true)} (${formatDaysFromMinutes(globalSummary.projectedMinutes, settings.dailyMinutes)})`, s: 0 }]);
   }
-  fifoRows.push([{ v: 'Total de Créditos (Recorte)', s: 11 }, { v: formatHHMM(recorteSummary.creditsMinutes, true), s: 4 }]);
-  fifoRows.push([{ v: 'Folgas Utilizadas (Recorte)', s: 11 }, { v: formatHHMM(-recorteSummary.debitsMinutes, false), s: 5 }]);
+  fifoRows.push([{ v: 'Total de créditos', s: 11 }, { v: formatHHMM(recorteSummary.creditsMinutes, true), s: 4 }]);
+  fifoRows.push([{ v: 'Folgas e baixas', s: 11 }, { v: formatHHMM(-recorteSummary.debitsMinutes, false), s: 5 }]);
 
   const sheet1Xml = buildXlsxWorksheetXml(extractHeaders, extractRows, [13, 28, 20, 12, 18, 10, 16, 18, 17, 14, 24]);
   const sheet2Xml = buildXlsxWorksheetXml(fifoHeaders, fifoRows, [14, 32, 16, 14, 14, 15, 22]);
@@ -1067,7 +1073,7 @@ export function generateExcelXlsxBytes(rows, remainingMap = new Map(), settings 
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheets>
     <sheet name="Extrato" sheetId="1" r:id="rId1"/>
-    <sheet name="Horas a Vencer" sheetId="2" r:id="rId2"/>
+    <sheet name="Horas a vencer" sheetId="2" r:id="rId2"/>
   </sheets>
 </workbook>`;
 
@@ -1112,7 +1118,8 @@ export function renderPrintReportSheet(containerEl, rows, settings, options = {}
   const recorteSummary = computeExportSummary(rows);
   const globalSummary = computeExportSummary(globalRows);
   const remainingMap = options.remainingMap instanceof Map ? options.remainingMap : new Map();
-  const ownerName = settings.userName || options.userEmail || 'Colaborador';
+  const knownName = getOwnerName(settings) || options.userEmail || '';
+  const ownerName = knownName || 'Colaborador';
   const todayIso = getLocalDateISO();
   const analytics = computeAnalyticsSummary(globalRows, remainingMap, settings.dailyMinutes, todayIso);
   const isFilteredRecorte = Boolean(options.globalChrono && globalRows.length !== rows.length);
@@ -1143,15 +1150,15 @@ export function renderPrintReportSheet(containerEl, rows, settings, options = {}
   const fifoUsedSum = analytics.openBuckets.reduce((acc, b) => acc + b.usedMinutes, 0);
   const fifoHtml = options.includeFifo !== false && analytics.openBuckets.length > 0
     ? `
-      <h2 style="font-size:13px;font-weight:700;margin:18px 0 2px;color:#0f172a;">Horas Disponíveis para Folga (Vencem Primeiro)</h2>
+      <h2 style="font-size:13px;font-weight:700;margin:18px 0 2px;color:#0f172a;">Horas disponíveis para folga (as que vencem primeiro)</h2>
       <p style="font-size:10.5px;color:#64748b;margin:0 0 6px;">As folgas tiradas abatem automaticamente os créditos que vencem primeiro.</p>
       <table style="width:100%;border-collapse:collapse;font-size:11px;">
         <thead>
           <tr style="background:#f1f5f9;color:#0f172a;">
-            <th style="border:1px solid #cbd5e1;padding:5px;text-align:left;">Data Origem</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:left;">Data</th>
             <th style="border:1px solid #cbd5e1;padding:5px;text-align:left;">Evento</th>
-            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Crédito Inicial</th>
-            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Já Usado</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Crédito</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Já usado</th>
             <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Disponível</th>
             <th style="border:1px solid #cbd5e1;padding:5px;text-align:left;">Vencimento</th>
           </tr>
@@ -1185,10 +1192,10 @@ export function renderPrintReportSheet(containerEl, rows, settings, options = {}
   const exHoliday = formatHHMM(applyMultiplierToMinutes(480, holidayMult));
   const signaturesHtml = options.includeSignatures !== false
     ? `
-      <p style="font-size:10px;font-style:italic;color:#64748b;margin:16px 0 0;">Regra de conversão: 08:00 em feriado (${holidayMult}x) equivalem a +${escapeHtml(exHoliday)} no banco de horas; hora extra a ${overtimeMult}x.</p>
+      <p style="font-size:10px;font-style:italic;color:#64748b;margin:16px 0 0;">Regra de conversão: 08:00 em feriado (${formatMultiplier(holidayMult)}) equivalem a +${escapeHtml(exHoliday)} no banco de horas; hora extra a ${formatMultiplier(overtimeMult)}.</p>
       <div style="display:flex;justify-content:space-between;gap:40px;margin-top:30px;">
-        <div style="flex:1;border-top:1px solid #64748b;padding-top:6px;text-align:center;font-size:11px;">${escapeHtml(ownerName)} (Colaborador)</div>
-        <div style="flex:1;border-top:1px solid #64748b;padding-top:6px;text-align:center;font-size:11px;">Gestão / Recursos Humanos</div>
+        <div style="flex:1;border-top:1px solid #64748b;padding-top:6px;text-align:center;font-size:11px;">${knownName ? `${escapeHtml(ownerName)} (Colaborador)` : 'Colaborador'}</div>
+        <div style="flex:1;border-top:1px solid #64748b;padding-top:6px;text-align:center;font-size:11px;">Gestor ou RH</div>
       </div>
     `
     : '';
@@ -1197,9 +1204,9 @@ export function renderPrintReportSheet(containerEl, rows, settings, options = {}
   containerEl.innerHTML = `
     <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;padding:12px;">
       <div style="border-top:4px solid #4f46e5;padding-top:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
-        <h1 style="font-size:17px;font-weight:800;margin:0;">SaldoHoras — Extrato de Banco de Horas &amp; Folgas</h1>
+        <h1 style="font-size:17px;font-weight:800;margin:0;">SaldoHoras: extrato do banco de horas</h1>
         <p style="font-size:11px;color:#475569;margin:4px 0 0;">
-          <strong>Colaborador:</strong> ${escapeHtml(ownerName)} &bull;
+          ${knownName ? `<strong>Colaborador:</strong> ${escapeHtml(ownerName)} &bull;` : ''}
           <strong>Regra:</strong> ${escapeHtml(getActiveRuleSummary(settings))} (${escapeHtml(settings.stateUf || 'SP')}) &bull;
           <strong>Jornada:</strong> ${escapeHtml(formatHHMM(settings.dailyMinutes || 480))}/dia &bull;
           <strong>Escopo:</strong> ${escapeHtml(options.scopeLabel || 'Extrato completo')} &bull;
@@ -1226,7 +1233,7 @@ export function renderPrintReportSheet(containerEl, rows, settings, options = {}
         <div style="border:1px solid #fecdd3;background:#fff1f2;padding:8px;border-radius:6px;">
           <div style="color:#be123c;font-weight:700;font-size:10px;">FOLGAS UTILIZADAS</div>
           <div style="font-size:14px;font-weight:800;font-family:monospace;color:#9f1239;">${escapeHtml(formatHHMM(-recorteSummary.debitsMinutes, false))}</div>
-          <div style="font-size:10px;color:#475569;">${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}</div>
+          <div style="font-size:10px;color:#475569;">${recorteSummary.plannedDebitsMinutes > 0 ? `inclui ${escapeHtml(formatHHMM(recorteSummary.plannedDebitsMinutes))} previstas` : `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}`}</div>
         </div>
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:11px;">
@@ -1238,7 +1245,7 @@ export function renderPrintReportSheet(containerEl, rows, settings, options = {}
             <th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Horas</th>
             <th style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Regra</th>
             <th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Impacto</th>
-            <th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Saldo Acum.</th>
+            <th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Saldo acum.</th>
           </tr>
         </thead>
         <tbody>${tableRowsHtml}</tbody>
@@ -1261,6 +1268,13 @@ export function renderPrintReportSheet(containerEl, rows, settings, options = {}
   `;
 }
 
+let backupCyclesProvider = () => [];
+
+/** O app informa de onde vêm os ciclos arquivados: todos os botões de backup os incluem. */
+export function setBackupCyclesProvider(provider) {
+  backupCyclesProvider = provider;
+}
+
 export function exportJSONBackup(settings, entries, integrityCode = '') {
   const payload = {
     app: 'SaldoHoras',
@@ -1268,9 +1282,29 @@ export function exportJSONBackup(settings, entries, integrityCode = '') {
     exportedAt: new Date().toISOString(),
     ...(integrityCode ? { integrityCode } : {}),
     settings,
-    entries
+    entries,
+    archivedCycles: backupCyclesProvider()
   };
   triggerDownload(JSON.stringify(payload, null, 2), 'application/json', `saldohoras-backup-${getLocalDateISO()}.json`);
+}
+
+/**
+ * Número para o link wa.me, que exige o código do país. Devolve '' se vazio e null se inválido.
+ */
+export function normalizeWhatsAppNumber(raw) {
+  const text = String(raw || '').trim();
+  const digits = text.replace(/\D/g, '').replace(/^0+/, '');
+  if (!digits) return text ? null : '';
+  // Com "+" a pessoa já informou o país
+  if (text.startsWith('+')) return digits.length >= 8 && digits.length <= 15 ? digits : null;
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  return digits.length >= 12 && digits.length <= 15 ? digits : null;
+}
+
+/** Nome informado pela pessoa; "Modo Teste" é só o rótulo do uso sem conta, não assina nada. */
+export function getOwnerName(settings) {
+  const name = String(settings?.userName || '').trim();
+  return name === 'Modo Teste' ? '' : name;
 }
 
 export function buildCommunicationTemplates(chronoEntries, settings) {
@@ -1278,57 +1312,36 @@ export function buildCommunicationTemplates(chronoEntries, settings) {
   const projectedMins = chronoEntries.reduce((s, i) => s + i.deltaMinutes, 0);
   const hasProjectedDiff = projectedMins !== realizedMins;
   const plannedDebits = chronoEntries.filter((i) => i.status === 'planned' && i.type === 'debit');
-  const senderName = settings.userName || 'Colaborador';
+  const senderName = getOwnerName(settings);
   const ruleLabel = getActiveRuleSummary(settings);
 
   const hasPlannedDebits = plannedDebits.length > 0;
-  const plannedLines = hasPlannedDebits
-    ? plannedDebits.map((p) => `• ${formatDateBR(p.date)}: ${p.title} (${formatHHMM(-p.minutes)})`).join('\n')
-    : '• Nenhuma folga futura agendada no momento.';
+  const plannedLines = plannedDebits
+    .map((p) => `- ${formatDateBR(p.date)}: ${p.title} (${formatHHMM(-p.minutes)})`)
+    .join('\n');
+  const balance = (mins) => `${formatHHMM(mins, true)} (${formatDaysFromMinutes(mins, settings.dailyMinutes)})`;
+  const today = formatDateBR(getLocalDateISO());
 
-  const emailBalanceLines = hasProjectedDiff
-    ? `• Saldo Realizado (disponível hoje): ${formatHHMM(realizedMins, true)} (${formatDaysFromMinutes(realizedMins, settings.dailyMinutes)})\n` +
-      `• Saldo Projetado (considerando agendamentos): ${formatHHMM(projectedMins, true)} (${formatDaysFromMinutes(projectedMins, settings.dailyMinutes)})`
-    : `• Saldo atual disponível: ${formatHHMM(realizedMins, true)} (${formatDaysFromMinutes(realizedMins, settings.dailyMinutes)})`;
-
-  const emailPlannedSection = hasPlannedDebits
-    ? `\n\nCompensações / Folgas previstas:\n${plannedLines}`
-    : '';
-
-  const emailClosing = hasPlannedDebits
-    ? 'Fico à disposição para confirmarmos as datas sem impacto na operação.'
-    : 'Segue meu saldo atualizado para conferência.';
-
-  const whatsappBalanceLines = hasProjectedDiff
-    ? `✅ *Saldo disponível hoje:* ${formatHHMM(realizedMins, true)} (${formatDaysFromMinutes(realizedMins, settings.dailyMinutes)})\n` +
-      `📅 *Saldo projetado:* ${formatHHMM(projectedMins, true)} (${formatDaysFromMinutes(projectedMins, settings.dailyMinutes)})`
-    : `✅ *Saldo atual disponível:* ${formatHHMM(realizedMins, true)} (${formatDaysFromMinutes(realizedMins, settings.dailyMinutes)})`;
-
-  const whatsappClosing = hasPlannedDebits
-    ? `Podemos confirmar essas datas?\n\n— _${senderName}_`
-    : `Segue meu saldo atualizado para conferência.\n\n— _${senderName}_`;
+  const summary = [
+    `Saldo em ${today}: ${balance(realizedMins)}`,
+    hasPlannedDebits ? `\nFolgas previstas:\n${plannedLines}` : '',
+    hasProjectedDiff ? `${hasPlannedDebits ? '' : '\n'}Contando o que está previsto, o saldo fica em ${balance(projectedMins)}.` : ''
+  ].filter(Boolean).join('\n');
+  const closing = hasPlannedDebits ? 'Podemos confirmar essas datas?' : 'Pode conferir, por favor?';
 
   const emailText =
-    `Assunto: Alinhamento de Banco de Horas${hasPlannedDebits ? ' e Folgas Compensatórias' : ''} — ${senderName}
+    `Olá, tudo bem?
 
-Olá, tudo bem?
+Segue o meu banco de horas.
 
-Segue o resumo atualizado do meu banco de horas para alinhamento e registro:
+${summary}
 
-${emailBalanceLines}
-• Jornada de referência: ${formatHHMM(settings.dailyMinutes)}/dia (${ruleLabel})${emailPlannedSection}
+Jornada: ${formatHHMM(settings.dailyMinutes)} por dia (${ruleLabel}).
 
-${emailClosing}
-
-Atenciosamente,
-${senderName}`;
+${closing}${senderName ? `\n\n${senderName}` : ''}`;
 
   const whatsappText =
-    `Olá! Tudo certo? Passando para alinhar meu *Banco de Horas*:\n\n` +
-    `${whatsappBalanceLines}\n` +
-    `⏱️ *Jornada base:* ${formatHHMM(settings.dailyMinutes)}/dia\n\n` +
-    `*Folgas previstas:*\n${plannedLines}\n\n` +
-    whatsappClosing;
+    `Olá! Segue o meu banco de horas.\n\n${summary}\n\n${closing}${senderName ? `\n\n${senderName}` : ''}`;
 
   return { emailText, whatsappText };
 }
@@ -1437,33 +1450,33 @@ export function buildCalendarEventsFromEntries(chronoEntries, remainingMap = new
       if (item.type === 'debit') {
         const isGenericDebit = /^folga(\s+compensat[oó]ria|\s+solicitada|\s+agendada)?$/i.test(cleanTitle);
         const titlePrefix = isGenericDebit
-          ? 'Folga agendada — Banco de Horas'
-          : `Folga agendada (${cleanTitle}) — Banco de Horas`;
+          ? 'Folga (banco de horas)'
+          : `Folga: ${cleanTitle} (banco de horas)`;
         events.push({
           uid: `planned-${item.id || item.date}`,
           date: item.date,
           summary: `${titlePrefix} (${formatHHMM(-item.minutes)})`,
-          description: `Folga prevista no Banco de Horas • Equivalente a ${formatDaysFromMinutes(item.minutes, dailyMins)}. ${item.notes || ''}`.trim(),
+          description: `Folga prevista. Equivale a ${formatDaysFromMinutes(item.minutes, dailyMins)}. ${item.notes || ''}`.trim(),
           alarmDaysBefore: 1
         });
       } else {
         events.push({
           uid: `planned-${item.id || item.date}`,
           date: item.date,
-          summary: `${cleanTitle} — Banco de Horas (+${formatHHMM(item.minutes)})`,
-          description: `Crédito previsto no Banco de Horas • Equivalente a ${formatDaysFromMinutes(item.minutes, dailyMins)}. ${item.notes || ''}`.trim(),
+          summary: `${cleanTitle} (banco de horas) (+${formatHHMM(item.minutes)})`,
+          description: `Crédito previsto. Equivale a ${formatDaysFromMinutes(item.minutes, dailyMins)}. ${item.notes || ''}`.trim(),
           alarmDaysBefore: 1
         });
       }
     }
-    if (item.type === 'credit' && isValidISODate(item.expiry)) {
+    if (item.type === 'credit' && isValidISODate(item.expiry) && item.expiry >= getLocalDateISO()) {
       const rem = remainingMap.get(item.id) ?? item.minutes;
       if (rem > 0) {
         events.push({
           uid: `expiry-${item.id || item.expiry}`,
           date: item.expiry,
-          summary: `Vencimento de ${formatHHMM(rem)} no Banco de Horas (${cleanTitle})`,
-          description: `Prazo limite para compensar ${formatHHMM(rem)} acumulados em ${formatDateBR(item.date)}.`,
+          summary: `Vencem ${formatHHMM(rem)} do banco de horas (${cleanTitle})`,
+          description: `Último dia para usar ${formatHHMM(rem)} ganhas em ${formatDateBR(item.date)}.`,
           alarmDaysBefore: 15
         });
       }

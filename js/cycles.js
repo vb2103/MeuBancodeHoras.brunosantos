@@ -1,19 +1,35 @@
-import { generateUUID, getLocalDateISO } from './config.js';
+import { deriveUUID, getLocalDateISO } from './config.js';
 import { getActiveRuleSummary } from './rules-catalog.js';
 import { computeChronologicalAndFIFO, formatHHMM } from './time.js';
 
 /**
- * Calcula o snapshot de arquivamento do ciclo atual e os lançamentos de abertura do próximo ciclo.
- * Preserva as sobras exatas dos créditos não compensados e suas datas de vencimento originais.
+ * Calcula o snapshot de arquivamento do ciclo atual e os lançamentos do próximo ciclo.
+ * Só o que já foi realizado é arquivado e compactado (sobras com o vencimento original);
+ * o que está previsto passa intacto, com o mesmo identificador.
+ * Os identificadores saem do conteúdo: virar o mesmo ciclo em dois aparelhos não duplica horas.
  */
 export function computeCycleCarryOver(entries, settings, { mode = 'carry', cycleName = '', closingDate = getLocalDateISO() } = {}) {
-  const { chrono, carryRemainingMap: remainingMap, summary } = computeChronologicalAndFIFO(entries || [], closingDate);
+  const all = entries || [];
+  const planned = all.filter((item) => item.status === 'planned');
+  const { chrono, carryRemainingMap: remainingMap, summary } = computeChronologicalAndFIFO(
+    all.filter((item) => item.status !== 'planned'),
+    closingDate
+  );
   const firstDate = chrono.length > 0 ? chrono[0].date : closingDate;
   const ruleLabel = getActiveRuleSummary(settings);
   const year = String(closingDate || getLocalDateISO()).slice(0, 4);
+  const fingerprint = `${mode}|` + chrono.map((item) => `${item.id}:${item.type}:${item.minutes}`).join('|');
+  // Nunca reaproveita o id de um lançamento que ainda existe: a exclusão apagaria o que acabou de ser gravado
+  const usedIds = new Set(all.map((item) => item.id));
+  const newId = (seed) => {
+    let id = deriveUUID(seed);
+    for (let i = 1; usedIds.has(id); i += 1) id = deriveUUID(`${seed}:${i}`);
+    usedIds.add(id);
+    return id;
+  };
 
   const archivedCycle = {
-    id: generateUUID(),
+    id: deriveUUID(`cycle:${closingDate}:${fingerprint}`),
     name: String(cycleName || '').trim() || `Ciclo ${year}`,
     startedAt: firstDate,
     closedAt: closingDate,
@@ -47,20 +63,15 @@ export function computeCycleCarryOver(entries, settings, { mode = 'carry', cycle
     }))
   };
 
-  if (mode === 'zero') {
-    return { archivedCycle, nextEntries: [] };
-  }
+  const newEntries = [];
+  const balance = summary.realizedMinutes;
 
-  const nextEntries = [];
-  const openCredits = chrono.filter((item) => item.type === 'credit' && (remainingMap.get(item.id) ?? 0) > 0);
-  const openCreditsSum = openCredits.reduce((acc, item) => acc + (remainingMap.get(item.id) ?? 0), 0);
-
-  if (summary.projectedMinutes > 0 && openCreditsSum > 0) {
-    for (const credit of openCredits) {
-      const rem = remainingMap.get(credit.id) ?? 0;
+  if (mode !== 'zero' && balance > 0) {
+    for (const credit of chrono) {
+      const rem = credit.type === 'credit' ? (remainingMap.get(credit.id) ?? 0) : 0;
       if (rem <= 0) continue;
-      nextEntries.push({
-        id: generateUUID(),
+      newEntries.push({
+        id: newId(`carry:${credit.id}`),
         date: credit.date,
         title: credit.title,
         type: 'credit',
@@ -68,18 +79,18 @@ export function computeCycleCarryOver(entries, settings, { mode = 'carry', cycle
         workedMinutes: rem,
         multiplier: 1.0,
         category: credit.category || 'adjustment',
-        status: credit.status === 'planned' ? 'planned' : 'realized',
+        status: 'realized',
         expiry: credit.expiry || '',
         notes: 'Do ciclo anterior',
         createdAt: new Date().toISOString()
       });
     }
-  } else if (summary.projectedMinutes < 0) {
-    const absMins = Math.abs(summary.projectedMinutes);
-    nextEntries.push({
-      id: generateUUID(),
+  } else if (mode !== 'zero' && balance < 0) {
+    const absMins = Math.abs(balance);
+    newEntries.push({
+      id: newId(`carry-debit:${chrono[0].id}`),
       date: closingDate,
-      title: `Saldo anterior (${formatHHMM(summary.projectedMinutes, true)})`,
+      title: `Saldo anterior (${formatHHMM(balance, true)})`,
       type: 'debit',
       minutes: absMins,
       workedMinutes: absMins,
@@ -92,7 +103,12 @@ export function computeCycleCarryOver(entries, settings, { mode = 'carry', cycle
     });
   }
 
-  return { archivedCycle, nextEntries };
+  const nextEntries = [...newEntries, ...planned];
+  const keptIds = new Set(nextEntries.map((item) => item.id));
+  // Só sai da lista (e da nuvem) o que foi compactado: previstos nunca entram aqui
+  const removedIds = all.filter((item) => !keptIds.has(item.id)).map((item) => item.id);
+
+  return { archivedCycle, nextEntries, newEntries, removedIds };
 }
 
 /**
@@ -124,11 +140,12 @@ export function loadArchivedCycles(userId, storage = globalThis.localStorage) {
 }
 
 export function saveArchivedCycles(userId, cycles, storage = globalThis.localStorage) {
-  if (!userId || !storage) return;
+  if (!userId || !storage) return false;
   try {
     storage.setItem(`saldohoras_cycles_v1_${userId}`, JSON.stringify(Array.isArray(cycles) ? cycles : []));
+    return true;
   } catch {
-    // ignore quota errors
+    return false;
   }
 }
 
