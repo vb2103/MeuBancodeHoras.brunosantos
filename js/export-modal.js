@@ -192,7 +192,7 @@ export function createExportModalManager(ctx) {
     try {
       await ensureJsPdf();
       exportPDF(data.rows, ctx.getSettings(), opts);
-      ctx.showToast('Relatório PDF baixado!');
+      ctx.showToast('Relatório PDF baixado');
     } catch (err) {
       if (err?.code === 'JSPDF_UNAVAILABLE' || String(err?.message || '').includes('Falha ao carregar')) {
         ctx.showToast('PDF offline indisponível — abrindo impressão...');
@@ -218,7 +218,7 @@ export function createExportModalManager(ctx) {
     const opts = await buildExportOptions(data);
     try {
       exportStructuredXML(data.rows, data.remainingMap, ctx.getSettings(), opts);
-      ctx.showToast('Arquivo XML para RH baixado!');
+      ctx.showToast('Arquivo XML baixado');
     } catch (err) {
       ctx.showToast(err.message || 'Erro ao gerar XML');
     }
@@ -229,7 +229,7 @@ export function createExportModalManager(ctx) {
     const opts = await buildExportOptions(data);
     try {
       exportExcelXLSX(data.rows, data.remainingMap, ctx.getSettings(), opts);
-      ctx.showToast('Planilha Excel (.xlsx) baixada!');
+      ctx.showToast('Planilha Excel (.xlsx) baixada');
     } catch (err) {
       ctx.showToast(err.message || 'Erro ao gerar planilha Excel');
     }
@@ -239,7 +239,7 @@ export function createExportModalManager(ctx) {
     const data = resolveScopedData();
     try {
       exportCSV(data.rows, { includeSummary: true });
-      ctx.showToast('Planilha CSV baixada!');
+      ctx.showToast('Planilha CSV baixada');
     } catch (err) {
       ctx.showToast(err.message || 'Erro ao exportar CSV');
     }
@@ -250,7 +250,7 @@ export function createExportModalManager(ctx) {
     try {
       const events = buildCalendarEventsFromEntries(data.rows, data.remainingMap, ctx.getSettings());
       downloadIcsEvents(events);
-      ctx.showToast(`${events.length} eventos exportados para Agenda (.ics)!`);
+      ctx.showToast(`${events.length} eventos prontos para a agenda`);
     } catch (err) {
       ctx.showToast(err.message || 'Nenhum evento agendado ou vencimento para agenda.');
     }
@@ -260,7 +260,7 @@ export function createExportModalManager(ctx) {
     const { chrono } = ctx.getExportContext();
     const code = await computeIntegrityDigest(chrono, ctx.getSettings(), 'Cópia de segurança completa');
     exportJSONBackup(ctx.getSettings(), ctx.getEntries(), code);
-    ctx.showToast('Backup salvo com sucesso!');
+    ctx.showToast('Backup salvo');
   });
 
   document.getElementById('exportModalImportJsonInput')?.addEventListener('change', (e) => {

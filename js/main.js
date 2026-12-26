@@ -58,6 +58,8 @@ import * as exporter from './export.js';
 import { createExportModalManager } from './export-modal.js';
 import { createModalManager } from './modals.js';
 import { createProfileManager } from './profile.js';
+import { cancelSecondStep } from './two-step.js';
+import { reportUsage, watchErrors } from './usage.js';
 import { getHolidayNameForDate } from './holidays.js';
 import { findUnionByCode, getActiveRuleSummary } from './rules-catalog.js';
 import { getUserInitials } from './security.js';
@@ -636,7 +638,7 @@ async function flushPendingSyncQueue({ showSyncedToast = false } = {}) {
     persistCurrentUserSnapshot();
     setSyncStatus('ok');
     if (synced > 0 && showSyncedToast) {
-      showToast('Dados sincronizados na nuvem', { duration: 3000 });
+      showToast('Tudo salvo na conta', { duration: 3000 });
     }
     return synced;
   } finally {
@@ -721,7 +723,7 @@ const SYNC_STATUS_STYLES = {
     badge: 'bg-amber-50/90 text-amber-800 border-amber-200/80 dark:bg-amber-950/35 dark:text-amber-200 dark:border-amber-800/60'
   },
   local: {
-    text: 'Armazenado localmente',
+    text: 'Salvo neste aparelho',
     dot: 'bg-indigo-500',
     badge: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70'
   },
@@ -786,7 +788,7 @@ function setSyncStatus(state) {
         ? 'Sem sincronização com a nuvem — tente novamente em instantes.'
         : resolvedState === 'pending'
           ? `${pendingCount} ${pendingCount === 1 ? 'alteração aguardando envio' : 'alterações aguardando envio'}.`
-          : `Modo offline${pendingSuffix} — dados salvos localmente.`)
+          : `Modo offline${pendingSuffix} — dados salvos no aparelho.`)
       : '';
   }
 }
@@ -858,7 +860,7 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
     updateHeaderUserInfo();
     setSyncStatus('local');
     renderAll();
-    if (!silentToast) showToast('Configuração salva neste aparelho!');
+    if (!silentToast) showToast('Configuração salva neste aparelho');
     return true;
   }
 
@@ -867,7 +869,7 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
     updateHeaderUserInfo();
     dispatchQueuedChange();
     renderAll();
-    if (!silentToast) showToast(queuedChangeMessage('Parâmetros salvos no aparelho (aguardando conexão)'));
+    if (!silentToast) showToast(queuedChangeMessage('Regra salva no aparelho. Vai para a conta quando a internet voltar'));
     return true;
   }
 
@@ -876,7 +878,7 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
     clearSyncedQueueOps((op) => op.kind === 'settings');
     updateHeaderUserInfo();
     renderAll();
-    if (!silentToast) showToast('Parâmetros salvos na nuvem!');
+    if (!silentToast) showToast('Regra salva');
     void flushPendingSyncQueue({ showSyncedToast: false });
     return true;
   } catch (err) {
@@ -885,14 +887,14 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
       updateHeaderUserInfo();
       setSyncStatus('offline');
       renderAll();
-      if (!silentToast) showToast('Sem conexão — parâmetros salvos na fila local');
+      if (!silentToast) showToast('Sem internet. Regra salva no aparelho');
       return true;
     }
     settings = prevSettings;
     persistCurrentUserSnapshot();
     updateHeaderUserInfo();
     renderAll();
-    showToast('Erro ao salvar parâmetros — revertido');
+    showToast('Não foi possível salvar a regra. Nada mudou');
     return false;
   }
 }
@@ -900,6 +902,7 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
 // ==================== MODAIS PRÓPRIOS & TRANSAÇÕES ====================
 const modals = createModalManager({
   getSettings: () => settings,
+  isPrivacyMode: () => privacyMode,
   getEntries: () => entries,
   showToast,
   onOnboardingCompleted() {
@@ -964,7 +967,7 @@ const modals = createModalManager({
       adoptVersions({ [entryObj.id]: result.version });
       clearSyncedQueueOps((op) => op.kind !== 'settings' && (op.id === entryObj.id || op.entry?.id === entryObj.id));
       renderAll();
-      showToast(`Lançamento salvo na nuvem!${clearedNote}`);
+      showToast(`Lançamento salvo${clearedNote}`);
       void flushPendingSyncQueue({ showSyncedToast: false });
       return true;
     } catch (err) {
@@ -972,7 +975,7 @@ const modals = createModalManager({
         if (!enqueueLocalSync(upsertOp(entryObj, { mode, base, tried: [entryObj] }))) return warnNotStored(undo);
         setSyncStatus('offline');
         renderAll();
-        showToast('Sem conexão — alteração salva na fila local');
+        showToast('Sem internet. Lançamento salvo no aparelho');
         return true;
       }
       entries = snapshot;
@@ -1761,6 +1764,16 @@ async function handleConfirmRealized(id, btn) {
   if (!btn || btn.dataset.busy === '1' || !hasActiveWorkspace()) return;
   const target = entries.find((e) => e.id === id);
   if (!target || target.status === 'realized') return;
+  if (target.date > getLocalDateISO()) {
+    const proceed = await modals.confirmDialog({
+      title: 'Essa data ainda não chegou',
+      message: `"${target.title}" está marcado para ${formatDateBR(target.date)}. Quer marcar como realizado mesmo assim?`,
+      confirmText: 'Marcar mesmo assim',
+      cancelText: 'Voltar',
+      variant: 'warning'
+    });
+    if (!proceed) return;
+  }
 
   btn.dataset.busy = '1';
   btn.disabled = true;
@@ -1786,7 +1799,7 @@ async function handleConfirmRealized(id, btn) {
     if (!stored) return warnNotStored(undo);
     setSyncStatus('local');
     renderAll();
-    showToast(`"${updated.title}" marcado como realizado!`);
+    showToast(`"${updated.title}" marcado como realizado`);
     delete btn.dataset.busy;
     btn.disabled = false;
     return;
@@ -1797,7 +1810,7 @@ async function handleConfirmRealized(id, btn) {
     if (!enqueueLocalSync(upsertOp(updated, change))) return warnNotStored(undo);
     dispatchQueuedChange();
     renderAll();
-    showToast(`"${updated.title}" confirmado no aparelho!`);
+    showToast(`"${updated.title}" confirmado no aparelho`);
     delete btn.dataset.busy;
     btn.disabled = false;
     return;
@@ -1814,13 +1827,13 @@ async function handleConfirmRealized(id, btn) {
     }
     adoptVersions({ [id]: result.version });
     clearSyncedQueueOps((op) => op.kind !== 'settings' && (op.id === updated.id || op.entry?.id === updated.id));
-    showToast(`"${updated.title}" marcado como realizado!`);
+    showToast(`"${updated.title}" marcado como realizado`);
     void flushPendingSyncQueue({ showSyncedToast: false });
   } catch (err) {
     if (isLikelyNetworkError(err)) {
       if (!enqueueLocalSync(upsertOp(updated, { ...change, tried: [updated] }))) return warnNotStored(undo);
       setSyncStatus('offline');
-      showToast('Sem conexão — confirmação salva na fila local');
+      showToast('Sem internet. Confirmação salva no aparelho');
     } else {
       entries = snapshot;
       persistCurrentUserSnapshot();
@@ -1854,7 +1867,7 @@ async function restoreDeletedEntry(deletedItem) {
     if (!stored) return warnOnlyOnScreen();
     setSyncStatus('local');
     renderAll();
-    showToast('Lançamento restaurado!');
+    showToast('Lançamento restaurado');
     return;
   }
 
@@ -1863,7 +1876,7 @@ async function restoreDeletedEntry(deletedItem) {
     if (!enqueueLocalSync(upsertOp(deletedItem, { ...change, tried: [deletedItem] }))) return warnOnlyOnScreen();
     dispatchQueuedChange();
     renderAll();
-    showToast('Lançamento restaurado no aparelho!');
+    showToast('Lançamento restaurado no aparelho');
     return;
   }
 
@@ -1878,12 +1891,12 @@ async function restoreDeletedEntry(deletedItem) {
     }
     adoptVersions({ [deletedItem.id]: result.version });
     clearSyncedQueueOps((op) => op.kind !== 'settings' && (op.id === deletedItem.id || op.entry?.id === deletedItem.id));
-    showToast('Lançamento restaurado!');
+    showToast('Lançamento restaurado');
   } catch (err) {
     if (isLikelyNetworkError(err)) {
       if (!enqueueLocalSync(upsertOp(deletedItem, { ...change, tried: [deletedItem] }))) return warnOnlyOnScreen();
       setSyncStatus('offline');
-      showToast('Sem conexão — restauração salva localmente!');
+      showToast('Sem internet. Lançamento restaurado no aparelho');
     } else {
       entries = entries.filter((x) => x.id !== deletedItem.id);
       persistCurrentUserSnapshot();
@@ -1965,7 +1978,7 @@ async function handleDeleteEntry(id, { ask = true } = {}) {
     if (isLikelyNetworkError(err)) {
       if (!enqueueLocalSync({ ...op, maybeSent: true })) return warnNotStored(undo);
       setSyncStatus('offline');
-      showToast(`"${deletedItem.title}" excluído (na fila local)`, undoToastOpts);
+      showToast(`"${deletedItem.title}" excluído no aparelho (sem internet)`, undoToastOpts);
     } else {
       entries = snapshot;
       persistCurrentUserSnapshot();
@@ -2053,12 +2066,13 @@ function openEntryDetailModal(item) {
   document.getElementById('entryDetailCategory').textContent = fullCategory;
 
   const calcTextEl = document.getElementById('entryDetailCalcText');
+  const calcRowEl = document.getElementById('entryDetailCalcRow');
+  calcRowEl.classList.toggle('hidden', !isCredit);
+  calcRowEl.classList.toggle('flex', isCredit);
   if (isCredit) {
     const worked = Number(item.workedMinutes) > 0 ? Number(item.workedMinutes) : Number(item.minutes);
     const mult = Number(item.multiplier || 1);
     calcTextEl.textContent = `Trabalhado ${formatVisibleHHMM(worked)} × ${formatMultiplier(mult)}`;
-  } else {
-    calcTextEl.textContent = `${formatVisibleHHMM(item.minutes)} (${formatVisibleDays(item.minutes, settings.dailyMinutes)})`;
   }
 
   const expiryRow = document.getElementById('entryDetailExpiryRow');
@@ -2509,12 +2523,12 @@ document.getElementById('downloadSimIcsBtn')?.addEventListener('click', () => {
     {
       uid: `sim-${targetDate}-${simMins}`,
       date: targetDate,
-      summary: `Folga (${label} • -${formatHHMM(simMins)})`,
-      description: `Folga simulada pelo SaldoHoras usando ${formatHHMM(simMins)} do banco de horas.`,
+      summary: `Folga (${label})`,
+      description: `${formatHHMM(simMins)} do banco de horas.`,
       alarmDaysBefore: 1
     }
   ], `saldohoras-folga-${targetDate}.ics`);
-  showToast('Lembrete .ICS da folga baixado!');
+  showToast('Lembrete pronto para abrir na agenda');
 });
 
 // Comunicação RH / WhatsApp
@@ -2539,7 +2553,7 @@ document.querySelectorAll('[data-action="regen-messages"]').forEach((btn) => {
       delete editedTemplates[id];
       showTemplateText(id);
     });
-    showToast('Texto restaurado para o padrão!');
+    showToast('Texto restaurado para o padrão');
   });
 });
 
@@ -2559,7 +2573,7 @@ document.querySelectorAll('[data-copy-target]').forEach((btn) => {
     if (!copied) {
       copied = await copyElementText(targetId);
     }
-    showToast(copied ? (btn.dataset.copyToast || 'Copiado!') : 'Não foi possível copiar automaticamente');
+    showToast(copied ? (btn.dataset.copyToast || 'Copiado') : 'Não foi possível copiar automaticamente');
   });
 });
 
@@ -2638,7 +2652,7 @@ document.getElementById('commManagerForm')?.addEventListener('submit', async (e)
   if (ok) {
     document.getElementById('commManagerForm')?.classList.add('hidden');
     document.getElementById('toggleCommManagerBtn')?.setAttribute('aria-expanded', 'false');
-    showToast('Contato do gestor atualizado!');
+    showToast('Contato do gestor atualizado');
   }
 });
 
@@ -2748,7 +2762,7 @@ document.getElementById('exportPdfBtn').addEventListener('click', async () => {
       throw Object.assign(new Error(loadErr?.message || 'jsPDF indisponível'), { code: 'JSPDF_UNAVAILABLE' });
     });
     exportPDF(rows, settings, opts);
-    showToast('Relatório PDF baixado!');
+    showToast('Relatório PDF baixado');
   } catch (err) {
     if (err?.code === 'JSPDF_UNAVAILABLE') {
       exportModal.triggerNativePrint(rows, opts);
@@ -2770,7 +2784,7 @@ document.getElementById('exportXmlBtn')?.addEventListener('click', async () => {
       globalChrono: chrono,
       integrityCode
     });
-    showToast('Arquivo XML (.xml) exportado!');
+    showToast('Arquivo XML (.xml) exportado');
   } catch (err) {
     showToast(err.message || 'Erro ao gerar XML');
   } finally {
@@ -2786,7 +2800,7 @@ document.getElementById('exportExcelXmlBtn')?.addEventListener('click', async ()
       scopeLabel,
       globalChrono: chrono
     });
-    showToast('Planilha Excel (.xlsx) exportada!');
+    showToast('Planilha Excel (.xlsx) exportada');
   } catch (err) {
     showToast(err.message || 'Erro ao gerar planilha Excel');
   } finally {
@@ -2798,7 +2812,7 @@ document.getElementById('exportCsvBtn').addEventListener('click', () => {
   try {
     const { rows } = getExportDataset();
     exportCSV(rows, { includeSummary: true });
-    showToast('Planilha CSV exportada!');
+    showToast('Planilha CSV exportada');
   } catch (err) {
     showToast(err.message || 'Erro ao exportar CSV');
   } finally {
@@ -2811,7 +2825,7 @@ document.getElementById('exportIcsBtn')?.addEventListener('click', () => {
     const { remainingMap, rows } = getExportDataset();
     const events = buildCalendarEventsFromEntries(rows, remainingMap, settings);
     downloadIcsEvents(events);
-    showToast(`${events.length} lembretes exportados para agenda (.ics)!`);
+    showToast(`${events.length} lembretes exportados para agenda (.ics)`);
   } catch (err) {
     showToast(err.message || 'Nenhum evento futuro ou vencimento pendente para exportar.');
   } finally {
@@ -2824,7 +2838,7 @@ document.getElementById('exportJsonMenuBtn').addEventListener('click', async () 
   const code = await computeIntegrityDigest(chrono, settings, 'Cópia de segurança completa');
   exportJSONBackup(settings, entries, code);
   closeExportMenu();
-  showToast('Backup do aplicativo baixado!');
+  showToast('Backup do aplicativo baixado');
 });
 
 document.getElementById('openExportModalBtn')?.addEventListener('click', () => {
@@ -2843,7 +2857,7 @@ document.getElementById('commDownloadRealizedPdfBtn')?.addEventListener('click',
       throw Object.assign(new Error(loadErr?.message || 'jsPDF indisponível'), { code: 'JSPDF_UNAVAILABLE' });
     });
     exportPDF(realizedRows, settings, opts);
-    showToast('PDF de realizados baixado para o RH!');
+    showToast('PDF de realizados baixado para o RH');
   } catch (err) {
     if (err?.code === 'JSPDF_UNAVAILABLE') exportModal.triggerNativePrint(realizedRows, opts);
     else showToast(err.message || 'Sem registros realizados para gerar PDF');
@@ -2855,7 +2869,7 @@ document.getElementById('commDownloadIcsBtn')?.addEventListener('click', () => {
     const { chrono, remainingMap } = computeChronologicalAndFIFO(entries);
     const events = buildCalendarEventsFromEntries(chrono, remainingMap, settings);
     downloadIcsEvents(events);
-    showToast(`${events.length} lembretes exportados para agenda (.ics)!`);
+    showToast(`${events.length} lembretes exportados para agenda (.ics)`);
   } catch (err) {
     showToast(err.message || 'Nenhuma folga prevista ou prazo em aberto para agenda.');
   }
@@ -3034,7 +3048,7 @@ function handleJsonImportChange(event) {
     try {
       await importBackup(JSON.parse(e.target.result));
     } catch {
-      showToast('Arquivo JSON inválido ou corrompido');
+      showToast('Este arquivo não é um backup do SaldoHoras');
     } finally {
       event.target.value = '';
     }
@@ -3163,6 +3177,54 @@ document.getElementById('openProfileBtn')?.addEventListener('click', () => {
   profile.openProfileModal('perfil');
 });
 document.getElementById('openShortcutsBtn')?.addEventListener('click', () => closeUserMenu());
+modals.registerExternalModal('twoStepModal', cancelSecondStep);
+
+// ==================== PAINEL DE QUEM ADMINISTRA ====================
+// O item só entra no menu quando o banco confirma que a conta é de administrador,
+// e o arquivo do painel só é baixado quando ele é aberto.
+let adminPanel = null;
+
+function closeAdminPanel() {
+  if (adminPanel) adminPanel.closePanel();
+  else closeAnimatedModal(document.getElementById('adminPanelModal'));
+}
+modals.registerExternalModal('adminPanelModal', closeAdminPanel);
+document.getElementById('closeAdminPanelBtn')?.addEventListener('click', closeAdminPanel);
+document.getElementById('adminPanelModal')?.addEventListener('click', (e) => {
+  if (e.target.id === 'adminPanelModal') closeAdminPanel();
+});
+
+async function openAdminPanel() {
+  closeUserMenu();
+  try {
+    adminPanel ||= await import(`../painel/painel.js?v=${APP_VERSION}`);
+    if (document.getElementById('openAdminPanelBtn')) adminPanel.openPanel({ showToast });
+  } catch {
+    showToast('O painel precisa de internet. Tente de novo.');
+  }
+}
+
+function removeAdminMenuItem() {
+  document.getElementById('openAdminPanelBtn')?.remove();
+}
+
+async function syncAdminMenuItem(userId) {
+  const { data, error } = await cloud.supabaseClient.rpc('bh_sou_admin');
+  // Trocou de conta enquanto perguntava: a resposta é de outra pessoa
+  if (error || data !== true || currentUser?.id !== userId || document.getElementById('openAdminPanelBtn')) return;
+  const profileItem = document.getElementById('openProfileBtn');
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.id = 'openAdminPanelBtn';
+  item.setAttribute('role', 'menuitem');
+  item.className = profileItem.className;
+  item.innerHTML = '<i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-500 shrink-0"></i><span class="truncate">Painel</span>';
+  item.addEventListener('click', openAdminPanel);
+  profileItem.after(item);
+  renderLucideIcons(item);
+}
+
+watchErrors(() => currentUser?.id);
 document.getElementById('logoutBtn')?.addEventListener('click', () => closeUserMenu());
 
 // ==================== CICLOS E HISTÓRICO ====================
@@ -3350,7 +3412,7 @@ async function runCycleRollover(mode) {
     renderAll();
     renderCyclesModal();
     document.getElementById('newCycleWizard')?.classList.add('hidden');
-    showToast('Ciclo arquivado neste aparelho!');
+    showToast('Ciclo arquivado neste aparelho');
     return;
   }
 
@@ -3360,7 +3422,7 @@ async function runCycleRollover(mode) {
     renderAll();
     renderCyclesModal();
     document.getElementById('newCycleWizard')?.classList.add('hidden');
-    showToast('Novo ciclo iniciado no aparelho!');
+    showToast('Novo ciclo iniciado no aparelho');
     return;
   }
 
@@ -3405,7 +3467,7 @@ async function runCycleRollover(mode) {
     document.getElementById('newCycleWizard')?.classList.add('hidden');
     showToast(cycleCloudRes?.schemaPending
       ? 'Ciclo arquivado neste aparelho (execute o SQL archived_cycles para sincronizar histórico na nuvem).'
-      : (deletesPending ? 'Ciclo arquivado — concluindo a sincronização' : 'Ciclo arquivado e sincronizado na nuvem!'));
+      : (deletesPending ? 'Ciclo arquivado. Terminando de salvar na conta' : 'Ciclo arquivado'));
     if (!cleanupStored) showToast('Aparelho sem espaço: confira o extrato, pode haver lançamentos antigos repetidos.', { duration: 9000 });
   } catch (err) {
     if (isLikelyNetworkError(err)) {
@@ -3414,7 +3476,7 @@ async function runCycleRollover(mode) {
       renderAll();
       renderCyclesModal();
       document.getElementById('newCycleWizard')?.classList.add('hidden');
-      showToast('Novo ciclo salvo na fila local!');
+      showToast('Novo ciclo salvo no aparelho');
       return;
     }
     archivedCycles = prevCycles;
@@ -3489,7 +3551,7 @@ document.getElementById('cycleDetailPdfBtn')?.addEventListener('click', async ()
       throw Object.assign(new Error(loadErr?.message || 'jsPDF indisponível'), { code: 'JSPDF_UNAVAILABLE' });
     });
     exportPDF(rows, snapSettings, opts);
-    showToast('PDF do ciclo arquivado baixado!');
+    showToast('PDF do ciclo arquivado baixado');
   } catch (err) {
     if (err?.code === 'JSPDF_UNAVAILABLE') exportModal.triggerNativePrint(rows, opts);
     else showToast(err.message || 'Erro ao gerar PDF do ciclo');
@@ -3506,7 +3568,7 @@ document.getElementById('cycleDetailExcelBtn')?.addEventListener('click', () => 
     scopeLabel: `Arquivo: ${c.name}`,
     globalChrono: rows
   });
-  showToast('Excel do ciclo arquivado baixado!');
+  showToast('Excel do ciclo arquivado baixado');
 });
 
 function syncGuestModeUI() {
@@ -3532,7 +3594,7 @@ function syncGuestModeUI() {
     const menuSubInfo = document.getElementById('userMenuSubInfo');
     if (avatarEl) avatarEl.textContent = 'LC';
     if (labelEl) labelEl.textContent = 'Local';
-    if (menuFullName) menuFullName.textContent = 'Modo Teste Local';
+    if (menuFullName) menuFullName.textContent = 'Sem conta';
     if (menuSubInfo) menuSubInfo.textContent = 'Salvo apenas neste aparelho';
   }
 }
@@ -3757,7 +3819,7 @@ document.getElementById('guestMigrationPrimaryBtn')?.addEventListener('click', a
     updateHeaderUserInfo();
     renderAll();
     closeGuestMigrationModal();
-    showToast('Dados importados com sucesso');
+    showToast('Dados importados');
   } catch {
     showToast('Erro ao importar dados para a nuvem. Tente novamente.');
   } finally {
@@ -3808,7 +3870,7 @@ document.getElementById('loadDemoExamplesBtn')?.addEventListener('click', () => 
   if (!persistCurrentUserSnapshot()) return void warnNotStored(() => { entries = previous; });
   syncGuestModeUI();
   renderAll();
-  showToast('Exemplos carregados!');
+  showToast('Exemplos carregados');
 });
 document.getElementById('clearDemoExamplesBtn')?.addEventListener('click', () => {
   const previous = entries;
@@ -3816,7 +3878,7 @@ document.getElementById('clearDemoExamplesBtn')?.addEventListener('click', () =>
   if (!persistCurrentUserSnapshot()) return void warnNotStored(() => { entries = previous; });
   syncGuestModeUI();
   renderAll();
-  showToast('Exemplos removidos!');
+  showToast('Exemplos removidos');
 });
 
 authController = setupAuth({
@@ -3885,6 +3947,7 @@ authController = setupAuth({
     const searchEl = document.getElementById('searchInput');
     if (searchEl) searchEl.value = '';
     profile.resetForSignOut();
+    removeAdminMenuItem();
     modals.closeAllModals();
     destroyCharts();
     closeUserMenu();
@@ -3907,6 +3970,7 @@ authController = setupAuth({
   },
   async onSessionReady(user, meta = {}) {
     currentUser = user;
+    removeAdminMenuItem();
     const storedGuest = loadGuestState();
     // Vale mesmo para quem saiu do modo teste por "Voltar para tela de login"
     const wasGuest = isGuestMode || isGuestModeActive() || storedGuest.entries.some((item) => !item.isDemo)
@@ -3952,6 +4016,8 @@ authController = setupAuth({
       } else {
         setSyncStatus('ok');
       }
+      void syncAdminMenuItem(user.id).catch(() => null);
+      void reportUsage(user.id).catch(() => null);
     } catch (err) {
       lastCloudRefresh = 0;
       const cached = loadUserCache(user.id);
@@ -4005,6 +4071,7 @@ authController = setupAuth({
         }
       }
     }
+    return loadedSuccessfully;
   }
 });
 
@@ -4055,7 +4122,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
   syncInstallAppMenuVisibility();
-  showToast('SaldoHoras instalado com sucesso!');
+  showToast('SaldoHoras instalado');
 });
 
 installAppMenuBtn?.addEventListener('click', async () => {
@@ -4068,7 +4135,7 @@ installAppMenuBtn?.addEventListener('click', async () => {
     deferredInstallPrompt.prompt();
     const choice = await deferredInstallPrompt.userChoice;
     if (choice.outcome === 'accepted') {
-      showToast('SaldoHoras instalado com sucesso!');
+      showToast('SaldoHoras instalado');
     }
     deferredInstallPrompt = null;
     syncInstallAppMenuVisibility();
@@ -4087,13 +4154,13 @@ window.addEventListener('online', async () => {
   if (synced === 0) {
     const hasPending = currentUser?.id ? loadSyncQueue(currentUser.id).length > 0 : false;
     setSyncStatus(hasPending ? 'pending' : 'ok');
-    if (!hasPending) showToast('Conexão restabelecida — nuvem sincronizada');
+    if (!hasPending) showToast('A internet voltou. Tudo salvo na conta');
   }
 });
 
 window.addEventListener('offline', () => {
   setSyncStatus('offline');
-  showToast('Você está offline — dados salvos localmente');
+  showToast('Sem internet. Seus dados ficam salvos no aparelho');
 });
 
 if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -4260,7 +4327,7 @@ document.getElementById('feedbackForm')?.addEventListener('submit', async (e) =>
 document.getElementById('feedbackCopyFallbackBtn')?.addEventListener('click', async () => {
   if (!lastFeedbackFallbackText) return;
   const ok = await copyTextToClipboardSafe(lastFeedbackFallbackText);
-  showToast(ok ? 'Mensagem copiada!' : 'Não foi possível copiar automaticamente');
+  showToast(ok ? 'Mensagem copiada' : 'Não foi possível copiar automaticamente');
 });
 
 document.getElementById('shareAppMenuBtn')?.addEventListener('click', async () => {

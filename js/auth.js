@@ -16,6 +16,7 @@ import {
   syncSlidingTabs,
   triggerInlineFieldError
 } from './ui-motion.js';
+import { passSecondStep } from './two-step.js';
 
 // Importação por namespace: logo após uma atualização o aparelho pode ter um db.js antigo,
 // e uma importação nomeada que ainda não existe nele impediria o app de abrir.
@@ -344,6 +345,10 @@ export function setupAuth({
           showAuthAlert(`Enviamos um link de redefinição para <strong>${escapeHtml(email)}</strong>. Confira também a caixa de spam.`, 'success');
         }
       } else if (authMode === 'update_password') {
+        if (!(await passSecondStep('Sua conta tem segundo código. Ele é pedido para trocar a senha.'))) {
+          showAuthAlert('A senha não foi alterada: faltou o segundo código.', 'warning');
+          return;
+        }
         const { data, error } = await supabaseClient.auth.updateUser({ password });
         if (error) {
           showAuthAlert('Erro ao atualizar senha: ' + mapAuthErrorMessage(error), 'error');
@@ -353,7 +358,7 @@ export function setupAuth({
           if (window.location.hash || window.location.search.includes('code=')) {
             window.history.replaceState({}, document.title, window.location.pathname);
           }
-          onToast('Senha atualizada com sucesso!');
+          onToast('Senha atualizada');
           switchAuthMode('login');
           if (data?.user) {
             showLoadingOverlay();
@@ -485,6 +490,8 @@ export function setupAuth({
   let markFirstEventHandled;
   const firstEventHandled = new Promise((resolve) => { markFirstEventHandled = resolve; });
 
+  let sessionLoad = null;
+
   async function handleAuthEvent(event, session) {
     sawAuthEvent = true;
     if ((event === 'PASSWORD_RECOVERY' || (pendingRecovery && event !== 'INITIAL_SESSION')) && session?.user) {
@@ -496,6 +503,9 @@ export function setupAuth({
       showAuthAlert('Defina sua nova senha forte abaixo para acessar o aplicativo.', 'warning');
       return;
     }
+
+    // Segundo código aceito: a sessão é a mesma, nada a recarregar
+    if (event === 'MFA_CHALLENGE_VERIFIED') return;
 
     if (event !== 'SIGNED_OUT' && !session?.user) {
       // Sessão vencida e sem rede não é "saiu da conta": abre com o que está no aparelho
@@ -578,6 +588,12 @@ export function setupAuth({
       return;
     }
 
+    // Ao abrir, chegam dois avisos seguidos da mesma sessão: só carrega de novo se o primeiro falhou
+    if (loadedUserId === session.user.id && event === 'INITIAL_SESSION' && (await sessionLoad?.catch(() => false)) !== false) {
+      closeAnimatedModal(authScreen);
+      return;
+    }
+
     if (hasLinkError && !linkErrorShown) {
       linkErrorShown = true;
       onToast(`${LINK_ERROR_MESSAGE} Você continua na sua conta.`);
@@ -585,7 +601,8 @@ export function setupAuth({
     loadedUserId = session.user.id;
     showLoadingOverlay();
     closeAnimatedModal(authScreen);
-    await onSessionReady(session.user, { event });
+    sessionLoad = onSessionReady(session.user, { event });
+    await sessionLoad;
   }
 
   supabaseClient.auth.onAuthStateChange(async (event, session) => {

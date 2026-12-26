@@ -56,7 +56,7 @@ function renderInsightsCards(analytics, _chronoEntries, _dailyMinutes, privacyMo
       originTitle.textContent = 'Sem créditos registrados';
       originText.textContent = 'Quando você trabalhar em feriados ou fizer horas extras, o bônus em HH:MM aparecerá aqui.';
     } else if (done.bonus > 0) {
-      originTitle.textContent = `${fmtH(done.bonus, true)} de bônus gerados`;
+      originTitle.textContent = `${fmtH(done.bonus, true)} a mais por causa do bônus`;
       originText.textContent =
         `Você trabalhou ${fmtH(done.worked)} e acumulou ${fmtH(done.credited)} no banco graças ao bônus (ex.: feriado 1,4x).`;
     } else {
@@ -156,7 +156,7 @@ function renderBalanceLineChart(chronoEntries, dailyMinutes, scope, isDark, grid
   const firstDay = points[0].x;
   const lastDay = points[points.length - 1].x;
   const edgePadding = Math.max(1, (lastDay - firstDay) * 0.03);
-  const axisTicks = buildDateTicks(computed.map((e) => e.date), isCompact ? 4 : 6);
+  const axisTicks = spreadTicks(buildDateTicks(computed.map((e) => e.date), isCompact ? 4 : 6), (lastDay - firstDay) * (isCompact ? 0.17 : 0.11));
   const pointColors = computed.map((e) => (e.status !== 'realized' ? colors.planned : e.type === 'credit' ? colors.credit : colors.debit));
 
   if (balanceChartInstance) balanceChartInstance.destroy();
@@ -242,6 +242,16 @@ function toDayNumber(isoDate) {
 }
 
 // Marca o início dos meses; em períodos curtos, marca as próprias datas dos lançamentos
+/** Tira as datas que ficariam escritas uma em cima da outra. */
+function spreadTicks(ticks, minGap) {
+  let last = -Infinity;
+  return ticks.filter(({ value }) => {
+    if (value - last < minGap) return false;
+    last = value;
+    return true;
+  });
+}
+
 function buildDateTicks(dates, maxTicks) {
   const thin = (list) => {
     const step = Math.ceil(list.length / maxTicks);

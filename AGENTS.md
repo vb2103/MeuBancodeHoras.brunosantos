@@ -16,6 +16,9 @@
 - `js/modals.js`: Modais próprios acessíveis (confirmação sem `window.confirm`, lançamento, parâmetros), suporte a `ESC`, backdrop e tema claro/escuro.
 - `js/charts.js`: Gráficos Chart.js em `HH:MM` adaptados ao tema.
 - `js/export.js`: Exportação PDF, CSV, JSON com validação rigorosa e templates E-mail/WhatsApp.
+- `js/usage.js`: Registro mínimo de manutenção (dia de uso e erros do app), sem lançamentos, horas nem texto da pessoa.
+- `js/two-step.js`: Segundo código (aplicativo autenticador), pedido no painel e ao trocar senha ou e-mail de quem o ativou.
+- `painel/painel.js`: Painel de quem administra. Fica fora de `js/` e da lista do `sw.js` de propósito: só é baixado na conta de administrador. O acesso é decidido no banco (migração 008), nunca na tela.
 - `js/inicio.js`: Entrada (o `js/app.js` só aponta para ele, por causa de páginas antigas): confere se página e arquivos são da mesma versão e abre o `main.js`.
 - `js/main.js`: Orquestração da UI, filtros, abas e estado da aplicação.
 
@@ -33,3 +36,4 @@
 - **Provedores:** só e-mail, com confirmação de cadastro ligada. Sem entrada anônima e sem vínculo manual de contas.
 - **Senha:** mínimo de 8 caracteres, o mesmo de `evaluatePasswordPolicy` em `js/security.js`.
 - **Troca de e-mail e de senha:** *Secure email change* e *Secure password change* ligados. O app confirma a senha atual antes de trocar. *Require current password* fica desligado: o app não envia esse campo, e a troca seria recusada.
+- **Duas etapas (TOTP):** ligada. O painel só responde a sessão com segundo código.
