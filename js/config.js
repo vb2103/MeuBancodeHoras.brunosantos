@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
   CONFLICTS_PREFIX: 'saldohoras_conflicts_v1_',
   ONBOARDING_PREFIX: 'saldohoras_onboarding_v1_',
   CYCLES_PREFIX: 'saldohoras_cycles_v1_',
+  PUNCH_PREFIX: 'saldohoras_ponto_v1_',
+  POSTPONED_PREFIX: 'saldohoras_depois_v1_',
   GUEST_STATE: 'saldohoras_guest_v1',
   GUEST_ACTIVE: 'saldohoras_guest_active_v1',
   GUEST_BANNER_DISMISSED: 'saldohoras_guest_banner_dismissed_v1',

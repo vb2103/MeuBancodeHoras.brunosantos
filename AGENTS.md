@@ -18,6 +18,8 @@
 - `js/export.js` e `js/export-modal.js`: Exportação PDF, CSV, Excel, JSON com validação rigorosa. Só são baixados quando a pessoa exporta ou importa.
 - `js/messages.js`: Textos de e-mail e WhatsApp para o RH e cópia para a área de transferência.
 - `js/push.js`: Aviso no celular antes de as horas vencerem (liga, desliga e reenvia as datas quando mudam). Só vão para a nuvem o endereço do aparelho e as datas.
+- `js/quick-entry.js`: Último ponto usado (guardado só no aparelho, por conta) e "Repetir o último".
+- `js/past-planned.js`: Cartão "Você tirou essa folga?", para previstos cuja data já passou. Só a pessoa confirma, muda ou exclui.
 - `js/usage.js`: Registro mínimo de manutenção (dia de uso e erros do app), sem lançamentos, horas nem texto da pessoa.
 - `js/two-step.js`: Segundo código (aplicativo autenticador), pedido no painel e ao trocar senha ou e-mail de quem o ativou.
 - `painel/painel.js`: Painel de quem administra. Fica fora de `js/` e da lista do `sw.js` de propósito: só é baixado na conta de administrador. O acesso é decidido no banco (migração 008), nunca na tela.

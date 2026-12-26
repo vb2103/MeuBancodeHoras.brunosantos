@@ -609,6 +609,24 @@
             </div>
           </section>
 
+          <!-- Previsto cuja data já passou: uma pergunta por vez -->
+          <section id="pastPlannedCard" aria-labelledby="pastPlannedTitle" class="hidden sh-fa-card">
+            <div class="sh-fa-card-head">
+              <div aria-live="polite">
+                <h2 id="pastPlannedTitle"></h2>
+                <p><strong id="pastPlannedName"></strong></p>
+                <p class="tabular-nums"><span id="pastPlannedWhen"></span> <span id="pastPlannedHours" class="font-mono"></span></p>
+                <p id="pastPlannedMore"></p>
+              </div>
+              <button type="button" id="pastPlannedLaterBtn" aria-label="Perguntar amanhã" title="Perguntar amanhã" class="sh-touch-44 sh-fa-later"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="sh-fa-answers">
+              <button type="button" id="pastPlannedYesBtn"></button>
+              <button type="button" id="pastPlannedMovedBtn"></button>
+              <button type="button" id="pastPlannedNoBtn"></button>
+            </div>
+          </section>
+
           <!-- Prazos das horas em aberto (somente Desktop >= 1024px) -->
           <section id="asideDeadlines" aria-labelledby="asideDeadlinesTitle" class="sh-aside-deadlines hidden">
             <h2 id="asideDeadlinesTitle" class="text-sm font-bold text-slate-900 dark:text-white">Próximos prazos</h2>
@@ -1169,6 +1187,11 @@
             <span id="entryContextBadgeText" class="truncate">—</span>
           </div>
 
+          <button type="button" id="repeatLastBtn" class="hidden">
+            <strong>Repetir o último</strong>
+            <span id="repeatLastText"></span>
+          </button>
+
           <div id="entryDateCatGrid" class="grid grid-cols-1 sm:grid-cols-2 items-start gap-4">
             <div id="entryDateWrapper">
               <div id="entryDateModeToggle" role="tablist" aria-label="Modo de seleção de data" class="hidden t-tabs grid grid-cols-2 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl mb-3 text-xs font-semibold">
@@ -1275,6 +1298,8 @@
                 </div>
               </div>
 
+              <button type="button" id="punchNowBtn" class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Saí agora</button>
+
               <div class="space-y-1.5">
                 <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Intervalo</span>
                 <div class="grid grid-cols-3 gap-1.5">
@@ -1290,12 +1315,23 @@
                 </div>
               </div>
 
+              <fieldset id="punchScopeBox" aria-describedby="punchScopeError">
+                <legend class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">O que esse horário inclui?</legend>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <label class="sh-fa-choice">
+                    <input type="radio" name="punchScope" id="punchCompareJourney" value="day" />
+                    <span><strong>O dia inteiro</strong> Desconta a jornada de <span id="punchJourneyHint" class="font-mono">08:00</span></span>
+                  </label>
+                  <label class="sh-fa-choice">
+                    <input type="radio" name="punchScope" id="punchOnlyExtra" value="extra" />
+                    <span><strong id="punchOnlyExtraLabel">Só a hora extra</strong> Conta o tempo todo</span>
+                  </label>
+                </div>
+                <p id="punchScopeError" role="alert" class="sh-fa-error"></p>
+              </fieldset>
+
               <div class="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-indigo-200/60 dark:border-indigo-800/50 space-y-2">
                 <p id="punchCalcPreview" class="text-xs font-mono font-semibold text-indigo-700 dark:text-indigo-300 tabular-nums leading-snug">—</p>
-                <label class="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer min-h-[36px] py-1">
-                  <input type="checkbox" id="punchCompareJourney" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0" />
-                  <span>Descontar minha jornada diária (<strong id="punchJourneyHint" class="font-mono">08:00</strong>) e lançar só a diferença</span>
-                </label>
               </div>
 
               <button type="button" id="applyPunchCalcBtn" class="sh-touch-h44 w-full px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">

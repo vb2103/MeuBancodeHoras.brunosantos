@@ -41,6 +41,7 @@ import {
 } from './db.js';
 import { buildCommunicationTemplates, copyElementText, getOwnerName, normalizeWhatsAppNumber } from './messages.js';
 import { createModalManager } from './modals.js';
+import { createPastPlannedCard } from './past-planned.js';
 import { createProfileManager } from './profile.js';
 import { createPushNotices, getExpiryDates } from './push.js';
 import { cancelSecondStep } from './two-step.js';
@@ -890,7 +891,10 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
 let suggestedLeave = null;
 let pushNotices = null; // criado mais abaixo, antes de a conta abrir
 
+const getAccountKey = () => currentUser?.id || 'guest';
+
 const modalContext = {
+  getAccountKey,
   getSettings: () => settings,
   isPrivacyMode: () => privacyMode,
   getEntries: () => entries,
@@ -1073,6 +1077,21 @@ const modalContext = {
   saveSettings: persistSettings
 };
 const modals = createModalManager(modalContext);
+const pastPlannedCard = createPastPlannedCard({
+  getEntries: () => entries,
+  getAccountKey,
+  isHoliday: (iso) => Boolean(getHolidayNameForDate(iso, settings.stateUf || 'SP')),
+  formatHours: formatVisibleHHMM,
+  confirmRealized: handleConfirmRealized,
+  deleteEntry: handleDeleteEntry,
+  restoreEntry: restoreDeletedEntry,
+  openEdit(id) {
+    modals.openEntryModal(entries.find((item) => item.id === id), true);
+    document.getElementById('entryDate').focus();
+  },
+  confirmDialog: modals.confirmDialog,
+  showToast
+});
 
 // ==================== CABEÇALHO & FILTROS ====================
 function updateHeaderUserInfo() {
@@ -1607,6 +1626,7 @@ function renderAll() {
   if (scheduleBtn) scheduleBtn.className = suggestedLeave ? `sh-hero-alert-action is-${alertSummary.hasExpired ? 'expired' : 'warning'}` : 'hidden';
 
   syncExpiringQuickPill(alertSummary);
+  pastPlannedCard.render();
   renderAsideDeadlines(chrono, remainingMap, todayISO);
 
   document.getElementById('clearFiltersBtn').classList.toggle('hidden', !hasActiveFilters);
@@ -1926,7 +1946,7 @@ async function handleDeleteEntry(id, { ask = true } = {}) {
 
   const confirmed = !ask || await modals.confirmDialog({
     title: 'Excluir lançamento?',
-    message: `Deseja realmente excluir "${item.title}" (${formatDateBR(item.date)} • ${formatHHMM(item.minutes)})?`,
+    message: `Deseja realmente excluir "${item.title}" (${formatDateBR(item.date)} • ${formatVisibleHHMM(item.minutes)})?`,
     confirmText: 'Sim, excluir',
     cancelText: 'Cancelar',
     variant: 'danger'
