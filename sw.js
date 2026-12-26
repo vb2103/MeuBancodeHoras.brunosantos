@@ -1,4 +1,4 @@
-const APP_VERSION = '1.1.9';
+const APP_VERSION = '1.1.10';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 const APP_SHELL_ASSETS = [
@@ -6,11 +6,13 @@ const APP_SHELL_ASSETS = [
   './index.html',
   './app.html',
   './manifest.json',
-  './assets/landing.css?v=31',
-  './assets/app.css?v=34',
+  './assets/landing.css?v=32',
+  './assets/app.css?v=35',
   './assets/tailwind.css?v=31',
   './assets/og-cover.png',
   './assets/icons/icon.svg',
+  './assets/icons/logo.svg',
+  './assets/icons/logo-escuro.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './js/config.js',

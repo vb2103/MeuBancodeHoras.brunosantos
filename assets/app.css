@@ -2086,3 +2086,7 @@ html.dark .is-soon { background: #f59e0b; }
 html.dark .is-used { background: #64748b; }
 html.dark .is-reserved,
 html.dark .is-holiday { background: #6366f1; }
+
+/* Logo horizontal (S encaixado) */
+.sh-logo { height: 24px; width: auto; }
+@media (min-width: 640px) { .sh-logo { height: 28px; } }

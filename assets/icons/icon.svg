@@ -1,11 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#4f46e5" />
-      <stop offset="100%" stop-color="#7c3aed" />
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)" />
-  <circle cx="256" cy="256" r="144" fill="none" stroke="#ffffff" stroke-width="28" />
-  <path d="M256 164v96l68 40" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SaldoHoras">
+<title>SaldoHoras</title>
+<rect width="512" height="512" rx="112" fill="#4f46e5"/>
+<path fill="#fff" d="M317 64H168C105.6 64 64 105.6 64 168V184C64 246.4 105.6 288 168 288H332C343 288 352 297 352 308V364C352 375 343 384 332 384H195Q192 384 192 387V445Q192 448 195 448H344C406.4 448 448 406.4 448 344V328C448 265.6 406.4 224 344 224H180C169 224 160 215 160 204V148C160 137 169 128 180 128H317Q320 128 320 125V67Q320 64 317 64Z"/>
+<path fill="#b9b6f6" d="M352 67.23Q352 64.23 355 64.44C411.24 69.07 448 109.34 448 168V230.68Q448 235.18 444.76 231.62C422.99 208.68 392.13 194.64 355 192.34Q352 192.18 352 189.18Z"/>
+<path fill="#b9b6f6" d="M160 444.77Q160 447.77 157 447.56C100.76 442.93 64 402.66 64 344V281.32Q64 276.82 67.24 280.38C89.01 303.32 119.87 317.36 157 319.66Q160 319.82 160 322.82Z"/>
 </svg>
