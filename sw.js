@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 // Cada versão instalada é um conjunto fechado: os arquivos são baixados juntos na
@@ -12,7 +12,7 @@ const APP_SHELL_ASSETS = [
   './app.html',
   './manifest.json',
   './assets/landing.css?v=34',
-  './assets/app.css?v=38',
+  './assets/app.css?v=39',
   './assets/tailwind.css?v=31',
   './vendor/fonts/fonts.css?v=1',
   './vendor/fonts/inter-5.3.2/inter-latin-wght-normal.woff2',

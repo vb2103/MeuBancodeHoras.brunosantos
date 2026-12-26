@@ -18,10 +18,24 @@ export async function needsSecondStep() {
   return data?.nextLevel === 'aal2' && data.currentLevel !== 'aal2';
 }
 
-/** Confere o código no servidor. Devolve '' quando deu certo ou o motivo da recusa. */
-export async function checkCode(factorId, text) {
+/**
+ * Confere o código no servidor. Devolve '' quando deu certo ou o motivo da recusa.
+ * Com mais de um autenticador cadastrado, vale o código de qualquer um deles.
+ */
+export async function checkCode(factorIds, text) {
   const code = cleanCode(text);
   if (code.length !== 6) return 'Digite os 6 números do código.';
+  let problem = '';
+  for (const factorId of [].concat(factorIds)) {
+    problem = await checkFactorCode(factorId, code);
+    if (problem !== WRONG_CODE) return problem;
+  }
+  return problem;
+}
+
+const WRONG_CODE = 'Código incorreto ou vencido. Use o que está aparecendo agora no aplicativo.';
+
+async function checkFactorCode(factorId, code) {
   // O servidor exige o mesmo endereço de internet nos dois passos; no celular ele pode mudar no meio
   let error = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -34,15 +48,16 @@ export async function checkCode(factorId, text) {
   }
   if (error.status === 429) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
   if (error.code === 'mfa_verification_failed' || error.status === 422 || error.status === 400) {
-    return 'Código incorreto ou vencido. Use o que está aparecendo agora no aplicativo.';
+    return WRONG_CODE;
   }
   return 'Não foi possível conferir o código. Verifique a internet e tente de novo.';
 }
 
-export async function getActiveFactor() {
+/** Autenticadores já confirmados, do mais antigo para o mais novo. */
+export async function getActiveFactors() {
   const { data, error } = await supabaseClient.auth.mfa.listFactors();
   if (error) throw error;
-  return (data?.totp || [])[0] || null;
+  return [...(data?.totp || [])].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
 }
 
 export function cancelSecondStep() {
@@ -59,8 +74,8 @@ export function cancelSecondStep() {
  */
 export async function passSecondStep(reason) {
   if (!(await needsSecondStep())) return true;
-  const factor = await getActiveFactor();
-  if (!factor) return true;
+  const factors = await getActiveFactors();
+  if (!factors.length) return true;
 
   const modal = document.getElementById('twoStepModal');
   const form = document.getElementById('twoStepForm');
@@ -79,7 +94,7 @@ export async function passSecondStep(reason) {
       event.preventDefault();
       if (submit.disabled) return;
       submit.disabled = true;
-      const problem = await checkCode(factor.id, input.value)
+      const problem = await checkCode(factors.map((f) => f.id), input.value)
         .catch(() => 'Não foi possível conferir o código. Verifique a internet e tente de novo.');
       submit.disabled = false;
       if (finish !== resolve) return;
