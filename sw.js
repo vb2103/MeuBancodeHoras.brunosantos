@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 // Cada versão instalada é um conjunto fechado: os arquivos são baixados juntos na
@@ -13,7 +13,7 @@ const APP_SHELL_ASSETS = [
   './manifest.json',
   './assets/landing.css?v=34',
   './assets/app.css?v=40',
-  './assets/manuais.css?v=1',
+  './assets/manuais.css?v=2',
   './assets/tailwind.css?v=31',
   './vendor/fonts/fonts.css?v=1',
   './vendor/fonts/inter-5.3.2/inter-latin-wght-normal.woff2',
@@ -50,7 +50,10 @@ const APP_SHELL_ASSETS = [
   './js/usage.js',
   './js/app.js',
   './js/inicio.js',
+  './js/cabecalho.js',
+  './js/guia.js',
   './js/manuais.js',
+  './js/vitrine.js',
   './js/main.js',
   // Bibliotecas externas guardadas no próprio site (versão na pasta)
   './vendor/lucide/1.81.0/lucide-app.js',
