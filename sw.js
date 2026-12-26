@@ -12,7 +12,7 @@ const APP_SHELL_ASSETS = [
   './app.html',
   './manifest.json',
   './assets/landing.css?v=34',
-  './assets/app.css?v=39',
+  './assets/app.css?v=40',
   './assets/manuais.css?v=1',
   './assets/tailwind.css?v=31',
   './vendor/fonts/fonts.css?v=1',
