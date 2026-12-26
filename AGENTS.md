@@ -23,6 +23,7 @@
 - `js/push.js`: Aviso no celular antes de as horas vencerem (liga, desliga e reenvia as datas quando mudam) e cadastro do lembrete. Só vão para a nuvem o endereço do aparelho, as datas e os dias e a hora do lembrete.
 - `js/lembrete.js`: Janela do lembrete para anotar as horas (dias da semana e hora cheia).
 - `js/lixeira.js`: Lixeira de 90 dias. Recuperar usa a gravação normal do app (`restoreDeletedEntry` e `saveEntry`), nunca grava direto.
+- `js/extras.js` e `js/extras-ui.js`: Conferência do saldo com a empresa e meta de folga (contas num, tela no outro). Ficam em `settings.extras` (coluna `extras`, migração 014); entre aparelhos vale a gravação mais nova de cada uma.
 - `js/usage.js`: Registro mínimo de manutenção (dia de uso e erros do app), sem lançamentos, horas nem texto da pessoa.
 - `js/two-step.js`: Segundo código (aplicativo autenticador), pedido no painel e ao trocar senha ou e-mail de quem o ativou.
 - `painel/painel.js`: Painel de quem administra. Fica fora de `js/` e da lista do `sw.js` de propósito: só é baixado na conta de administrador. O acesso é decidido no banco (migração 008), nunca na tela.

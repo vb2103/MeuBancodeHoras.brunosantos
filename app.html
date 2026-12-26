@@ -614,6 +614,12 @@
               </div>
             </div>
 
+            <!-- Meta de folga em uma linha -->
+            <button type="button" id="goalHomeLine" class="hidden sh-fb-home-line">
+              <span id="goalHomeText"></span>
+              <span class="shrink-0" aria-hidden="true">Ver ›</span>
+            </button>
+
             <div class="sh-hero-rule pt-2 border-t border-slate-100/80 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span id="mobileRuleSummary" class="truncate">SINDPD-SP (SP) • Jornada 08:00/dia</span>
               <button type="button" id="heroRuleEditBtn" class="sh-touch-h44 sh-touch-44 px-2 -my-2.5 -mr-2 inline-flex items-center justify-end text-indigo-600 dark:text-indigo-400 font-semibold shrink-0 hover:underline">Alterar</button>
@@ -861,6 +867,32 @@
           </div>
         </section>
 
+        <!-- Meta de folga -->
+        <section id="goalCard" aria-labelledby="goalTitle" class="sh-fb-card">
+          <h3 id="goalTitle">Meta de folga</h3>
+          <div id="goalView"></div>
+          <form id="goalForm" novalidate class="hidden sh-fb-form">
+            <div id="goalDaysWrap" class="t-input-wrap">
+              <label for="goalDays" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Quantos dias</label>
+              <input type="text" id="goalDays" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="3" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p class="t-error-msg" aria-live="polite"></p>
+            </div>
+            <div id="goalDateWrap" class="t-input-wrap">
+              <label for="goalDate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">A partir de (opcional)</label>
+              <input type="date" id="goalDate" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p class="t-error-msg" aria-live="polite"></p>
+            </div>
+            <div class="t-input-wrap">
+              <label for="goalName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nome (opcional)</label>
+              <input type="text" id="goalName" autocomplete="off" maxlength="40" placeholder="Viagem" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="sh-fb-actions">
+              <button type="submit" id="goalSaveBtn" class="sh-fb-btn is-main">Salvar meta</button>
+              <button type="button" id="goalCancelBtn" class="sh-fb-btn">Cancelar</button>
+            </div>
+          </form>
+        </section>
+
         <!-- Resumo explicativo + prazos de cada crédito em aberto -->
         <div class="space-y-4 sm:space-y-6">
           <div class="sh-insights">
@@ -1028,6 +1060,46 @@
           </div>
         </form>
       </div>
+
+      <!-- Conferir com a empresa -->
+      <section id="companyCheckCard" aria-labelledby="companyCheckTitle" class="hidden sh-fb-card">
+        <div class="sh-fb-head">
+          <div class="min-w-0">
+            <h3 id="companyCheckTitle">Conferir com a empresa</h3>
+            <p id="companyCheckStatus"></p>
+          </div>
+          <button type="button" id="companyCheckToggleBtn" aria-expanded="false" aria-controls="companyCheckBody" class="sh-fb-btn is-soft">Conferir</button>
+        </div>
+        <div id="companyCheckBody" class="hidden">
+          <form id="companyCheckForm" novalidate class="sh-fb-form">
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Saldo que a empresa mostrou</span>
+              <div role="group" aria-label="Saldo positivo ou negativo" class="sh-fb-signs">
+                <button type="button" data-check-sign="+" aria-pressed="true">Positivo</button>
+                <button type="button" data-check-sign="-" aria-pressed="false">Negativo</button>
+              </div>
+            </div>
+            <div id="companyCheckHoursWrap" class="t-input-wrap">
+              <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" aria-hidden="true">Horas e minutos</span>
+              <div class="sh-fb-hours">
+                <input type="text" id="companyCheckHours" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="00" aria-label="Horas que a empresa mostrou" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-center tabular-nums" />
+                <span aria-hidden="true">:</span>
+                <input type="text" id="companyCheckMinutes" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="00" aria-label="Minutos que a empresa mostrou" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-center tabular-nums" />
+              </div>
+              <p class="t-error-msg" aria-live="polite"></p>
+            </div>
+            <div id="companyCheckDateWrap" class="t-input-wrap">
+              <label for="companyCheckDate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nesta data</label>
+              <input type="date" id="companyCheckDate" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p class="t-error-msg" aria-live="polite"></p>
+            </div>
+            <div class="sh-fb-actions">
+              <button type="submit" id="companyCheckSubmitBtn" class="sh-fb-btn is-main">Comparar</button>
+            </div>
+          </form>
+          <div id="companyCheckResult" role="status"></div>
+        </div>
+      </section>
 
       <!-- Estado Vazio RH -->
       <div id="commEmptyState" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 text-center space-y-3">

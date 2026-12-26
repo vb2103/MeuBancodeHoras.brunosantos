@@ -2571,3 +2571,117 @@ html.dark .sh-fd-passar, html.dark .sh-fd-regra tbody td.sh-fd-muda { color: #a5
 html.dark .sh-fd-corpo { color: #cbd5e1; }
 html.dark .sh-fd-regra th, html.dark .sh-fd-regra td { border-color: #1e293b; }
 html.dark .sh-fd-regra tbody td { color: #f8fafc; }
+
+/* ==================== CONFERIR COM A EMPRESA E META DE FOLGA ==================== */
+.sh-fb-card {
+  padding: 0.875rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  color: #475569;
+}
+
+.sh-fb-card h3 { font-size: 0.875rem; font-weight: 700; color: #0f172a; }
+#companyCheckTitle { font-size: 0.75rem; }
+.sh-fb-card input { color: #0f172a; }
+.sh-fb-card h4 { margin-top: 1rem; font-size: 0.8125rem; font-weight: 700; color: #0f172a; }
+
+.sh-fb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.sh-fb-head > :first-child { flex: 1 1 8rem; }
+
+.sh-fb-form {
+  display: grid;
+  align-items: start;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.sh-fb-hours, .sh-fb-actions { display: flex; align-items: center; gap: 0.5rem; }
+.sh-fb-actions { flex-wrap: wrap; margin-top: 0.75rem; }
+.sh-fb-form .sh-fb-actions { margin-top: 0; }
+
+.sh-fb-btn, .sh-fb-signs button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.sh-fb-btn { flex-shrink: 0; }
+.sh-fb-btn:hover { background: #f8fafc; }
+.sh-fb-btn.is-soft { border-color: #c7d2fe; background: #eef2ff; color: #4338ca; }
+.sh-fb-btn.is-main { border-color: #4f46e5; background: #4f46e5; color: #ffffff; }
+.sh-fb-btn.is-main:hover { background: #4338ca; }
+.sh-fb-btn:disabled { opacity: 0.6; }
+
+.sh-fb-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.sh-fb-signs button { padding: 0.5rem; }
+.sh-fb-signs button[aria-pressed='true'] { border-color: #4f46e5; background: #eef2ff; color: #4338ca; }
+
+#companyCheckResult:not(:empty) { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #f1f5f9; }
+#companyCheckResult > .sh-fb-btn { margin-top: 1rem; }
+.sh-fb-result strong { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; color: #0f172a; }
+.sh-fb-result.is-ok strong { color: #047857; }
+.sh-fb-pair { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.75rem; }
+.sh-fb-pair dd { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #0f172a; }
+
+.sh-fb-reasons li { padding: 0.625rem 0; }
+.sh-fb-reasons li + li { border-top: 1px solid #f1f5f9; }
+.sh-fb-entry { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 44px; text-align: left; color: #475569; }
+.sh-fb-entry-date, .sh-fb-entry strong { flex-shrink: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.sh-fb-entry-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-fb-entry strong { font-weight: 700; color: #0f172a; }
+button.sh-fb-entry .sh-fb-entry-title { font-weight: 600; color: #4338ca; }
+button.sh-fb-entry:hover .sh-fb-entry-title { text-decoration: underline; }
+
+.sh-fb-note { margin-top: 0.25rem; }
+.sh-fb-goal-status { margin-top: 0.25rem; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #0f172a; }
+.sh-fb-goal-status.is-done { color: #047857; }
+.sh-fb-warning { margin-top: 0.375rem; font-weight: 500; color: #92400e; }
+
+.sh-fb-home-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  color: #475569;
+}
+
+.sh-fb-home-line.hidden, .sh-fb-form.hidden { display: none; }
+.sh-fb-home-line > :last-child { font-weight: 600; color: #4f46e5; }
+
+@media (min-width: 640px) {
+  .sh-fb-card { padding: 0.875rem 1.25rem; }
+  .sh-fb-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sh-fb-form .sh-fb-actions { grid-column: 1 / -1; }
+}
+
+html.dark .sh-fb-card { background: #0f172a; border-color: #1e293b; }
+html.dark .sh-fb-card, html.dark .sh-fb-entry, html.dark .sh-fb-home-line { color: #94a3b8; }
+html.dark .sh-fb-card h3, html.dark .sh-fb-card h4, html.dark .sh-fb-card input, html.dark .sh-fb-result strong,
+html.dark .sh-fb-pair dd, html.dark .sh-fb-entry strong, html.dark .sh-fb-goal-status { color: #f8fafc; }
+html.dark .sh-fb-btn, html.dark .sh-fb-signs button { border-color: #334155; color: #cbd5e1; }
+html.dark .sh-fb-btn:hover { background: #1e293b; }
+html.dark .sh-fb-btn.is-soft, html.dark .sh-fb-signs button[aria-pressed='true'] { border-color: #4338ca; background: rgba(79, 70, 229, 0.25); color: #c7d2fe; }
+html.dark .sh-fb-btn.is-main { border-color: #4f46e5; background: #4f46e5; color: #ffffff; }
+html.dark .sh-fb-btn.is-main:hover { background: #4338ca; }
+html.dark #companyCheckResult:not(:empty), html.dark .sh-fb-reasons li + li { border-color: #1e293b; }
+html.dark .sh-fb-result.is-ok strong, html.dark .sh-fb-goal-status.is-done { color: #34d399; }
+html.dark button.sh-fb-entry .sh-fb-entry-title, html.dark .sh-fb-home-line > :last-child { color: #a5b4fc; }
+html.dark .sh-fb-warning { color: #fbbf24; }

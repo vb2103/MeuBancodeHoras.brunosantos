@@ -44,6 +44,8 @@ import {
 import { buildCommunicationTemplates, copyElementText, getOwnerName, normalizeWhatsAppNumber } from './messages.js';
 import { createModalManager } from './modals.js';
 import { createPastPlannedCard } from './past-planned.js';
+import { newestExtras, putExtra, sameExtras } from './extras.js';
+import { createExtrasPanel } from './extras-ui.js';
 import { createProfileManager } from './profile.js';
 import { createPushNotices, getExpiryDates } from './push.js';
 import { createReminderPanel } from './lembrete.js';
@@ -491,14 +493,30 @@ function versionsKey(list) {
   return list.map((e) => `${e.id}:${e.updatedAt || ''}`).sort().join();
 }
 
+/**
+ * Conferência e meta de folga: vale a gravada por último, aqui ou na nuvem. O que só este aparelho tem
+ * (ex.: guardado antes de a coluna existir) sobe para a conta. Devolve as configurações a usar.
+ */
+function withNewestExtras(next, cloudSettings, localSettings) {
+  const extras = newestExtras(next.extras, cloudSettings.extras, localSettings?.extras);
+  if (!Object.keys(extras).length) return next;
+  const result = { ...next, extras };
+  if (cloudSettings.extras && !sameExtras(extras, cloudSettings.extras)) {
+    void saveSettingsToCloud(currentUser.id, result).catch(() => null); // sem rede, a próxima conferência tenta de novo
+  }
+  return result;
+}
+
 function applyCloudData(data) {
   const queue = loadSyncQueue(currentUser.id);
   const merged = applyQueueToState({ settings: data.settings, entries: data.entries }, queue);
+  merged.settings = withNewestExtras(merged.settings, data.settings, settings);
   const removed = new Set(queue.flatMap((op) => (op.kind === 'cycles' && op.removeIds) || []));
   const cycles = mergeArchivedCycles(archivedCycles, data.archivedCycles).filter((c) => !removed.has(c.id));
   const changed = entriesFingerprint(merged.entries) !== entriesFingerprint(entries)
     || versionsKey(merged.entries) !== versionsKey(entries)
     || JSON.stringify(buildParamsPayload(merged.settings, '')) !== JSON.stringify(buildParamsPayload(settings, ''))
+    || !sameExtras(merged.settings.extras, settings.extras)
     || cycles.map((c) => c.id).join() !== archivedCycles.map((c) => c.id).join();
   if (!changed) return false;
 
@@ -899,6 +917,7 @@ let reminderPanel = null;
 let trash = null;
 
 const getAccountKey = () => currentUser?.id || 'guest';
+let extrasPanel = null; // idem
 
 const modalContext = {
   getAccountKey,
@@ -1743,6 +1762,7 @@ function renderAll() {
   }
 
   renderConflictBanner();
+  extrasPanel?.render();
   updateSimulator(summary.projectedMinutes);
   const { emailText, whatsappText } = buildCommunicationTemplates(chrono, settings);
   defaultTemplatesCache = { emailTemplate: emailText, whatsappTemplate: whatsappText };
@@ -2639,6 +2659,36 @@ document.getElementById('downloadSimIcsBtn')?.addEventListener('click', () => {
   ], `saldohoras-folga-${targetDate}.ics`);
 });
 
+// Conferência com a empresa e meta de folga
+extrasPanel = createExtrasPanel({
+  getState: () => ({
+    entries, settings, privacyMode, cycles: archivedCycles, owner: currentUser?.id || (isGuestMode ? 'guest' : '')
+  }),
+  save: (key, value) => persistSettings({ ...settings, extras: putExtra(settings.extras, key, value) }, { silentToast: true }),
+  openEntry(id) {
+    const item = renderedChronoById.get(id);
+    if (item) openEntryDetailModal(item);
+  },
+  // O simulador já sabe montar a folga: recebe os dias e a data da meta
+  scheduleGoal(goal) {
+    const slider = document.getElementById('simDaysSlider');
+    slider.dataset.touched = 'true';
+    slider.max = String(Math.max(Number(slider.max), Math.ceil(goal.dias)));
+    slider.value = String(goal.dias);
+    document.getElementById('simTargetDate').value = goal.quando >= getLocalDateISO() ? goal.quando : '';
+    updateSimulator();
+    document.getElementById('scheduleFromSimBtn').click();
+  },
+  showGoal() {
+    switchMainTab('graficos');
+    switchAnalyticsSubTab('simulador');
+    document.getElementById('goalCard').scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  },
+  showToast,
+  confirmDialog: (options) => modals.confirmDialog(options),
+  copyText: (text) => copyTextToClipboardSafe(text)
+});
+
 // Comunicação RH / WhatsApp
 ['emailTemplate', 'whatsappTemplate'].forEach((templateId) => {
   document.getElementById(templateId)?.addEventListener('input', (e) => {
@@ -2856,8 +2906,15 @@ function settingsFromBackup(saved) {
     companySector: saved.companySector || settings.companySector,
     overtimeMultiplier: Number(saved.overtimeMultiplier) || settings.overtimeMultiplier,
     holidayMultiplier: Number(saved.holidayMultiplier) || settings.holidayMultiplier,
-    stateUf: saved.stateUf || settings.stateUf
+    stateUf: saved.stateUf || settings.stateUf,
+    // O arquivo não desfaz uma conferência ou meta mais nova, nem apaga a meta daqui
+    extras: newestExtras(settings.extras, { ...saved.extras, ...(saved.extras?.meta?.dias ? {} : { meta: null }) })
   };
+}
+
+function describeExtras(next, current) {
+  const changed = (key) => next[key] && next[key].em !== current?.[key]?.em;
+  return [changed('meta') ? 'meta de folga' : '', changed('conferencia') ? 'última conferência com a empresa' : ''].filter(Boolean).join(' e ');
 }
 
 const CLOSED_ELSEWHERE = 'Nada foi importado: este arquivo tem um ciclo encerrado com lançamentos que já estão aqui, e as horas contariam duas vezes. Se faltar algo, lance à mão.';
@@ -2877,7 +2934,9 @@ async function importBackup(parsed) {
   if (currentUser) await refreshFromCloud({ force: true });
   const nextSettings = settingsFromBackup(parsed.settings);
   const rulesKey = (value) => JSON.stringify(buildParamsPayload(value, ''));
-  const changesSettings = rulesKey(nextSettings) !== rulesKey(settings);
+  const changesRules = rulesKey(nextSettings) !== rulesKey(settings);
+  const changesExtras = !sameExtras(nextSettings.extras, settings.extras);
+  const changesSettings = changesRules || changesExtras;
   const knownCycles = new Set(archivedCycles.map((c) => c.id));
   const newCycles = savedCycles.filter((c) => !knownCycles.has(c.id));
   // Arquivo feito depois de encerrar um ciclo que aqui segue aberto: esses lançamentos já estão nele
@@ -2904,7 +2963,8 @@ async function importBackup(parsed) {
     demoCount > 0 ? `Exemplos que ficam de fora: ${demoCount}.` : '',
     skippedCount > 0 ? `Com erro e ignorados: ${skippedCount}.` : '',
     newCycles.length ? `Ciclos que voltam ao histórico: ${newCycles.length}.` : '',
-    changesSettings ? 'A jornada, as regras e o contato salvos no arquivo substituem os atuais.' : ''
+    changesRules ? 'A jornada, as regras e o contato salvos no arquivo substituem os atuais.' : '',
+    changesExtras ? `Também volta: ${describeExtras(nextSettings.extras, settings.extras)}.` : ''
   ].filter(Boolean).join(' ');
   const ok = await modals.confirmDialog({
     title: 'Importar cópia de segurança?',
@@ -3813,8 +3873,15 @@ document.getElementById('guestMigrationPrimaryBtn')?.addEventListener('click', a
     // Dados sem conta podem ter vindo do backup de outra conta: os ids precisam ser desta
     const toInsert = cloud.selectBackupEntries(candidates, [], archivedCycles, user.id).incoming;
 
+    // Meta e conferência feitas sem conta só entram onde a conta ainda não tem as suas
+    const guestExtras = { ...guestState?.settings?.extras, ...settings.extras };
     if (plan.action === 'new_account_prompt' && guestState?.settings) {
-      settings = { ...cloudData.settings, ...guestState.settings, userName: settings.userName || guestState.settings.userName };
+      settings = {
+        ...cloudData.settings, ...guestState.settings, userName: settings.userName || guestState.settings.userName, extras: guestExtras
+      };
+      await saveSettingsToCloud(user.id, settings, setSyncStatus);
+    } else if (!sameExtras(guestExtras, settings.extras)) {
+      settings = { ...settings, extras: guestExtras };
       await saveSettingsToCloud(user.id, settings, setSyncStatus);
     }
     if (toInsert.length > 0) {
@@ -4021,7 +4088,7 @@ authController = setupAuth({
       const merged = pendingQueue.length > 0
         ? applyQueueToState({ settings: data.settings, entries: data.entries }, pendingQueue)
         : data;
-      settings = merged.settings;
+      settings = withNewestExtras(merged.settings, data.settings, cachedAtStart?.settings);
       entries = merged.entries;
       const localCycles = loadArchivedCycles(user.id);
       const cloudCycles = Array.isArray(data.archivedCycles) ? data.archivedCycles : [];

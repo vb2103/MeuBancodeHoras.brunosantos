@@ -36,6 +36,8 @@ const APP_SHELL_ASSETS = [
   './js/charts.js',
   './js/export.js',
   './js/export-modal.js',
+  './js/extras.js',
+  './js/extras-ui.js',
   './js/messages.js',
   './js/modals.js',
   './js/past-planned.js',

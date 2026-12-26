@@ -18,6 +18,6 @@ O produto opera como uma ferramenta utilitária diária:
 
 ## Fluxos Principais
 1. **Extrato Cronológico:** Hero Card mobile / 4 KPIs desktop, barra de vencimento FIFO, busca com filtro rápido e detalhe em bottom sheet.
-2. **Gráficos & Simulador:** Simulador de dias de folga + alerta de saldo negativo + linha do tempo de vencimentos + gráficos analíticos (`Chart.js`).
-3. **Comunicação RH & Exportação:** Modelos prontos para WhatsApp/E-mail, impressão nativa offline, PDF oficial, Excel `.xlsx`, CSV, XML estruturado (SHA-256) e Agenda `.ics`.
+2. **Gráficos & Simulador:** Simulador de dias de folga + meta de folga (quanto falta, sem incentivar hora extra) + alerta de saldo negativo + linha do tempo de vencimentos + gráficos analíticos (`Chart.js`).
+3. **Comunicação RH & Exportação:** Comparação com o saldo que a empresa mostrou, com possíveis motivos da diferença (nunca aponta culpado nem lança nada sozinho). Modelos prontos para WhatsApp/E-mail, impressão nativa offline, PDF oficial, Excel `.xlsx`, CSV, XML estruturado (SHA-256) e Agenda `.ics`.
 4. **Conta & Parâmetros:** Perfil, senha forte, regras por sindicato/área/UF, calendário nacional/estadual de feriados e backup JSON.
