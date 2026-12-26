@@ -218,7 +218,14 @@ function montarGuia(guia) {
 
   mostrar();
   falaAtual.setAttribute('aria-live', 'polite'); // só depois do primeiro texto, para não ler todos os guias ao abrir
-  new ResizeObserver(desenhar).observe(tela);
+  // Navegadores antigos podem não ter estes dois: o guia funciona sem eles, só carrega as imagens logo
+  if (window.ResizeObserver) new ResizeObserver(desenhar).observe(tela);
+  else window.addEventListener('resize', desenhar);
+  if (!window.IntersectionObserver) {
+    perto = true;
+    adiantar();
+    return;
+  }
   const vigia = new IntersectionObserver((entradas) => {
     if (!entradas.some((x) => x.isIntersecting)) return;
     perto = true;
@@ -275,6 +282,12 @@ function montarCabecalho() {
 }
 
 if (raiz) {
-  montarCabecalho();
-  document.querySelectorAll('.mn-guia').forEach(montarGuia);
+  try {
+    montarCabecalho();
+    document.querySelectorAll('.mn-guia').forEach(montarGuia);
+  } catch (erro) {
+    raiz.classList.remove('com-js'); // volta a mostrar as imagens e os passos em texto
+    document.querySelectorAll('.mn-demo').forEach((d) => d.remove());
+    console.error(erro);
+  }
 }
