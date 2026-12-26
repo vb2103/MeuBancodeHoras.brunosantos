@@ -51,17 +51,18 @@ function renderInsightsCards(analytics, _chronoEntries, _dailyMinutes, privacyMo
   const originTitle = document.getElementById('analyticsOriginTitle');
   const originText = document.getElementById('analyticsOriginText');
   if (originTitle && originText) {
-    if (analytics.creditedMinutesTotal === 0) {
+    const done = analytics.realized;
+    if (done.credited === 0) {
       originTitle.textContent = 'Sem créditos registrados';
       originText.textContent = 'Quando você trabalhar em feriados ou fizer horas extras, o bônus em HH:MM aparecerá aqui.';
-    } else if (analytics.bonusMinutes > 0) {
-      originTitle.textContent = `${fmtH(analytics.bonusMinutes, true)} de bônus gerados`;
+    } else if (done.bonus > 0) {
+      originTitle.textContent = `${fmtH(done.bonus, true)} de bônus gerados`;
       originText.textContent =
-        `Você trabalhou ${fmtH(analytics.workedMinutesTotal)} e acumulou ${fmtH(analytics.creditedMinutesTotal)} no banco graças ao bônus (ex.: feriado 1,4x).`;
+        `Você trabalhou ${fmtH(done.worked)} e acumulou ${fmtH(done.credited)} no banco graças ao bônus (ex.: feriado 1,4x).`;
     } else {
-      originTitle.textContent = `${fmtH(analytics.creditedMinutesTotal)} acumulados`;
+      originTitle.textContent = `${fmtH(done.credited)} acumulados`;
       originText.textContent =
-        `Feriados somam ${fmtH(analytics.holidayCreditsMinutes)} e horas extras somam ${fmtH(analytics.overtimeCreditsMinutes)} no período.`;
+        `Feriados somam ${fmtH(done.holiday)} e horas extras somam ${fmtH(done.overtime)} no período.`;
     }
   }
 }
@@ -96,7 +97,7 @@ function renderFifoExpiryTimeline(analytics, privacyMode = false) {
         <div class="flex items-start justify-between gap-3 min-w-0">
           <div class="min-w-0 flex-1">
             <h4 class="sh-entry-title">${escapeHtml(bucket.title)}</h4>
-            <p class="sh-bucket-deadline">${isExpired ? '<span class="sh-tag is-expired">Vencida</span>' : ''}${deadline}</p>
+            <p class="sh-bucket-deadline">${bucket.status === 'planned' ? '<span class="sh-tag is-planned">Previsto</span>' : ''}${isExpired ? '<span class="sh-tag is-expired">Vencida</span>' : ''}${deadline}</p>
           </div>
           <div class="shrink-0 text-right">
             <strong class="sh-entry-amount text-slate-900 dark:text-white">${fmtH(bucket.remainingMinutes)}</strong>

@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.1.10';
+export const APP_VERSION = '1.2.0';
 export const APP_PUBLIC_URL = 'https://vb2103.github.io/MeuBancodeHoras.brunosantos/';
 export const SUPABASE_URL = 'https://opctsxkugbljvghcgnvj.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_nClSbvyd31jCHu1qpz4t-w_tUJ0RzUh';
@@ -6,10 +6,11 @@ export const SUPABASE_ANON_KEY = 'sb_publishable_nClSbvyd31jCHu1qpz4t-w_tUJ0RzUh
 export const STORAGE_KEYS = {
   THEME: 'saldohoras_theme',
   HOLIDAY_UF: 'saldohoras_holiday_uf',
-  HOLIDAY_CACHE_PREFIX: 'saldohoras_holidays_v2_',
+  HOLIDAY_CACHE_PREFIX: 'saldohoras_holidays_v3_',
   PRIVACY: 'saldohoras_privacy_v1',
   CACHE_PREFIX: 'saldohoras_cache_v1_',
   QUEUE_PREFIX: 'saldohoras_queue_v1_',
+  CONFLICTS_PREFIX: 'saldohoras_conflicts_v1_',
   ONBOARDING_PREFIX: 'saldohoras_onboarding_v1_',
   CYCLES_PREFIX: 'saldohoras_cycles_v1_',
   GUEST_STATE: 'saldohoras_guest_v1',
@@ -69,11 +70,11 @@ export const BRAZIL_UFS = [
 ];
 
 export const ENTRY_CATEGORIES = {
-  holiday: { label: 'Feriado Trabalhado', type: 'credit' },
-  overtime: { label: 'Hora Extra / Plantão', type: 'credit' },
-  time_off: { label: 'Folga Compensatória', type: 'debit' },
-  adjustment: { label: 'Ajuste de Saldo', type: 'both' },
-  manual: { label: 'Manual / Outros', type: 'both' }
+  holiday: { label: 'Feriado trabalhado', type: 'credit' },
+  overtime: { label: 'Hora extra', type: 'credit' },
+  time_off: { label: 'Folga', type: 'debit' },
+  adjustment: { label: 'Ajuste de saldo', type: 'both' },
+  manual: { label: 'Outro', type: 'both' }
 };
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -105,6 +106,21 @@ export function isValidISODate(value) {
 
 export function isValidUUID(value) {
   return typeof value === 'string' && UUID_REGEX.test(value);
+}
+
+/**
+ * UUID repetível: a mesma semente gera sempre o mesmo identificador, em qualquer aparelho.
+ */
+export function deriveUUID(seed) {
+  const text = String(seed);
+  const hex = [0x811c9dc5, 0x01000193, 0x9e3779b9, 0x85ebca6b].map((offset, lane) => {
+    let h = offset;
+    for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ (text.charCodeAt(i) + lane), 0x01000193);
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return ((h ^ (h >>> 16)) >>> 0).toString(16).padStart(8, '0');
+  }).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`;
 }
 
 export function generateUUID() {

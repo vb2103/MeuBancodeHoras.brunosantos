@@ -10,10 +10,10 @@ import {
   getWeekdayShortBR,
   isWeekendISO
 } from './config.js';
-import { fetchHolidaysForYear, getHolidayBridgeOpportunity, isHolidayAlreadyInEntries } from './holidays.js';
+import { fetchHolidaysForYear, getHolidayBridgeOpportunity, getHolidayNameForDate, isHolidayAlreadyInEntries } from './holidays.js';
 import { clearPendingRulePreset, loadPendingRulePreset } from './pwa.js';
 import { SECTOR_CATALOG, UNION_CATALOG, findSectorByCode, findUnionByCode } from './rules-catalog.js';
-import { applyMultiplierToMinutes, computePunchBalance, formatHHMM, isInitialBalanceEntry, parseDurationToMinutes } from './time.js';
+import { applyMultiplierToMinutes, computePunchBalance, formatHHMM, formatMultiplier, isInitialBalanceEntry, parseDurationToMinutes } from './time.js';
 import {
   clearAllInlineErrors,
   clearInlineFieldError,
@@ -83,7 +83,9 @@ export function createModalManager(ctx) {
 
   function getOpenModalElement() {
     const ids = ['confirmModal', 'writeOffModal', 'initialSetupModal', 'shortcutsModal', 'entryIntentModal', 'entryModal', 'holidaysModal', 'settingsModal', ...externalModals.map((m) => m.id)];
-    return ids.map((id) => document.getElementById(id)).find((el) => isLayerOpen(el)) || null;
+    // A que foi aberta por último é a que está por cima
+    return ids.map((id) => document.getElementById(id)).filter((el) => isLayerOpen(el))
+      .sort((a, b) => Number(b.dataset.shOpenSeq || 0) - Number(a.dataset.shOpenSeq || 0))[0] || null;
   }
 
   document.addEventListener('keydown', (e) => {
@@ -100,10 +102,10 @@ export function createModalManager(ctx) {
 
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
-    if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+    if (e.shiftKey && (document.activeElement === first || !focusables.includes(document.activeElement))) {
       e.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
       e.preventDefault();
       first.focus();
     }
@@ -211,10 +213,10 @@ export function createModalManager(ctx) {
   }
 
   function resolveEntryModalTitle(type, isEditing, source) {
-    if (isEditing) return 'Editar Lançamento';
-    if (source === 'holiday') return 'Lançar Feriado Trabalhado';
-    if (source === 'simulator' || source === 'bridge') return 'Agendar Folga';
-    return type === 'debit' ? 'Registrar Folga' : 'Registrar Horas Ganhas';
+    if (isEditing) return 'Editar lançamento';
+    if (source === 'holiday') return 'Lançar feriado';
+    if (source === 'simulator' || source === 'bridge') return 'Agendar folga';
+    return type === 'debit' ? 'Registrar folga' : 'Registrar horas ganhas';
   }
 
   function openEntryIntentModal() {
@@ -542,7 +544,7 @@ export function createModalManager(ctx) {
       const creditedMins = applyMultiplierToMinutes(baseMins, mult);
       const formattedCredited = formatHHMM(creditedMins, true);
       document.getElementById('entryComputedPreview').textContent =
-        `Trabalhado ${formatHHMM(baseMins)} × ${mult}x = ${formattedCredited}`;
+        `Trabalhado ${formatHHMM(baseMins)} × ${formatMultiplier(mult)} = ${formattedCredited}`;
 
       if (liveSummary) {
         liveSummary.innerHTML = `Vai entrar <strong class="font-mono font-bold text-emerald-700 dark:text-emerald-400">${escapeHtml(formattedCredited)}</strong> no banco`;
@@ -550,7 +552,7 @@ export function createModalManager(ctx) {
       if (liveSub) {
         const expVal = document.getElementById('entryExpiry')?.value;
         const subParts = [];
-        if (mult !== 1) subParts.push(`Regra ${mult}x`);
+        if (mult !== 1) subParts.push(`Regra ${formatMultiplier(mult)}`);
         if (expVal) subParts.push(`Vence em ${formatDateBR(expVal)}`);
         if (statusVal === 'planned') subParts.push('Previsto');
         liveSub.textContent = subParts.join(' • ');
@@ -558,7 +560,9 @@ export function createModalManager(ctx) {
       }
       if (submitBtn && submitBtn.dataset.busy !== '1') {
         submitBtn.disabled = false;
-        submitBtn.textContent = isEditing ? `Atualizar ${formattedCredited}` : `Salvar ${formattedCredited}`;
+        submitBtn.textContent = baseMins === 0
+          ? 'Escolha a duração'
+          : (isEditing ? `Atualizar ${formattedCredited}` : `Salvar ${formattedCredited}`);
       }
     } else if (entryDateMode === 'multi' && !isEditing) {
       const count = multiDaySelected.size;
@@ -591,15 +595,15 @@ export function createModalManager(ctx) {
         liveSummary.innerHTML = `Vai descontar <strong class="font-mono font-bold text-rose-600 dark:text-rose-400">${escapeHtml(formattedDebit)}</strong> do banco`;
       }
       if (liveSub) {
-        const subText = statusVal === 'planned' ? 'Agendado como folga prevista' : '';
+        const subText = statusVal === 'planned' ? 'Folga prevista: só desconta do saldo atual quando for realizada' : '';
         liveSub.textContent = subText;
         liveSub.classList.toggle('hidden', !subText);
       }
       if (submitBtn && submitBtn.dataset.busy !== '1') {
         submitBtn.disabled = false;
         submitBtn.textContent = isEditing
-          ? `Atualizar Folga (${formattedDebit})`
-          : `Registrar Folga (${formattedDebit})`;
+          ? `Atualizar folga (${formattedDebit})`
+          : `Registrar folga (${formattedDebit})`;
       }
     }
   }
@@ -613,8 +617,14 @@ export function createModalManager(ctx) {
     chevron?.classList.toggle('rotate-180', Boolean(isOpen));
   }
 
+  let lastEntryDate = '';
+  let holidayFilledMins = 0;
+
   function openEntryModal(data = null, isEditing = false, context = {}) {
-    lastFocusedEl = document.activeElement;
+    // Vindo do menu "o que registrar", o foco volta depois para quem abriu o menu
+    if (!document.getElementById('entryIntentModal')?.contains(document.activeElement)) {
+      lastFocusedEl = document.activeElement;
+    }
     const modal = document.getElementById('entryModal');
     clearAllInlineErrors(modal);
     const settings = ctx.getSettings();
@@ -624,6 +634,7 @@ export function createModalManager(ctx) {
 
     document.getElementById('entryForm').reset();
     document.getElementById('entryId').value = isEditing && data?.id ? data.id : '';
+    document.getElementById('entryId').dataset.version = (isEditing && data?.updatedAt) || '';
     setActiveEntryType(typeVal);
 
     const today = getLocalDateISO();
@@ -631,20 +642,24 @@ export function createModalManager(ctx) {
     multiDaySelected.clear();
     calViewYear = Number(targetDate.slice(0, 4)) || new Date().getFullYear();
     calViewMonth = (Number(targetDate.slice(5, 7)) || (new Date().getMonth() + 1)) - 1;
-    entryDateMode = 'single';
+    setEntryDateMode('single', { animate: false });
     document.getElementById('entryDate').value = targetDate;
     document.getElementById('entryTitle').value = data?.title || '';
-    document.getElementById('entryStatus').value = data?.status || 'realized';
+    document.getElementById('entryStatus').value = data?.status || (targetDate > today ? 'planned' : 'realized');
+    lastEntryDate = targetDate;
     document.getElementById('entryNotes').value = data?.notes || '';
 
     syncEntryTitlePlaceholder(typeVal);
     syncCategoryOptionsForType(typeVal, data?.category || null);
     syncFocusedFormModeUI(typeVal, { isEditing, source, date: targetDate });
 
+    // Hora extra nova abre em 00:00; folga e feriado continuam sugerindo 1 dia
+    const startsEmpty = typeVal === 'credit' && document.getElementById('entryCategory').value !== 'holiday';
     const totalMins = isEditing
       ? (Number(data?.workedMinutes) || Number(data?.minutes) || settings.dailyMinutes)
-      : (Number(data?.minutes) || Number(settings.dailyMinutes) || 480);
+      : (Number(data?.minutes) || (startsEmpty ? 0 : Number(settings.dailyMinutes) || 480));
 
+    holidayFilledMins = 0;
     setDurationParts(totalMins);
 
     const presetSel = document.getElementById('entryRulePreset');
@@ -736,8 +751,23 @@ export function createModalManager(ctx) {
     if (cat === 'holiday') presetSel.value = 'union_holiday';
     else if (cat === 'overtime') presetSel.value = 'union_overtime';
     else presetSel.value = '1.0';
+    if (!document.getElementById('entryId').value) syncHolidayDuration(cat === 'holiday');
     updateEntryComputedPreview();
   });
+
+  // Ao trocar para "Feriado" sem duração escolhida, sugere 1 dia; ao voltar, desfaz a sugestão
+  function syncHolidayDuration(isHoliday) {
+    const hh = parseInt(document.getElementById('entryHoursPart').value, 10) || 0;
+    const mm = parseInt(document.getElementById('entryMinutesPart').value, 10) || 0;
+    const current = hh * 60 + mm;
+    if (isHoliday && current === 0) {
+      holidayFilledMins = Number(ctx.getSettings().dailyMinutes) || 480;
+      setDurationParts(holidayFilledMins);
+    } else if (!isHoliday && holidayFilledMins && current === holidayFilledMins) {
+      holidayFilledMins = 0;
+      setDurationParts(0);
+    }
+  }
 
   function applyEntryDateShortcut(targetISO) {
     const dateInput = document.getElementById('entryDate');
@@ -746,9 +776,18 @@ export function createModalManager(ctx) {
     const type = getActiveEntryType();
     const isNew = !document.getElementById('entryId').value;
     const settings = ctx.getSettings();
-    if (type === 'credit' && isNew && targetISO) {
-      document.getElementById('entryExpiry').value = addDaysToISO(targetISO, settings.expiryDays);
+    if (type === 'credit' && targetISO) {
+      const expiryInput = document.getElementById('entryExpiry');
+      // Na edição, só acompanha a data se o vencimento ainda era o calculado por ela
+      if (isNew || (lastEntryDate && expiryInput.value === addDaysToISO(lastEntryDate, settings.expiryDays))) {
+        expiryInput.value = addDaysToISO(targetISO, settings.expiryDays);
+      }
     }
+    if (isNew && targetISO) {
+      // O que tem data futura ainda não aconteceu; a pessoa pode mudar em "Mais opções"
+      document.getElementById('entryStatus').value = targetISO > getLocalDateISO() ? 'planned' : 'realized';
+    }
+    lastEntryDate = targetISO;
     updateEntryComputedPreview();
   }
 
@@ -815,8 +854,9 @@ export function createModalManager(ctx) {
     if (selectedPunchBreakMode === '60') return 60;
     const raw = document.getElementById('punchCustomBreakInput')?.value?.trim() || '';
     if (!raw) return 0;
-    const parsed = parseDurationToMinutes(raw, { min: 0, max: 720 });
-    return parsed !== null ? parsed : 0;
+    // Número inteiro a partir de 5 é minuto ("30"); abaixo disso continua valendo como horas ("1")
+    if (/^\d+$/.test(raw) && Number(raw) >= 5) return Number(raw) <= 720 ? Number(raw) : null;
+    return parseDurationToMinutes(raw, { min: 0, max: 720 });
   }
 
   function syncPunchBreakChipsUI() {
@@ -834,10 +874,12 @@ export function createModalManager(ctx) {
   function getPunchCalcResult() {
     const dailyMinutes = Number(ctx.getSettings().dailyMinutes) || 480;
     const compareWithJourney = Boolean(document.getElementById('punchCompareJourney')?.checked);
+    const breakMinutes = getSelectedPunchBreakMinutes();
+    if (breakMinutes === null) return null; // intervalo ilegível não pode virar "sem intervalo"
     return computePunchBalance({
       entryTime: document.getElementById('punchIn')?.value || '',
       exitTime: document.getElementById('punchOut')?.value || '',
-      breakMinutes: getSelectedPunchBreakMinutes(),
+      breakMinutes,
       dailyMinutes,
       compareWithJourney
     });
@@ -857,7 +899,7 @@ export function createModalManager(ctx) {
 
     if (!preview) return;
     if (!res) {
-      preview.textContent = 'Preencha horários válidos de entrada e saída.';
+      preview.textContent = 'Confira a entrada, a saída e o intervalo (ex.: 30 ou 01:00).';
       return;
     }
 
@@ -1001,7 +1043,10 @@ export function createModalManager(ctx) {
     const finalMinutes = type === 'credit' ? applyMultiplierToMinutes(workedMinutes, multiplier) : workedMinutes;
 
     const rawTitle = document.getElementById('entryTitle').value.trim();
-    const entryTitle = rawTitle || ENTRY_CATEGORIES[category]?.label || (type === 'debit' ? 'Folga Compensatória' : 'Hora Extra');
+    const holidayName = category === 'holiday'
+      ? getHolidayNameForDate(document.getElementById('entryDate').value, ctx.getSettings().stateUf || 'SP')
+      : '';
+    const entryTitle = rawTitle || holidayName || ENTRY_CATEGORIES[category]?.label || (type === 'debit' ? 'Folga' : 'Hora extra');
 
     if (type === 'debit' && !existingId && entryDateMode === 'multi') {
       const chosenDates = [...multiDaySelected].sort();
@@ -1021,7 +1066,7 @@ export function createModalManager(ctx) {
         multiplier: 1.0,
         category,
         title: entryTitle,
-        status,
+        status: dateIso > getLocalDateISO() ? 'planned' : status,
         expiry: '',
         notes,
         createdAt: nowIso
@@ -1049,7 +1094,7 @@ export function createModalManager(ctx) {
     );
     if (existingSame) {
       const proceed = await confirmDialog({
-        title: 'Possível Lançamento Duplicado',
+        title: 'Este lançamento já existe?',
         message: `Já existe um lançamento registrado em ${formatDateBR(entryDate)} com o título "${entryTitle}" (${formatHHMM(existingSame.minutes)}). Deseja salvar mesmo assim?`,
         confirmText: 'Salvar mesmo assim',
         cancelText: 'Voltar e revisar',
@@ -1058,7 +1103,9 @@ export function createModalManager(ctx) {
       if (!proceed) return;
     }
 
+    const seenVersion = existingId ? document.getElementById('entryId').dataset.version : '';
     const entryObj = {
+      ...(seenVersion ? { updatedAt: seenVersion } : {}),
       id,
       type,
       date: entryDate,
@@ -1095,7 +1142,7 @@ export function createModalManager(ctx) {
       (u) => `<option value="${u.code}">${u.code} — ${escapeHtml(u.name)}</option>`
     ).join('');
     document.getElementById('settingStateUf').innerHTML = ufOptions;
-    document.getElementById('holidayUfSelect').innerHTML = `<option value="NONE">Apenas Nacionais</option>${ufOptions}`;
+    document.getElementById('holidayUfSelect').innerHTML = `<option value="NONE">Só nacionais</option>${ufOptions}`;
   }
 
   function setSettingsAdvancedOpen(isOpen) {
@@ -1123,8 +1170,8 @@ export function createModalManager(ctx) {
     if (elExpiry) elExpiry.textContent = `${expDays} dias`;
     if (elOvertime) elOvertime.textContent = `1h → ${formatHHMM(otOneHour, true)}`;
     if (elHoliday) elHoliday.textContent = `${formatHHMM(dailyMins)} → ${formatHHMM(holOneDay, true)}`;
-    if (otHint) otHint.textContent = `1h extra = ${formatHHMM(otOneHour, true)} no banco (${otMult}x)`;
-    if (holHint) holHint.textContent = `${formatHHMM(dailyMins)} trabalhadas = ${formatHHMM(holOneDay, true)} (${holMult}x)`;
+    if (otHint) otHint.textContent = `1h extra = ${formatHHMM(otOneHour, true)} no banco (${formatMultiplier(otMult)})`;
+    if (holHint) holHint.textContent = `${formatHHMM(dailyMins)} trabalhadas = ${formatHHMM(holOneDay, true)} (${formatMultiplier(holMult)})`;
   }
 
   function setSettingsUnionModeUI(mode) {
@@ -1331,11 +1378,11 @@ export function createModalManager(ctx) {
     const labelEl = document.getElementById('importSelectedHolidaysLabel');
     if (batchSection) batchSection.classList.toggle('hidden', count === 0);
     if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
-    if (labelEl) labelEl.textContent = `Adicionar Selecionados (${count})`;
+    if (labelEl) labelEl.textContent = `Adicionar selecionados (${count})`;
   }
 
   function formatHolidayMetaSubtitle(ufCode, year) {
-    if (!ufCode || ufCode === 'NONE') return `Feriados Nacionais • ${year}`;
+    if (!ufCode || ufCode === 'NONE') return `Feriados nacionais • ${year}`;
     const ufObj = BRAZIL_UFS.find((u) => u.code === ufCode);
     return `${ufObj ? ufObj.name : ufCode} • ${year}`;
   }
@@ -1429,7 +1476,7 @@ export function createModalManager(ctx) {
                 <span class="mt-0.5 flex items-center gap-1.5 flex-wrap font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                   <span>${formatDateBR(h.date)} (${weekday})</span>
                   ${scopeTag}
-                  ${weekend ? '<span class="font-sans text-[11px] font-medium text-amber-600 dark:text-amber-400">• Fim de semana</span>' : ''}
+                  ${weekend ? '<span class="font-sans text-[11px] font-medium text-amber-700 dark:text-amber-400">• Fim de semana</span>' : ''}
                   ${timingBadge}
                 </span>
               </span>
@@ -1464,7 +1511,7 @@ export function createModalManager(ctx) {
     const workedM = getHolidayBatchWorkedMinutes();
     const creditedM = applyMultiplierToMinutes(workedM, hMult);
     document.getElementById('holidaysRulePreview').textContent =
-      `${formatHHMM(workedM)} × ${hMult}x = ${formatHHMM(creditedM, true)} por feriado`;
+      `${formatHHMM(workedM)} × ${formatMultiplier(hMult)} = ${formatHHMM(creditedM, true)} por feriado`;
   }
 
   async function refreshHolidaysView(forceRefresh = false) {
@@ -1485,7 +1532,7 @@ export function createModalManager(ctx) {
     clearAllInlineErrors(modal);
     populateSettingsSelects();
     holidayYear = new Date().getFullYear();
-    holidayFilter = 'all';
+    holidayFilter = 'upcoming';
     selectedHolidayDates.clear();
     updateHolidayFilterPillsUI();
     syncHolidaysBatchFooterUI();
@@ -1501,6 +1548,12 @@ export function createModalManager(ctx) {
     renderLucideIcons(modal);
     focusDesktopOnly(document.getElementById('holidayUfSelect'));
     await refreshHolidaysView(false);
+    // No fim de dezembro não sobra feriado no ano: já mostra o seguinte
+    if (holidayFilter === 'upcoming' && currentHolidayList.length && currentHolidayList.every((h) => h.isPast)
+      && holidayYear === new Date().getFullYear()) {
+      holidayYear += 1;
+      await refreshHolidaysView(false);
+    }
   }
 
   function closeHolidaysModal() {
@@ -1524,7 +1577,7 @@ export function createModalManager(ctx) {
         category: 'time_off',
         date: bridgeDate,
         minutes: settings.dailyMinutes || 480,
-        title: `Folga Ponte — ${holidayName}`,
+        title: `Folga ponte: ${holidayName}`,
         status: bridgeDate <= getLocalDateISO() ? 'realized' : 'planned',
         notes: `Emenda do feriado de ${formatDateBR(holidayDate)}`
       }, false, { source: 'bridge' });
@@ -1537,6 +1590,12 @@ export function createModalManager(ctx) {
     holidayYear -= 1;
     selectedHolidayDates.clear();
     await refreshHolidaysView(false);
+    // Ano sem nada pela frente não deve aparecer vazio
+    if (holidayFilter === 'upcoming' && currentHolidayList.length && currentHolidayList.every((h) => h.isPast)) {
+      holidayFilter = 'all';
+      updateHolidayFilterPillsUI();
+      renderHolidaysModalList();
+    }
   });
 
   document.getElementById('nextHolidayYearBtn').addEventListener('click', async () => {
@@ -1583,6 +1642,8 @@ export function createModalManager(ctx) {
     currentHolidayList.forEach((h) => {
       if (!isHolidayAlreadyInEntries(entries, h.date, h.name)) {
         if (holidayFilter === 'upcoming' && h.isPast) return;
+        // Fim de semana e facultativo só entram se a pessoa marcar
+        if (isWeekendISO(h.date) || h.scope === 'Facultativo') return;
         selectedHolidayDates.add(h.date);
       }
     });
@@ -1684,12 +1745,27 @@ export function createModalManager(ctx) {
       createdAt: new Date().toISOString()
     }));
 
+    if (newEntries.length > 1) {
+      const proceed = await confirmDialog({
+        title: `Lançar ${newEntries.length} feriados como trabalhados?`,
+        message: `Entram ${formatHHMM(creditedMins * newEntries.length, true)} no banco de horas. Os que ainda não chegaram ficam como previstos.`,
+        confirmText: 'Lançar',
+        cancelText: 'Voltar',
+        variant: 'primary'
+      });
+      if (!proceed) return;
+    }
+
     await runWithButtonLoading(btn, 'Adicionando...', async () => {
       const ok = await ctx.addEntriesBatch(newEntries);
       if (ok) {
         selectedHolidayDates.clear();
         renderHolidaysModalList();
-        ctx.showToast(`${newEntries.length} ${newEntries.length === 1 ? 'feriado adicionado' : 'feriados adicionados'}!`);
+        ctx.showToast(`${newEntries.length} ${newEntries.length === 1 ? 'feriado lançado' : 'feriados lançados'}`, {
+          actionLabel: 'Desfazer',
+          duration: 8000,
+          onAction: () => ctx.undoNewEntries(newEntries.map((entry) => entry.id))
+        });
       }
     });
     syncHolidaysBatchFooterUI();
@@ -1710,8 +1786,10 @@ export function createModalManager(ctx) {
     const isStep1Visible = step1 && !step1.classList.contains('hidden');
     if (titleEl && subtitleEl) {
       if (isStep1Visible) {
+        const ruleOnly = step1.dataset.ruleOnly === '1';
         titleEl.textContent = 'Configuração rápida';
-        subtitleEl.textContent = 'Passo 1 de 2 • Escolha sua regra padrão';
+        subtitleEl.textContent = ruleOnly ? 'Qual regra vale para você?' : 'Passo 1 de 2 • Escolha sua regra padrão';
+        document.getElementById('initNextToStep2Btn').textContent = ruleOnly ? 'Usar esta regra' : 'Continuar ›';
       } else if (step1?.dataset.adjustOnly === '1') {
         titleEl.textContent = 'Definir saldo inicial';
         subtitleEl.textContent = 'Informe horas acumuladas anteriores ao app';
@@ -1741,7 +1819,7 @@ export function createModalManager(ctx) {
     }
   }
 
-  function openInitialSetupModal({ startStep = 1, adjustOnly = false } = {}) {
+  function openInitialSetupModal({ startStep = 1, adjustOnly = false, ruleOnly = false } = {}) {
     lastFocusedEl = document.activeElement;
     const modal = document.getElementById('initialSetupModal');
     if (!modal) return;
@@ -1788,6 +1866,7 @@ export function createModalManager(ctx) {
     const step2 = document.getElementById('initStep2Box');
     if (step1 && step2) {
       step1.dataset.adjustOnly = adjustOnly ? '1' : '0';
+      step1.dataset.ruleOnly = ruleOnly ? '1' : '0';
       step1.classList.toggle('hidden', startStep === 2);
       step2.classList.toggle('hidden', startStep !== 2);
       document.getElementById('initBackToStep1Btn')?.classList.toggle('hidden', adjustOnly);
@@ -1834,6 +1913,10 @@ export function createModalManager(ctx) {
       };
       await ctx.saveSettings(nextSettings, { silentToast: true });
       clearPendingRulePreset();
+    }
+    if (document.getElementById('initStep1Box')?.dataset.ruleOnly === '1') {
+      closeInitialSetupModal(true);
+      return;
     }
     document.getElementById('initStep1Box')?.classList.add('hidden');
     document.getElementById('initStep2Box')?.classList.remove('hidden');
@@ -1923,7 +2006,7 @@ export function createModalManager(ctx) {
       title: 'Saldo inicial informado',
       status: 'realized',
       expiry: initBalanceSign === 'credit' ? (existingInitial?.expiry || addDaysToISO(todayIso, s.expiryDays)) : '',
-      notes: 'Saldo Inicial • Ajustado manualmente pelo usuário',
+      notes: '',
       createdAt: existingInitial?.createdAt || new Date().toISOString()
     };
 
@@ -1935,7 +2018,7 @@ export function createModalManager(ctx) {
 
   // ==================== MODAL: ENCERRAMENTO / BAIXA DE CRÉDITO EXPIRADO ====================
   let writeOffTarget = null;
-  let writeOffReason = 'expired'; // 'expired' | 'settled'
+  let writeOffReason = null; // 'expired' | 'settled'; a pessoa escolhe
 
   function syncWriteOffReasonUI() {
     const expBtn = document.getElementById('writeOffReasonExpiredBtn');
@@ -1944,6 +2027,15 @@ export function createModalManager(ctx) {
     const inactiveCls = 'w-full min-h-[56px] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-left transition';
     if (expBtn) expBtn.className = writeOffReason === 'expired' ? activeCls : inactiveCls;
     if (setBtn) setBtn.className = writeOffReason === 'settled' ? activeCls : inactiveCls;
+    expBtn?.setAttribute('aria-pressed', String(writeOffReason === 'expired'));
+    setBtn?.setAttribute('aria-pressed', String(writeOffReason === 'settled'));
+    const okBtn = document.getElementById('confirmWriteOffBtn');
+    if (okBtn) {
+      okBtn.disabled = !writeOffReason;
+      okBtn.textContent = writeOffReason
+        ? `Tirar ${formatHHMM(writeOffTarget?.remainingMinutes || 0)} do saldo`
+        : 'Escolha o motivo';
+    }
   }
 
   function openWriteOffModal(entryItem, remainingMinutes) {
@@ -1956,7 +2048,7 @@ export function createModalManager(ctx) {
 
     lastFocusedEl = document.activeElement;
     writeOffTarget = { entry: entryItem, remainingMinutes: remMins };
-    writeOffReason = 'expired';
+    writeOffReason = null;
 
     const summaryEl = document.getElementById('writeOffSummaryText');
     if (summaryEl) {
@@ -1993,7 +2085,7 @@ export function createModalManager(ctx) {
   });
 
   document.getElementById('confirmWriteOffBtn')?.addEventListener('click', async () => {
-    if (!writeOffTarget) return;
+    if (!writeOffTarget || !writeOffReason) return;
     const btn = document.getElementById('confirmWriteOffBtn');
     const { entry, remainingMinutes } = writeOffTarget;
     const cleanTitle = String(entry.title || '').replace(/\s*\((?:Plantão\/Feriado|Feriado)\)\s*$/i, '').trim() || entry.title;
@@ -2015,15 +2107,19 @@ export function createModalManager(ctx) {
       expiry: '',
       notes: isExpiredReason
         ? `Expirou sem uso (ref. ${formatDateBR(entry.date)})`
-        : `Pago / Zerado no fechamento (ref. ${formatDateBR(entry.date)})`,
+        : `Pago no fechamento (ref. ${formatDateBR(entry.date)})`,
       createdAt: new Date().toISOString()
     };
 
     await runWithButtonLoading(btn, 'Aplicando baixa...', async () => {
       const ok = await ctx.saveEntry(writeOffEntry);
       if (ok) {
-        ctx.showToast(`Baixa de ${formatHHMM(remainingMinutes)} registrada!`);
         closeWriteOffModal();
+        ctx.showToast(`Baixa de ${formatHHMM(remainingMinutes)} registrada`, {
+          actionLabel: 'Desfazer',
+          duration: 8000,
+          onAction: () => ctx.undoNewEntries([writeOffEntry.id])
+        });
       }
     });
   });

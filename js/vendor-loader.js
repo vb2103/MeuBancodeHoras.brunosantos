@@ -1,27 +1,28 @@
 /**
  * Carregamento sob demanda de bibliotecas pesadas com versão fixa e SRI.
+ * As bibliotecas ficam em ./vendor/ (ver vendor/README.md), sem depender de CDN.
  * Mantém Chart.js (Gráficos) e jsPDF (PDF) fora do caminho crítico de boot.
  */
 
 export const PINNED_VENDORS = Object.freeze({
   lucide: {
-    url: 'https://unpkg.com/lucide@1.81.0/dist/umd/lucide.min.js',
+    url: './vendor/lucide/1.81.0/lucide.min.js',
     integrity: 'sha384-I2eWHxO0tZqgUh5VERQyal+mmk2fGHjoqeYV3JjQb2aoe800N7hrumBW5rUGaN+b'
   },
   supabase: {
-    url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js',
-    integrity: 'sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u'
+    url: './vendor/supabase-js/2.119.2/supabase.js',
+    integrity: 'sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ'
   },
   chartjs: {
-    url: 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
-    integrity: 'sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC'
+    url: './vendor/chart.js/4.4.7/chart.umd.js',
+    integrity: 'sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM'
   },
   jspdf: {
-    url: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+    url: './vendor/jspdf/2.5.1/jspdf.umd.min.js',
     integrity: 'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk'
   },
   jspdfAutotable: {
-    url: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',
+    url: './vendor/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',
     integrity: 'sha384-fCAW/rDWORTbQXSiB7mOg0QtQ5c+r0f544y6XoKjuVva0nMBlCpNUjiFeG5iMdS3'
   }
 });
@@ -64,7 +65,7 @@ function loadExternalScript(url, integrity) {
       if (!existing && script.parentNode) {
         script.parentNode.removeChild(script);
       }
-      reject(new Error(`Falha ao carregar recurso externo: ${url}`));
+      reject(new Error(`Falha ao carregar biblioteca: ${url}`));
     };
 
     script.addEventListener('load', onLoad, { once: true });

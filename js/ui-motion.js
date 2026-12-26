@@ -39,15 +39,28 @@ export function openAnimatedModal(el) {
     clearTimeout(el._shCloseTimer);
     el._shCloseTimer = null;
   }
+  const wasOpen = isLayerOpen(el);
   el.dataset.shOpenSeq = String(++modalSequenceCounter);
   el.classList.remove('hidden', 'is-closing');
   if (prefersReducedMotion()) {
     el.classList.add('is-open');
-    return;
+  } else {
+    el.classList.remove('is-open');
+    void el.offsetWidth;
+    el.classList.add('is-open');
   }
-  el.classList.remove('is-open');
-  void el.offsetWidth;
-  el.classList.add('is-open');
+  // A tela de login é uma página inteira, não uma janela por cima do app
+  if (!wasOpen && el.id !== 'authScreen') focusModalTitle(el);
+}
+
+// Leva o teclado e o leitor de tela para dentro da janela. Focar o título não abre o teclado do celular;
+// quem chamou ainda pode focar um campo logo depois.
+function focusModalTitle(el) {
+  const titleId = el.getAttribute?.('aria-labelledby');
+  const title = titleId ? document.getElementById(titleId) : null;
+  if (!title) return;
+  title.setAttribute('tabindex', '-1');
+  title.focus({ preventScroll: true });
 }
 
 export function closeAnimatedModal(el, onHidden = null) {
@@ -311,4 +324,45 @@ export function setSubtleNumberValue(el, nextText, prevMinutes = null, nextMinut
     el.classList.remove('is-animating');
     el.textContent = el.dataset.lastValue ?? nextText;
   }, dur);
+}
+
+/**
+ * Botão Voltar (Android/navegador) fecha a janela aberta em vez de sair do app.
+ * Guarda uma entrada no histórico por janela aberta e usa o mesmo caminho do Esc para fechar.
+ */
+export function initBackButtonClosesLayers() {
+  // A tela de login fica de fora: não se fecha com Voltar, senão a pessoa fica presa nela
+  const layers = Array.from(document.querySelectorAll('.t-modal:not(#authScreen), #userDropdown'));
+  const countOpen = () => layers.filter(isLayerOpen).length;
+  const depth = () => window.history.state?.shLayers || 0;
+  let waitingBack = null;
+
+  function reconcile() {
+    if (waitingBack) return;
+    const open = countOpen();
+    let current = depth();
+    if (open > current) {
+      while (current < open) window.history.pushState({ shLayers: ++current }, '');
+    } else if (open < current) {
+      // Janela fechada pelo X ou fora dela: remove a entrada sobrando
+      waitingBack = setTimeout(() => { waitingBack = null; }, 1000);
+      window.history.go(open - current);
+    }
+  }
+
+  window.addEventListener('popstate', () => {
+    if (waitingBack) {
+      clearTimeout(waitingBack);
+      waitingBack = null;
+    } else {
+      for (let open = countOpen(); open > depth(); open = countOpen()) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (countOpen() >= open) break;
+      }
+    }
+    reconcile();
+  });
+
+  const observer = new MutationObserver(() => setTimeout(reconcile, 0));
+  layers.forEach((el) => observer.observe(el, { attributes: true, attributeFilter: ['class'] }));
 }

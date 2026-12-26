@@ -64,7 +64,7 @@ export function loadGuestState(storageOverride) {
 
 export function saveGuestState(state, storageOverride) {
   const storage = getSafeStorage(storageOverride);
-  if (!storage || !state) return;
+  if (!storage || !state) return false;
   try {
     storage.setItem(
       STORAGE_KEYS.GUEST_STATE,
@@ -74,7 +74,10 @@ export function saveGuestState(state, storageOverride) {
         updatedAt: Date.now()
       })
     );
-  } catch { /* ignore */ }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function clearGuestState(storageOverride) {
@@ -200,9 +203,9 @@ export function partitionGuestEntries(entriesList = []) {
 /**
  * Decide qual fluxo de migração executar quando um usuário no modo teste entra/cria conta na nuvem.
  */
-export function computeGuestMigrationPlan({ guestEntries = [], cloudEntries = [], isNewAccount = false } = {}) {
+export function computeGuestMigrationPlan({ guestEntries = [], cloudEntries = [], guestCycles = [], isNewAccount = false } = {}) {
   const { realEntries, hasRealEntries } = partitionGuestEntries(guestEntries);
-  if (!hasRealEntries) {
+  if (!hasRealEntries && !guestCycles.length) {
     return { action: 'silent', realEntries: [], balanceMinutes: 0 };
   }
   const { summary } = computeChronologicalAndFIFO(realEntries);
@@ -225,19 +228,19 @@ export function computeGuestMigrationPlan({ guestEntries = [], cloudEntries = []
  * Mescla lançamentos locais do modo teste com a nuvem evitando duplicatas óbvias.
  */
 export function mergeGuestWithCloudEntries(cloudEntries = [], realGuestEntries = []) {
-  const existingKeys = new Set(
-    (cloudEntries || []).map(
-      (e) => `${e.date}|${e.type}|${e.minutes}|${String(e.title || '').trim().toLowerCase()}`
-    )
-  );
+  const contentKey = (e) => `${e.date}|${e.type}|${e.minutes}|${String(e.title || '').trim().toLowerCase()}`;
+  // Um para um: dois lançamentos iguais no mesmo dia são dois; só se descarta o que a nuvem já tem
+  const inCloud = new Map();
+  for (const e of cloudEntries || []) inCloud.set(contentKey(e), (inCloud.get(contentKey(e)) || 0) + 1);
   const toInsert = [];
   for (const g of realGuestEntries || []) {
-    const key = `${g.date}|${g.type}|${g.minutes}|${String(g.title || '').trim().toLowerCase()}`;
-    if (!existingKeys.has(key)) {
-      existingKeys.add(key);
-      const { isDemo: _drop, ...clean } = g;
-      toInsert.push({ ...clean, id: clean.id || generateUUID() });
+    const key = contentKey(g);
+    if (inCloud.get(key) > 0) {
+      inCloud.set(key, inCloud.get(key) - 1);
+      continue;
     }
+    const { isDemo: _drop, ...clean } = g;
+    toInsert.push({ ...clean, id: clean.id || generateUUID() });
   }
   return toInsert;
 }
