@@ -1,4 +1,4 @@
-const APP_VERSION = '1.1.8';
+const APP_VERSION = '1.1.9';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 const APP_SHELL_ASSETS = [

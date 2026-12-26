@@ -1,5 +1,5 @@
 import { escapeHtml, getAppRedirectUrl } from './config.js';
-import { supabaseClient } from './db.js';
+import * as db from './db.js';
 import {
   evaluatePasswordPolicy,
   mapAuthErrorMessage,
@@ -17,12 +17,17 @@ import {
   triggerInlineFieldError
 } from './ui-motion.js';
 
+// Importação por namespace: logo após uma atualização o aparelho pode ter um db.js antigo,
+// e uma importação nomeada que ainda não existe nele impediria o app de abrir.
+const { supabaseClient } = db;
+
 export function setupAuth({
   onSessionReady,
   onUserUpdated,
   onBeforeLogout,
   onSignedOut,
   onToast,
+  onConfirmLinkAccount,
   onEnterGuestMode,
   shouldRestoreGuest,
   initialMode = null,
@@ -375,10 +380,21 @@ export function setupAuth({
     }
 
     explicitLogoutInFlight = true;
+    let signOutFailed = false;
     try {
-      await supabaseClient.auth.signOut({ scope });
+      const { error } = await supabaseClient.auth.signOut({ scope });
+      signOutFailed = Boolean(error);
     } catch {
-      await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => null);
+      signOutFailed = true;
+    }
+    if (signOutFailed && scope === 'global') {
+      // Os outros aparelhos continuam conectados: não fingir que deu certo
+      explicitLogoutInFlight = false;
+      onToast('Não foi possível sair dos outros aparelhos. Verifique a internet e tente de novo.');
+      return false;
+    }
+    try {
+      if (signOutFailed) await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => null);
     } finally {
       loadedUserId = null;
       emailInput.value = '';
@@ -413,8 +429,13 @@ export function setupAuth({
     requestAnimationFrame(() => syncSlidingTabs(authTabs, targetMode === 'signup' ? tabSignup : tabLogin, { animate: false }));
   }
 
-  supabaseClient.auth.onAuthStateChange(async (event, session) => {
-    if (event === 'PASSWORD_RECOVERY' && session?.user) {
+  let pendingRecovery = false;
+  let markFirstEventHandled;
+  const firstEventHandled = new Promise((resolve) => { markFirstEventHandled = resolve; });
+
+  async function handleAuthEvent(event, session) {
+    if ((event === 'PASSWORD_RECOVERY' || (pendingRecovery && event !== 'INITIAL_SESSION')) && session?.user) {
+      pendingRecovery = false;
       revealLoadingOverlay();
       onAuthModalOpen?.({ mode: 'update_password' });
       openAnimatedModal(authScreen);
@@ -479,7 +500,46 @@ export function setupAuth({
     showLoadingOverlay();
     closeAnimatedModal(authScreen);
     await onSessionReady(session.user, { event });
+  }
+
+  supabaseClient.auth.onAuthStateChange(async (event, session) => {
+    try {
+      await handleAuthEvent(event, session);
+    } finally {
+      if (event === 'INITIAL_SESSION') markFirstEventHandled();
+    }
   });
+
+  async function consumeLinkSession() {
+    // Espera a tela inicial se montar, senão ela fecharia a pergunta
+    await firstEventHandled;
+    const failMessage = 'Não foi possível usar este link. Ele pode ter vencido, ou você está sem internet.';
+    try {
+      const { data, error } = await supabaseClient.auth.getUser(db.linkSession.accessToken);
+      if (error || !data?.user) {
+        onToast(failMessage);
+        return;
+      }
+      const { data: current } = await supabaseClient.auth.getSession();
+      if (current?.session?.user?.id !== data.user.id) {
+        if (!(await onConfirmLinkAccount(data.user.email || 'sem e-mail'))) return;
+      }
+      pendingRecovery = db.linkSession.type === 'recovery';
+      const { error: sessionError } = await supabaseClient.auth.setSession({
+        access_token: db.linkSession.accessToken,
+        refresh_token: db.linkSession.refreshToken
+      });
+      if (sessionError) {
+        pendingRecovery = false;
+        onToast(failMessage);
+      }
+    } catch {
+      pendingRecovery = false;
+      onToast(failMessage);
+    }
+  }
+
+  if (db.linkSession) void consumeLinkSession();
 
   return { switchAuthMode, openAuthModal, performLogout, showLoadingOverlay, revealLoadingOverlay };
 }

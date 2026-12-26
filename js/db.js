@@ -10,6 +10,21 @@ import { minutesToDecimalHours } from './time.js';
 
 const DELETE_BATCH_SIZE = 100;
 
+// A sessão que chega pelo endereço é retirada antes de o Supabase a usar sozinho:
+// só vale depois que a pessoa confirma de qual conta é (ver auth.js).
+function takeSessionFromUrl() {
+  const location = globalThis.window?.location;
+  if (!location?.hash) return null;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const accessToken = params.get('access_token');
+  if (!accessToken) return null;
+  globalThis.window.history.replaceState(globalThis.window.history.state, '', `${location.pathname}${location.search}`);
+  const refreshToken = params.get('refresh_token');
+  return refreshToken ? { accessToken, refreshToken, type: params.get('type') || '' } : null;
+}
+
+export const linkSession = takeSessionFromUrl();
+
 export const supabaseClient = globalThis.window?.supabase
   ? globalThis.window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
