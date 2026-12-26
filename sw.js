@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.4.3';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 // Cada versão instalada é um conjunto fechado: os arquivos são baixados juntos na
@@ -92,22 +92,38 @@ async function installVersion() {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(installVersion());
-  // Atualiza somente quando o usuário confirmar via Toast "Atualizar" (ou no próximo ciclo de abas fechadas)
+  event.waitUntil(installVersion().then(async () => {
+    // Com o app ou o painel aberto, quem decide a hora de trocar é a tela dele (aviso "Atualizar").
+    // Só com páginas do site abertas não há o que perder: troca já, para ninguém ficar vendo a página antiga.
+    if (!(await openPages()).some((page) => !isSitePage(page.url))) await self.skipWaiting();
+  }));
 });
 
+const openPages = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+function sitePath(url) {
+  const base = new URL('./', self.location).pathname;
+  const { pathname } = new URL(url);
+  return pathname.startsWith(base) ? pathname.slice(base.length) : null;
+}
+
+const isHomePage = (url) => ['', 'index.html'].includes(sitePath(url));
+const isSitePage = (url) => isHomePage(url) || /^(manuais\/|privacidade\.html$)/.test(sitePath(url) ?? '');
+
+// A página inicial aberta com a versão antiga é recarregada uma vez
+async function refreshHomePages() {
+  const pages = (await openPages()).filter((page) => isHomePage(page.url));
+  await Promise.all(pages.map((page) => page.navigate(page.url.split('#')[0]).catch(() => null)));
+}
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k !== CACHE_NAME && (k.startsWith('saldohoras-static-') || k.startsWith('saldohoras-shell-')))
-            .map((k) => caches.delete(k))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const old = (await caches.keys())
+      .filter((k) => k !== CACHE_NAME && (k.startsWith('saldohoras-static-') || k.startsWith('saldohoras-shell-')));
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    if (old.length) void refreshHomePages(); // na primeira visita não há página antiga
+  })());
 });
 
 self.addEventListener('message', (event) => {
