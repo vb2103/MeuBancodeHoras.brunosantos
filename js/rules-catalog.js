@@ -13,8 +13,8 @@ export const UNION_CATALOG = [
     dailyMinutes: 480,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.4,
-    expiryDays: 180,
-    note: 'Regra SINDPD-SP (Banco de Horas): jornada 08:00/dia, hora extra 1,5x e feriado trabalhado 1,4x (+40% em horas: 01:00 = 01:24; 08:00 = 11:12).'
+    expiryDays: 120,
+    note: 'Já preenche a jornada, quanto vale a hora e o prazo. Você pode mudar tudo conforme o seu acordo. Se o prazo passar, as horas continuam no seu saldo.'
   },
   {
     code: 'ti_sindpd',
@@ -158,8 +158,8 @@ export const SECTOR_CATALOG = [
     dailyMinutes: 480,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.4,
-    expiryDays: 180,
-    desc: 'Ramo de TI (ref. SINDPD-SP): jornada de 08:00/dia, extra 1,5x e feriado trabalhado 1,4x (+40% em banco de horas: 08:00 = 11:12).'
+    expiryDays: 120,
+    desc: 'Ramo de TI (ref. SINDPD-SP): jornada de 08:00/dia, extra 1,5x e feriado trabalhado 1,4x (+40% em banco de horas: 08:00 = 11:12). Se o prazo passar, as horas continuam no saldo.'
   },
   {
     code: 'comercio',
@@ -218,8 +218,8 @@ export const SECTOR_CATALOG = [
     dailyMinutes: 480,
     overtimeMultiplier: 1.5,
     holidayMultiplier: 1.4,
-    expiryDays: 180,
-    desc: 'Ramo de Serviços/Escritório (ref. SINDPD-SP): jornada 08:00/dia, extra 1,5x e feriado 1,4x (+40% em horas), editável conforme sua CCT.'
+    expiryDays: 120,
+    desc: 'Ramo de Serviços/Escritório (ref. SINDPD-SP): jornada 08:00/dia, extra 1,5x e feriado 1,4x (+40% em horas), editável conforme sua CCT. Se o prazo passar, as horas continuam no saldo.'
   },
   {
     code: 'educacao',

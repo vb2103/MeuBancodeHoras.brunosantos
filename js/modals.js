@@ -13,8 +13,9 @@ import {
 } from './config.js';
 import { fetchHolidaysForYear, getHolidayBridgeOpportunity, getHolidayNameForDate, getRecentUnloggedHolidays, isHolidayAlreadyInEntries } from './holidays.js';
 import { clearPendingRulePreset, loadPendingRulePreset } from './pwa.js';
+import { getLastManualCredit, loadPunchMemory, savePunchMemory } from './quick-entry.js';
 import { SECTOR_CATALOG, UNION_CATALOG, findSectorByCode, findUnionByCode } from './rules-catalog.js';
-import { applyMultiplierToMinutes, computePunchBalance, formatHHMM, formatMultiplier, isInitialBalanceEntry, parseDurationToMinutes } from './time.js';
+import { applyMultiplierToMinutes, computePunchBalance, formatHHMM, formatMultiplier, isInitialBalanceEntry, maskPrivacyHours, parseDurationToMinutes } from './time.js';
 import {
   clearAllInlineErrors,
   clearInlineFieldError,
@@ -302,6 +303,7 @@ export function createModalManager(ctx) {
     if (catWrapper) catWrapper.classList.toggle('hidden', !showCategoryField);
     if (dateWrapper) dateWrapper.classList.toggle('sm:col-span-2', !showCategoryField);
 
+    syncRepeatLastButton(isCredit && !isEditing && source === 'intent');
     document.getElementById('expiryFieldWrapper').classList.toggle('hidden', !isCredit);
     document.getElementById('entryEditTypeWrapper')?.classList.toggle('hidden', !isEditing);
 
@@ -329,6 +331,29 @@ export function createModalManager(ctx) {
       });
     }
   }
+
+  function syncRepeatLastButton(isAllowed) {
+    const last = isAllowed ? getLastManualCredit(ctx.getEntries()) : null;
+    document.getElementById('repeatLastBtn').className = last ? 'sh-fa-repeat' : 'hidden';
+    if (!last) return;
+    const duration = formatHHMM(last.workedMinutes);
+    document.getElementById('repeatLastText').textContent =
+      `${ctx.isPrivacyMode() ? maskPrivacyHours(duration) : duration}, ${last.title}`;
+  }
+
+  // Preenche como o último crédito, com a data de hoje; quem salva é a pessoa
+  document.getElementById('repeatLastBtn').addEventListener('click', () => {
+    const last = getLastManualCredit(ctx.getEntries());
+    if (!last) return;
+    const catSel = document.getElementById('entryCategory');
+    catSel.value = last.category;
+    catSel.dispatchEvent(new Event('change'));
+    clearInlineFieldError('entryDurationWrap');
+    setDurationParts(last.workedMinutes);
+    document.getElementById('entryTitle').value = last.title;
+    applyEntryDateShortcut(getLocalDateISO());
+    ctx.showToast('Preenchido como o último. Confira e salve.');
+  });
 
   async function ensureCalendarMonthHolidays() {
     try {
@@ -571,6 +596,7 @@ export function createModalManager(ctx) {
     const baseMins = readEntryDuration();
     syncDurationQuickChipsSelection(baseMins);
     syncEntryDateShortcutsUI();
+    if (!document.getElementById('punchCalcPanel').classList.contains('hidden')) updatePunchCalcPreview();
 
     const liveSummary = document.getElementById('entryLiveRuleSummary');
     const liveSub = document.getElementById('entryLiveRuleSub');
@@ -730,6 +756,7 @@ export function createModalManager(ctx) {
       document.getElementById('entryExpiry').value = '';
     }
 
+    resetPunchCalc(typeVal);
     updateEntryComputedPreview();
     const shouldOpenAdv = Boolean(
       isEditing && (
@@ -894,6 +921,53 @@ export function createModalManager(ctx) {
   });
 
   let selectedPunchBreakMode = '60'; // '0' | '60' | 'custom'
+  let punchMemory = null; // último ponto aplicado nesta conta, neste aparelho
+  let punchScopeChosen = false; // a pessoa já respondeu neste formulário
+
+  /** Formulário aberto: parte do último ponto (só em horas ganhas). A saída fica vazia para não valer a de outro dia. */
+  function resetPunchCalc(type) {
+    punchMemory = type === 'credit' ? loadPunchMemory(ctx.getAccountKey()) : null;
+    punchScopeChosen = false;
+    selectedPunchBreakMode = punchMemory?.breakMode || '60';
+    if (!punchMemory) return;
+    document.getElementById('punchIn').value = punchMemory.entryTime;
+    document.getElementById('punchOut').value = '';
+    if (punchMemory.breakText) document.getElementById('punchCustomBreakInput').value = punchMemory.breakText;
+  }
+
+  const isHolidayCredit = () => getActiveEntryType() === 'credit' && document.getElementById('entryCategory').value === 'holiday';
+
+  /** Dia comum de trabalho: em fim de semana e feriado a resposta dos outros dias não serve. */
+  function isRegularWorkday() {
+    const date = document.getElementById('entryDate').value;
+    return Boolean(date) && !isWeekendISO(date) && !getHolidayNameForDate(date, ctx.getSettings().stateUf || 'SP');
+  }
+
+  function syncPunchScope() {
+    const isCredit = getActiveEntryType() === 'credit';
+    document.getElementById('punchScopeBox').classList.toggle('hidden', isHolidayCredit());
+    document.getElementById('punchOnlyExtraLabel').textContent = isCredit ? 'Só a hora extra' : 'Só o tempo fora';
+    if (punchScopeChosen) return;
+    const known = isCredit && isRegularWorkday() ? punchMemory?.wholeDay : null;
+    document.getElementById('punchCompareJourney').checked = known === true;
+    document.getElementById('punchOnlyExtra').checked = known === false;
+  }
+
+  /** true: desconta a jornada; false: conta tudo (feriado sempre conta tudo); null: falta responder. */
+  function getPunchWholeDay() {
+    if (isHolidayCredit() || document.getElementById('punchOnlyExtra').checked) return false;
+    return document.getElementById('punchCompareJourney').checked ? true : null;
+  }
+
+  function rememberPunch(wholeDay) {
+    if (getActiveEntryType() !== 'credit') return;
+    savePunchMemory(ctx.getAccountKey(), {
+      entryTime: document.getElementById('punchIn').value,
+      breakMode: selectedPunchBreakMode,
+      breakText: document.getElementById('punchCustomBreakInput').value.trim(),
+      wholeDay: !isHolidayCredit() && isRegularWorkday() ? wholeDay : punchMemory?.wholeDay ?? null
+    });
+  }
 
   function getSelectedPunchBreakMinutes() {
     if (selectedPunchBreakMode === '0') return 0;
@@ -919,7 +993,7 @@ export function createModalManager(ctx) {
 
   function getPunchCalcResult() {
     const dailyMinutes = Number(ctx.getSettings().dailyMinutes) || 480;
-    const compareWithJourney = Boolean(document.getElementById('punchCompareJourney')?.checked);
+    const compareWithJourney = getPunchWholeDay() === true;
     const breakMinutes = getSelectedPunchBreakMinutes();
     if (breakMinutes === null) return null; // intervalo ilegível não pode virar "sem intervalo"
     return computePunchBalance({
@@ -932,6 +1006,7 @@ export function createModalManager(ctx) {
   }
 
   function updatePunchCalcPreview() {
+    syncPunchScope();
     const hint = document.getElementById('punchJourneyHint');
     if (hint) hint.textContent = formatHHMM(Number(ctx.getSettings().dailyMinutes) || 480);
 
@@ -945,7 +1020,7 @@ export function createModalManager(ctx) {
 
     if (!preview) return;
     if (!res) {
-      preview.textContent = 'Confira a entrada, a saída e o intervalo (ex.: 30 ou 01:00).';
+      preview.textContent = exitVal === '--:--' ? 'Informe a saída.' : 'Confira a entrada, a saída e o intervalo (ex.: 30 ou 01:00).';
       return;
     }
 
@@ -955,7 +1030,9 @@ export function createModalManager(ctx) {
       : ' (sem intervalo)';
     const baseFormula = `${entryVal} às ${exitVal}${dayNote}${breakNote} = ${formatHHMM(res.workedMinutes)}`;
 
-    if (document.getElementById('punchCompareJourney')?.checked) {
+    if (isHolidayCredit()) {
+      preview.textContent = `${baseFormula} • feriado conta o tempo todo`;
+    } else if (getPunchWholeDay()) {
       if (res.diffMinutes === 0) {
         preview.textContent = `${baseFormula} • Igual à jornada (00:00)`;
       } else {
@@ -976,10 +1053,8 @@ export function createModalManager(ctx) {
     panel.classList.toggle('hidden', !willOpen);
     toggleBtn?.setAttribute('aria-expanded', String(willOpen));
     if (willOpen) {
-      selectedPunchBreakMode = '60';
+      document.getElementById('punchScopeError').textContent = '';
       syncPunchBreakChipsUI();
-      const cmpBox = document.getElementById('punchCompareJourney');
-      if (cmpBox) cmpBox.checked = false;
       updatePunchCalcPreview();
     }
   });
@@ -995,7 +1070,19 @@ export function createModalManager(ctx) {
     });
   });
 
-  ['punchIn', 'punchOut', 'punchCustomBreakInput', 'punchCompareJourney'].forEach((id) => {
+  document.getElementById('punchNowBtn').addEventListener('click', () => {
+    const now = new Date();
+    document.getElementById('punchOut').value = formatHHMM(now.getHours() * 60 + now.getMinutes());
+    updatePunchCalcPreview();
+  });
+
+  document.getElementById('punchScopeBox').addEventListener('change', () => {
+    punchScopeChosen = true;
+    document.getElementById('punchScopeError').textContent = '';
+    updatePunchCalcPreview();
+  });
+
+  ['punchIn', 'punchOut', 'punchCustomBreakInput'].forEach((id) => {
     document.getElementById(id)?.addEventListener('input', updatePunchCalcPreview);
     document.getElementById(id)?.addEventListener('change', updatePunchCalcPreview);
   });
@@ -1006,7 +1093,13 @@ export function createModalManager(ctx) {
       ctx.showToast('Informe horários válidos no bate-ponto.');
       return;
     }
-    const compareWithJourney = Boolean(document.getElementById('punchCompareJourney')?.checked);
+    const compareWithJourney = getPunchWholeDay();
+    if (compareWithJourney === null) {
+      document.getElementById('punchScopeError').textContent = 'Escolha uma das duas opções.';
+      document.getElementById('punchCompareJourney').focus();
+      return;
+    }
+    rememberPunch(compareWithJourney);
     const appliedMins = compareWithJourney ? res.durationMinutes : res.workedMinutes;
     if (appliedMins <= 0) {
       ctx.showToast('Diferença igual a 00:00 em relação à jornada.');

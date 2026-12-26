@@ -6,6 +6,8 @@ const USER_PREFIXES_TO_CLEAR = [
   STORAGE_KEYS.CONFLICTS_PREFIX,
   STORAGE_KEYS.CYCLES_PREFIX,
   STORAGE_KEYS.ONBOARDING_PREFIX,
+  STORAGE_KEYS.PUNCH_PREFIX,
+  STORAGE_KEYS.POSTPONED_PREFIX,
   'saldohoras_draft',
   'sb-',
   'supabase.'
@@ -72,7 +74,7 @@ export function resolvePresetRule(rawPreset) {
 }
 
 /**
- * Extrai e valida parâmetros de inicialização (?atalho=, ?mode=, ?preset=, ?h=, ?m=)
+ * Extrai e valida parâmetros de inicialização (?atalho=, ?mode=, ?preset=, ?h=, ?m=, ?dia=, ?prazo=, ?regra=)
  * preservando parâmetros de sessão/PKCE do Supabase e devolvendo a URL limpa.
  */
 export function parseAndCleanAppLaunchUrl(href) {
@@ -83,13 +85,16 @@ export function parseAndCleanAppLaunchUrl(href) {
     category: null,
     hours: null,
     minutes: null,
+    date: null,
+    expiryDays: null,
+    rule: null,
     cleanUrl: './',
     hadParam: false
   };
   if (!href || typeof href !== 'string') return empty;
   try {
     const url = new URL(href, 'https://saldohoras.local/');
-    const launchKeys = ['atalho', 'mode', 'preset', 'cat', 'h', 'm'];
+    const launchKeys = ['atalho', 'mode', 'preset', 'cat', 'h', 'm', 'dia', 'prazo', 'regra'];
     const hadParam = launchKeys.some((k) => url.searchParams.has(k));
 
     const rawShortcut = String(url.searchParams.get('atalho') || '').trim().toLowerCase();
@@ -112,6 +117,11 @@ export function parseAndCleanAppLaunchUrl(href) {
       ? Math.max(0, Math.min(59, Math.trunc(Number(rawM))))
       : null;
 
+    // Validados em links.js, que também relê o que ficou guardado
+    const date = url.searchParams.get('dia') || null;
+    const expiryDays = Number(url.searchParams.get('prazo')) || null;
+    const rule = url.searchParams.get('regra');
+
     if (hadParam) {
       launchKeys.forEach((k) => url.searchParams.delete(k));
     }
@@ -123,6 +133,9 @@ export function parseAndCleanAppLaunchUrl(href) {
       category,
       hours: parsedH,
       minutes: parsedM,
+      date,
+      expiryDays,
+      rule,
       cleanUrl,
       hadParam
     };

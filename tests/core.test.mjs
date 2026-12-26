@@ -944,12 +944,12 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
   assert.match(swSource, /'\.\/assets\/landing\.css\?v=34'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=39'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=40'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.jpg'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=39"/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=40"/);
   assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
   assert.match(appHtmlSource, /id="exportScopeGrid" class="grid grid-cols-3/);
   assert.match(appHtmlSource, /pb-\[calc\(1\.5rem\+env\(safe-area-inset-bottom\)\)\]/);
@@ -1327,4 +1327,24 @@ test('ciclo encerrado sem conta é oferecido ao entrar na conta', () => {
   assert.equal(computeGuestMigrationPlan({ guestCycles: [{ id: 'c1' }] }).action, 'new_account_prompt');
   assert.equal(computeGuestMigrationPlan({ guestCycles: [{ id: 'c1' }], cloudEntries: [{ id: 'x' }] }).action, 'merge_prompt');
   assert.equal(computeGuestMigrationPlan({}).action, 'silent');
+});
+
+test('regra SINDPD-SP: acerto em 4 meses, e o que venceu continua no saldo para folgar depois', async () => {
+  const { findUnionByCode, findSectorByCode } = await import('../js/rules-catalog.js');
+  const { createDefaultSettings, normalizeSettingsRow } = await import('../js/db.js');
+  assert.equal(findUnionByCode('sindpd_sp').expiryDays, 120);
+  assert.equal(findSectorByCode('tecnologia').expiryDays, 120);
+  assert.equal(createDefaultSettings().expiryDays, 120);
+  // Quem já usa o app fica com o prazo que está na conta
+  assert.equal(normalizeSettingsRow({ expiry_days: 180, union_code: 'sindpd_sp' }).expiryDays, 180);
+
+  const time = await import('../js/time.js');
+  const base = { status: 'realized', notes: '', multiplier: 1 };
+  const feriado = { ...base, id: 'f', type: 'credit', category: 'holiday', title: 'Tiradentes', date: '2026-04-21', minutes: 672, workedMinutes: 480, expiry: '2026-08-19', createdAt: '1' };
+  const nova = { ...base, id: 'n', type: 'credit', category: 'overtime', title: 'Extra', date: '2026-12-01', minutes: 120, workedMinutes: 120, expiry: '2027-03-31', createdAt: '2' };
+  const folga = { ...base, id: 'g', type: 'debit', category: 'leave', title: 'Folga', date: '2026-12-20', minutes: 480, expiry: '', createdAt: '3' };
+  assert.equal(time.computeChronologicalAndFIFO([feriado, nova], '2026-12-26').remainingMap.get('f'), 672);
+  const depois = time.computeChronologicalAndFIFO([feriado, nova, folga], '2026-12-26').remainingMap;
+  assert.equal(depois.get('f'), 192);
+  assert.equal(depois.get('n'), 120);
 });

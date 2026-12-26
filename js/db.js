@@ -10,6 +10,7 @@ import {
   isValidUUID
 } from './config.js';
 import { mergeArchivedCycles } from './cycles.js';
+import { newestExtras, normalizeExtras } from './extras.js';
 import { computeChronologicalAndFIFO, minutesToDecimalHours } from './time.js';
 
 const DELETE_BATCH_SIZE = 100;
@@ -50,7 +51,7 @@ export function createDefaultSettings(userName = '') {
   return {
     userName,
     dailyMinutes: 480,
-    expiryDays: 180,
+    expiryDays: 120,
     managerEmail: '',
     managerPhone: '',
     unionMode: 'sector',
@@ -79,7 +80,9 @@ export function normalizeSettingsRow(row, fallbackName = '') {
     companySector: row.company_sector || 'tecnologia',
     overtimeMultiplier: Number(row.overtime_multiplier) > 0 ? Number(row.overtime_multiplier) : 1.5,
     holidayMultiplier: Number(row.holiday_multiplier) > 0 ? Number(row.holiday_multiplier) : 1.4,
-    stateUf: (row.state_uf || 'SP').toUpperCase()
+    stateUf: (row.state_uf || 'SP').toUpperCase(),
+    // Conferência com a empresa e meta de folga (migração 014); sem a coluna, o campo não existe
+    ...('extras' in row ? { extras: normalizeExtras(row.extras) } : {})
   };
 }
 
@@ -459,12 +462,29 @@ async function saveArchivedCyclesToCloudUntracked(userId, archivedCycles, onStat
 }
 export const saveArchivedCyclesToCloud = tracked(saveArchivedCyclesToCloudUntracked);
 
+/**
+ * Conferência e meta junto do que já está na nuvem: outro aparelho pode ter gravado uma mais nova.
+ * Sem a coluna (migração 014) nada é enviado e elas ficam só no aparelho.
+ */
+async function buildExtrasPayload(uid, extras) {
+  if (!extras || !Object.keys(extras).length) return {};
+  const { data, error } = await supabaseClient.from('bh_params').select('extras').eq('user_id', uid).maybeSingle();
+  if (error && (error.code === '42703' || error.code === 'PGRST204')) return {};
+  if (error) throw error;
+  return { extras: { ...data?.extras, ...newestExtras(data?.extras, extras) } };
+}
+
 async function saveSettingsToCloudUntracked(userId, settings, onStatus) {
   const uid = assertAuthenticatedUserId(userId);
   onStatus?.('saving');
-  const { error } = await supabaseClient
-    .from('bh_params')
-    .upsert(buildParamsPayload(settings, uid));
+  let error;
+  try {
+    ({ error } = await supabaseClient
+      .from('bh_params')
+      .upsert({ ...buildParamsPayload(settings, uid), ...(await buildExtrasPayload(uid, settings.extras)) }));
+  } catch (err) {
+    error = err;
+  }
 
   if (error) {
     onStatus?.('error');

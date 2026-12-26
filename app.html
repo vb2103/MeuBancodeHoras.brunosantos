@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-version="1.4.2" lang="pt-BR">
+<html data-version="1.5.0" lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
@@ -76,7 +76,7 @@
   <link rel="stylesheet" href="./vendor/fonts/fonts.css?v=1" />
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./assets/app.css?v=39" />
+  <link rel="stylesheet" href="./assets/app.css?v=40" />
 
   <!-- Bibliotecas críticas guardadas no site, com SRI (Chart.js e jsPDF carregam sob demanda) -->
   <script defer src="./vendor/lucide/1.81.0/lucide-app.js" integrity="sha384-1fHj04W+wCGlV0SkdQZgL2da4JT6web00LuzH8Msc/to8m8G51IpVBoUf8aYo/Xs"></script>
@@ -363,6 +363,11 @@
                 <i data-lucide="history" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
                 <span class="truncate">Ciclos</span>
               </button>
+
+              <button type="button" id="openTrashBtn" role="menuitem" class="hidden sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
+                <i data-lucide="trash-2" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                <span class="truncate">Lixeira</span>
+              </button>
             </div>
 
             <!-- Grupo: Aplicativo -->
@@ -386,6 +391,12 @@
                 <i data-lucide="bell" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
                 <span class="truncate">Avisar antes de vencer</span>
                 <span id="pushNoticesBadge" class="ml-auto px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Desligado</span>
+              </button>
+
+              <button type="button" id="reminderMenuBtn" role="menuitem" class="hidden sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
+                <i data-lucide="clock" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                <span class="truncate">Lembrete</span>
+                <span id="reminderBadge" class="ml-auto px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Desligado</span>
               </button>
 
               <button type="button" id="openShortcutsBtn" role="menuitem" class="sh-mobile-hide w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
@@ -417,7 +428,7 @@
               </button>
               <div class="mt-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                 <button type="button" id="checkUpdatesMenuBtn" role="menuitem" class="w-full py-2 px-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  SaldoHoras v1.4.2 • Verificar atualizações
+                  SaldoHoras v1.5.0 • Verificar atualizações
                 </button>
               </div>
             </div>
@@ -603,9 +614,33 @@
               </div>
             </div>
 
+            <!-- Meta de folga em uma linha -->
+            <button type="button" id="goalHomeLine" class="hidden sh-fb-home-line">
+              <span id="goalHomeText"></span>
+              <span class="shrink-0" aria-hidden="true">Ver ›</span>
+            </button>
+
             <div class="sh-hero-rule pt-2 border-t border-slate-100/80 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span id="mobileRuleSummary" class="truncate">SINDPD-SP (SP) • Jornada 08:00/dia</span>
               <button type="button" id="heroRuleEditBtn" class="sh-touch-h44 sh-touch-44 px-2 -my-2.5 -mr-2 inline-flex items-center justify-end text-indigo-600 dark:text-indigo-400 font-semibold shrink-0 hover:underline">Alterar</button>
+            </div>
+          </section>
+
+          <!-- Previsto cuja data já passou: uma pergunta por vez -->
+          <section id="pastPlannedCard" aria-labelledby="pastPlannedTitle" class="hidden sh-fa-card">
+            <div class="sh-fa-card-head">
+              <div aria-live="polite">
+                <h2 id="pastPlannedTitle"></h2>
+                <p><strong id="pastPlannedName"></strong></p>
+                <p class="tabular-nums"><span id="pastPlannedWhen"></span> <span id="pastPlannedHours" class="font-mono"></span></p>
+                <p id="pastPlannedMore"></p>
+              </div>
+              <button type="button" id="pastPlannedLaterBtn" aria-label="Perguntar amanhã" title="Perguntar amanhã" class="sh-touch-44 sh-fa-later"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="sh-fa-answers">
+              <button type="button" id="pastPlannedYesBtn"></button>
+              <button type="button" id="pastPlannedMovedBtn"></button>
+              <button type="button" id="pastPlannedNoBtn"></button>
             </div>
           </section>
 
@@ -832,6 +867,32 @@
           </div>
         </section>
 
+        <!-- Meta de folga -->
+        <section id="goalCard" aria-labelledby="goalTitle" class="sh-fb-card">
+          <h3 id="goalTitle">Meta de folga</h3>
+          <div id="goalView"></div>
+          <form id="goalForm" novalidate class="hidden sh-fb-form">
+            <div id="goalDaysWrap" class="t-input-wrap">
+              <label for="goalDays" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Quantos dias</label>
+              <input type="text" id="goalDays" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="3" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p class="t-error-msg" aria-live="polite"></p>
+            </div>
+            <div id="goalDateWrap" class="t-input-wrap">
+              <label for="goalDate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">A partir de (opcional)</label>
+              <input type="date" id="goalDate" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p class="t-error-msg" aria-live="polite"></p>
+            </div>
+            <div class="t-input-wrap">
+              <label for="goalName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nome (opcional)</label>
+              <input type="text" id="goalName" autocomplete="off" maxlength="40" placeholder="Viagem" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="sh-fb-actions">
+              <button type="submit" id="goalSaveBtn" class="sh-fb-btn is-main">Salvar meta</button>
+              <button type="button" id="goalCancelBtn" class="sh-fb-btn">Cancelar</button>
+            </div>
+          </form>
+        </section>
+
         <!-- Resumo explicativo + prazos de cada crédito em aberto -->
         <div class="space-y-4 sm:space-y-6">
           <div class="sh-insights">
@@ -999,6 +1060,46 @@
           </div>
         </form>
       </div>
+
+      <!-- Conferir com a empresa -->
+      <section id="companyCheckCard" aria-labelledby="companyCheckTitle" class="hidden sh-fb-card">
+        <div class="sh-fb-head">
+          <div class="min-w-0">
+            <h3 id="companyCheckTitle">Conferir com a empresa</h3>
+            <p id="companyCheckStatus"></p>
+          </div>
+          <button type="button" id="companyCheckToggleBtn" aria-expanded="false" aria-controls="companyCheckBody" class="sh-fb-btn is-soft">Conferir</button>
+        </div>
+        <div id="companyCheckBody" class="hidden">
+          <form id="companyCheckForm" novalidate class="sh-fb-form">
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Saldo que a empresa mostrou</span>
+              <div role="group" aria-label="Saldo positivo ou negativo" class="sh-fb-signs">
+                <button type="button" data-check-sign="+" aria-pressed="true">Positivo</button>
+                <button type="button" data-check-sign="-" aria-pressed="false">Negativo</button>
+              </div>
+            </div>
+            <div id="companyCheckHoursWrap" class="t-input-wrap">
+              <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" aria-hidden="true">Horas e minutos</span>
+              <div class="sh-fb-hours">
+                <input type="text" id="companyCheckHours" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="00" aria-label="Horas que a empresa mostrou" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-center tabular-nums" />
+                <span aria-hidden="true">:</span>
+                <input type="text" id="companyCheckMinutes" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="00" aria-label="Minutos que a empresa mostrou" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-center tabular-nums" />
+              </div>
+              <p class="t-error-msg" aria-live="polite"></p>
+            </div>
+            <div id="companyCheckDateWrap" class="t-input-wrap">
+              <label for="companyCheckDate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nesta data</label>
+              <input type="date" id="companyCheckDate" class="t-input sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p class="t-error-msg" aria-live="polite"></p>
+            </div>
+            <div class="sh-fb-actions">
+              <button type="submit" id="companyCheckSubmitBtn" class="sh-fb-btn is-main">Comparar</button>
+            </div>
+          </form>
+          <div id="companyCheckResult" role="status"></div>
+        </div>
+      </section>
 
       <!-- Estado Vazio RH -->
       <div id="commEmptyState" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 text-center space-y-3">
@@ -1169,6 +1270,11 @@
             <span id="entryContextBadgeText" class="truncate">—</span>
           </div>
 
+          <button type="button" id="repeatLastBtn" class="hidden">
+            <strong>Repetir o último</strong>
+            <span id="repeatLastText"></span>
+          </button>
+
           <div id="entryDateCatGrid" class="grid grid-cols-1 sm:grid-cols-2 items-start gap-4">
             <div id="entryDateWrapper">
               <div id="entryDateModeToggle" role="tablist" aria-label="Modo de seleção de data" class="hidden t-tabs grid grid-cols-2 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl mb-3 text-xs font-semibold">
@@ -1275,6 +1381,8 @@
                 </div>
               </div>
 
+              <button type="button" id="punchNowBtn" class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Saí agora</button>
+
               <div class="space-y-1.5">
                 <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Intervalo</span>
                 <div class="grid grid-cols-3 gap-1.5">
@@ -1290,12 +1398,23 @@
                 </div>
               </div>
 
+              <fieldset id="punchScopeBox" aria-describedby="punchScopeError">
+                <legend class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">O que esse horário inclui?</legend>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <label class="sh-fa-choice">
+                    <input type="radio" name="punchScope" id="punchCompareJourney" value="day" />
+                    <span><strong>O dia inteiro</strong> Desconta a jornada de <span id="punchJourneyHint" class="font-mono">08:00</span></span>
+                  </label>
+                  <label class="sh-fa-choice">
+                    <input type="radio" name="punchScope" id="punchOnlyExtra" value="extra" />
+                    <span><strong id="punchOnlyExtraLabel">Só a hora extra</strong> Conta o tempo todo</span>
+                  </label>
+                </div>
+                <p id="punchScopeError" role="alert" class="sh-fa-error"></p>
+              </fieldset>
+
               <div class="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-indigo-200/60 dark:border-indigo-800/50 space-y-2">
                 <p id="punchCalcPreview" class="text-xs font-mono font-semibold text-indigo-700 dark:text-indigo-300 tabular-nums leading-snug">—</p>
-                <label class="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer min-h-[36px] py-1">
-                  <input type="checkbox" id="punchCompareJourney" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0" />
-                  <span>Descontar minha jornada diária (<strong id="punchJourneyHint" class="font-mono">08:00</strong>) e lançar só a diferença</span>
-                </label>
               </div>
 
               <button type="button" id="applyPunchCalcBtn" class="sh-touch-h44 w-full px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
@@ -1584,6 +1703,7 @@
               </div>
             </div>
           </div>
+          <button type="button" id="shareRuleBtn" class="sh-fd-passar">Passar minha regra a um colega</button>
         </div>
 
         <div class="sh-sheet-footer pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end">
@@ -2459,6 +2579,91 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: LEMBRETE PARA ANOTAR AS HORAS ==================== -->
+  <div id="reminderModal" role="dialog" aria-modal="true" aria-labelledby="reminderModalTitle" class="sh-modal-backdrop sh-sheet-backdrop t-modal hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 my-auto">
+      <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
+      <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 id="reminderModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Lembrete para anotar</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Para não esquecer de lançar as horas</p>
+        </div>
+        <button type="button" id="closeReminderBtn" aria-label="Fechar lembrete" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="sh-sheet-body py-4 space-y-4">
+        <div id="reminderDaysWrap" class="t-input-wrap">
+          <p id="reminderDaysLabel" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Em quais dias?</p>
+          <div class="sh-fc-days" role="group" aria-labelledby="reminderDaysLabel">
+            <button type="button" data-reminder-day="0" aria-pressed="false" aria-label="Domingo">Dom</button>
+            <button type="button" data-reminder-day="1" aria-pressed="false" aria-label="Segunda-feira">Seg</button>
+            <button type="button" data-reminder-day="2" aria-pressed="false" aria-label="Terça-feira">Ter</button>
+            <button type="button" data-reminder-day="3" aria-pressed="false" aria-label="Quarta-feira">Qua</button>
+            <button type="button" data-reminder-day="4" aria-pressed="false" aria-label="Quinta-feira">Qui</button>
+            <button type="button" data-reminder-day="5" aria-pressed="false" aria-label="Sexta-feira">Sex</button>
+            <button type="button" data-reminder-day="6" aria-pressed="false" aria-label="Sábado">Sáb</button>
+          </div>
+          <p class="t-error-msg" role="alert"></p>
+        </div>
+        <div>
+          <label for="reminderHour" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">A que horas? (horário de Brasília)</label>
+          <select id="reminderHour" class="sh-touch-h44 w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+        <p id="reminderQuestion" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">No máximo uma por dia. Se você já tiver lançado algo no dia, ela não aparece.</p>
+      </div>
+
+      <div class="sh-sheet-footer sh-fc-footer pt-3 border-t border-slate-100 dark:border-slate-800">
+        <button type="button" id="reminderOffBtn" class="hidden sh-touch-h44 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">Desligar</button>
+        <button type="button" id="reminderSaveBtn" class="sh-touch-h44 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Ligar lembrete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LIXEIRA ==================== -->
+  <div id="trashModal" role="dialog" aria-modal="true" aria-labelledby="trashModalTitle" class="sh-modal-backdrop sh-sheet-backdrop t-modal hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-xl p-6 my-auto">
+      <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
+      <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 id="trashModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Lixeira</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">O que foi excluído ou alterado nos últimos 90 dias</p>
+        </div>
+        <button type="button" id="closeTrashBtn" aria-label="Fechar lixeira" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="sh-sheet-body py-4">
+        <div id="trashList" role="status"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REGRA PASSADA POR LINK ==================== -->
+  <div id="ruleLinkModal" role="dialog" aria-modal="true" aria-labelledby="ruleLinkTitle" aria-describedby="ruleLinkIntro" class="sh-modal-backdrop sh-sheet-backdrop t-modal hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 my-auto">
+      <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
+      <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h2 id="ruleLinkTitle" class="text-base font-bold text-slate-900 dark:text-white"></h2>
+        <button type="button" id="closeRuleLinkBtn" aria-label="Fechar" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="sh-sheet-body sh-fd-corpo">
+        <p id="ruleLinkIntro"></p>
+        <table id="ruleLinkTable" class="sh-fd-regra"></table>
+        <p id="ruleLinkNote"></p>
+      </div>
+      <div class="sh-sheet-footer sh-fd-botoes pt-3 border-t border-slate-100 dark:border-slate-800">
+        <button type="button" id="ruleLinkOtherBtn" class="sh-touch-h44 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"></button>
+        <button type="button" id="ruleLinkMainBtn" class="sh-touch-h44 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: INSTALAR NO CELULAR (iOS / GUIA 2 PASSOS) ==================== -->
   <div id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle" class="sh-modal-backdrop sh-sheet-backdrop t-modal hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 my-auto">
@@ -2548,7 +2753,7 @@
               <span class="t-acc-chevron shrink-0" aria-hidden="true"><svg class="w-4 h-4 text-slate-400" viewBox="0 0 16 16" fill="none"><path d="M4 6.5L8 10.5L12 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span>
             </button>
             <div id="faqAccBody2" class="t-acc-panel"><div class="t-acc-panel-inner">
-              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Outros usuários não veem nada seu. Para manter o app, registramos em que dia a conta foi usada, o tipo de aparelho, a versão e os erros do app. Quem administra vê isso, seu e-mail e quantos lançamentos você tem, sem abrir lançamentos, horas ou observações. Se você ligar o aviso de vencimento, guardamos o endereço de aviso do aparelho e as datas em que há horas para vencer, até você desligar. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
+              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Outros usuários não veem nada seu. Para manter o app, registramos em que dia a conta foi usada, o tipo de aparelho, a versão e os erros do app. Quem administra vê isso, seu e-mail e quantos lançamentos você tem, sem abrir lançamentos, horas ou observações. Se você ligar o aviso de vencimento, guardamos o endereço de aviso do aparelho e as datas em que há horas para vencer; se ligar o lembrete, o endereço, os dias e a hora escolhidos, até você desligar. O que você exclui ou altera fica 90 dias na sua lixeira, que só você vê no app. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
             </div></div>
           </div>
 

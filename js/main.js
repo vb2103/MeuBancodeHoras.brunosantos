@@ -2,6 +2,8 @@ import { setupAuth } from './auth.js';
 import * as pwa from './pwa.js';
 import { destroyCharts, renderCharts } from './charts.js';
 import { APP_PUBLIC_URL, APP_VERSION, ENTRY_CATEGORIES, LEAVE_STAGES, STORAGE_KEYS, escapeHtml, formatDateBR, getLeaveStage, getLocalDateISO } from './config.js';
+import { clearPendingEntry, clearPendingLink, linkEntryToForm, loadPendingEntry, loadPendingRule, receiveLaunch } from './links.js';
+import { setupRuleLink } from './rule-link.js';
 import { commitCycleRollover, computeCycleCarryOver, loadArchivedCycles, mergeArchivedCycles, saveArchivedCycles } from './cycles.js';
 import {
   clearGuestState,
@@ -41,8 +43,13 @@ import {
 } from './db.js';
 import { buildCommunicationTemplates, copyElementText, getOwnerName, normalizeWhatsAppNumber } from './messages.js';
 import { createModalManager } from './modals.js';
+import { createPastPlannedCard } from './past-planned.js';
+import { newestExtras, putExtra, sameExtras } from './extras.js';
+import { createExtrasPanel } from './extras-ui.js';
 import { createProfileManager } from './profile.js';
 import { createPushNotices, getExpiryDates } from './push.js';
+import { createReminderPanel } from './lembrete.js';
+import { createTrash } from './lixeira.js';
 import { cancelSecondStep } from './two-step.js';
 import { reportUsage, watchErrors } from './usage.js';
 import { getHolidayNameForDate } from './holidays.js';
@@ -131,7 +138,7 @@ let defaultTemplatesCache = { emailTemplate: '', whatsappTemplate: '' };
 let editedTemplates = {}; // textos do RH mudados pela pessoa: { text, base }
 const initialAppLaunch = (() => {
   if (typeof window === 'undefined') {
-    return { shortcut: null, mode: null, preset: null, category: null, hours: null, minutes: null };
+    return { shortcut: null, mode: null, preset: null, category: null, hours: null, minutes: null, date: null, expiryDays: null, rule: null };
   }
   const parsed = parseAndCleanAppLaunchUrl(window.location.href);
   if (parsed.preset) {
@@ -144,7 +151,8 @@ const initialAppLaunch = (() => {
 })();
 let pendingUrlShortcut = initialAppLaunch.shortcut;
 const pendingAuthMode = initialAppLaunch.mode;
-let pendingSimulatorEntry = (() => {
+let hasInvalidRuleLink = receiveLaunch(initialAppLaunch);
+let pendingSimulatorEntry = loadPendingEntry() || (() => {
   if (initialAppLaunch.hours === null && initialAppLaunch.minutes === null) {
     const saved = loadPendingRulePreset();
     if (!saved || (saved.hours === null && saved.minutes === null)) return null;
@@ -485,14 +493,30 @@ function versionsKey(list) {
   return list.map((e) => `${e.id}:${e.updatedAt || ''}`).sort().join();
 }
 
+/**
+ * Conferência e meta de folga: vale a gravada por último, aqui ou na nuvem. O que só este aparelho tem
+ * (ex.: guardado antes de a coluna existir) sobe para a conta. Devolve as configurações a usar.
+ */
+function withNewestExtras(next, cloudSettings, localSettings) {
+  const extras = newestExtras(next.extras, cloudSettings.extras, localSettings?.extras);
+  if (!Object.keys(extras).length) return next;
+  const result = { ...next, extras };
+  if (cloudSettings.extras && !sameExtras(extras, cloudSettings.extras)) {
+    void saveSettingsToCloud(currentUser.id, result).catch(() => null); // sem rede, a próxima conferência tenta de novo
+  }
+  return result;
+}
+
 function applyCloudData(data) {
   const queue = loadSyncQueue(currentUser.id);
   const merged = applyQueueToState({ settings: data.settings, entries: data.entries }, queue);
+  merged.settings = withNewestExtras(merged.settings, data.settings, settings);
   const removed = new Set(queue.flatMap((op) => (op.kind === 'cycles' && op.removeIds) || []));
   const cycles = mergeArchivedCycles(archivedCycles, data.archivedCycles).filter((c) => !removed.has(c.id));
   const changed = entriesFingerprint(merged.entries) !== entriesFingerprint(entries)
     || versionsKey(merged.entries) !== versionsKey(entries)
     || JSON.stringify(buildParamsPayload(merged.settings, '')) !== JSON.stringify(buildParamsPayload(settings, ''))
+    || !sameExtras(merged.settings.extras, settings.extras)
     || cycles.map((c) => c.id).join() !== archivedCycles.map((c) => c.id).join();
   if (!changed) return false;
 
@@ -888,9 +912,15 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
 // ==================== MODAIS PRÓPRIOS & TRANSAÇÕES ====================
 /** Folga sugerida pelo aviso de vencimento, ou null. */
 let suggestedLeave = null;
-let pushNotices = null; // criado mais abaixo, antes de a conta abrir
+let pushNotices = null; // criados mais abaixo, antes de a conta abrir
+let reminderPanel = null;
+let trash = null;
+
+const getAccountKey = () => currentUser?.id || 'guest';
+let extrasPanel = null; // idem
 
 const modalContext = {
+  getAccountKey,
   getSettings: () => settings,
   isPrivacyMode: () => privacyMode,
   getEntries: () => entries,
@@ -1073,6 +1103,21 @@ const modalContext = {
   saveSettings: persistSettings
 };
 const modals = createModalManager(modalContext);
+const pastPlannedCard = createPastPlannedCard({
+  getEntries: () => entries,
+  getAccountKey,
+  isHoliday: (iso) => Boolean(getHolidayNameForDate(iso, settings.stateUf || 'SP')),
+  formatHours: formatVisibleHHMM,
+  confirmRealized: handleConfirmRealized,
+  deleteEntry: handleDeleteEntry,
+  restoreEntry: restoreDeletedEntry,
+  openEdit(id) {
+    modals.openEntryModal(entries.find((item) => item.id === id), true);
+    document.getElementById('entryDate').focus();
+  },
+  confirmDialog: modals.confirmDialog,
+  showToast
+});
 
 // ==================== CABEÇALHO & FILTROS ====================
 function updateHeaderUserInfo() {
@@ -1607,6 +1652,7 @@ function renderAll() {
   if (scheduleBtn) scheduleBtn.className = suggestedLeave ? `sh-hero-alert-action is-${alertSummary.hasExpired ? 'expired' : 'warning'}` : 'hidden';
 
   syncExpiringQuickPill(alertSummary);
+  pastPlannedCard.render();
   renderAsideDeadlines(chrono, remainingMap, todayISO);
 
   document.getElementById('clearFiltersBtn').classList.toggle('hidden', !hasActiveFilters);
@@ -1716,6 +1762,7 @@ function renderAll() {
   }
 
   renderConflictBanner();
+  extrasPanel?.render();
   updateSimulator(summary.projectedMinutes);
   const { emailText, whatsappText } = buildCommunicationTemplates(chrono, settings);
   defaultTemplatesCache = { emailTemplate: emailText, whatsappTemplate: whatsappText };
@@ -1926,7 +1973,7 @@ async function handleDeleteEntry(id, { ask = true } = {}) {
 
   const confirmed = !ask || await modals.confirmDialog({
     title: 'Excluir lançamento?',
-    message: `Deseja realmente excluir "${item.title}" (${formatDateBR(item.date)} • ${formatHHMM(item.minutes)})?`,
+    message: `Deseja realmente excluir "${item.title}" (${formatDateBR(item.date)} • ${formatVisibleHHMM(item.minutes)})?`,
     confirmText: 'Sim, excluir',
     cancelText: 'Cancelar',
     variant: 'danger'
@@ -2612,6 +2659,36 @@ document.getElementById('downloadSimIcsBtn')?.addEventListener('click', () => {
   ], `saldohoras-folga-${targetDate}.ics`);
 });
 
+// Conferência com a empresa e meta de folga
+extrasPanel = createExtrasPanel({
+  getState: () => ({
+    entries, settings, privacyMode, cycles: archivedCycles, owner: currentUser?.id || (isGuestMode ? 'guest' : '')
+  }),
+  save: (key, value) => persistSettings({ ...settings, extras: putExtra(settings.extras, key, value) }, { silentToast: true }),
+  openEntry(id) {
+    const item = renderedChronoById.get(id);
+    if (item) openEntryDetailModal(item);
+  },
+  // O simulador já sabe montar a folga: recebe os dias e a data da meta
+  scheduleGoal(goal) {
+    const slider = document.getElementById('simDaysSlider');
+    slider.dataset.touched = 'true';
+    slider.max = String(Math.max(Number(slider.max), Math.ceil(goal.dias)));
+    slider.value = String(goal.dias);
+    document.getElementById('simTargetDate').value = goal.quando >= getLocalDateISO() ? goal.quando : '';
+    updateSimulator();
+    document.getElementById('scheduleFromSimBtn').click();
+  },
+  showGoal() {
+    switchMainTab('graficos');
+    switchAnalyticsSubTab('simulador');
+    document.getElementById('goalCard').scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  },
+  showToast,
+  confirmDialog: (options) => modals.confirmDialog(options),
+  copyText: (text) => copyTextToClipboardSafe(text)
+});
+
 // Comunicação RH / WhatsApp
 ['emailTemplate', 'whatsappTemplate'].forEach((templateId) => {
   document.getElementById(templateId)?.addEventListener('input', (e) => {
@@ -2829,8 +2906,15 @@ function settingsFromBackup(saved) {
     companySector: saved.companySector || settings.companySector,
     overtimeMultiplier: Number(saved.overtimeMultiplier) || settings.overtimeMultiplier,
     holidayMultiplier: Number(saved.holidayMultiplier) || settings.holidayMultiplier,
-    stateUf: saved.stateUf || settings.stateUf
+    stateUf: saved.stateUf || settings.stateUf,
+    // O arquivo não desfaz uma conferência ou meta mais nova, nem apaga a meta daqui
+    extras: newestExtras(settings.extras, { ...saved.extras, ...(saved.extras?.meta?.dias ? {} : { meta: null }) })
   };
+}
+
+function describeExtras(next, current) {
+  const changed = (key) => next[key] && next[key].em !== current?.[key]?.em;
+  return [changed('meta') ? 'meta de folga' : '', changed('conferencia') ? 'última conferência com a empresa' : ''].filter(Boolean).join(' e ');
 }
 
 const CLOSED_ELSEWHERE = 'Nada foi importado: este arquivo tem um ciclo encerrado com lançamentos que já estão aqui, e as horas contariam duas vezes. Se faltar algo, lance à mão.';
@@ -2850,7 +2934,9 @@ async function importBackup(parsed) {
   if (currentUser) await refreshFromCloud({ force: true });
   const nextSettings = settingsFromBackup(parsed.settings);
   const rulesKey = (value) => JSON.stringify(buildParamsPayload(value, ''));
-  const changesSettings = rulesKey(nextSettings) !== rulesKey(settings);
+  const changesRules = rulesKey(nextSettings) !== rulesKey(settings);
+  const changesExtras = !sameExtras(nextSettings.extras, settings.extras);
+  const changesSettings = changesRules || changesExtras;
   const knownCycles = new Set(archivedCycles.map((c) => c.id));
   const newCycles = savedCycles.filter((c) => !knownCycles.has(c.id));
   // Arquivo feito depois de encerrar um ciclo que aqui segue aberto: esses lançamentos já estão nele
@@ -2877,7 +2963,8 @@ async function importBackup(parsed) {
     demoCount > 0 ? `Exemplos que ficam de fora: ${demoCount}.` : '',
     skippedCount > 0 ? `Com erro e ignorados: ${skippedCount}.` : '',
     newCycles.length ? `Ciclos que voltam ao histórico: ${newCycles.length}.` : '',
-    changesSettings ? 'A jornada, as regras e o contato salvos no arquivo substituem os atuais.' : ''
+    changesRules ? 'A jornada, as regras e o contato salvos no arquivo substituem os atuais.' : '',
+    changesExtras ? `Também volta: ${describeExtras(nextSettings.extras, settings.extras)}.` : ''
   ].filter(Boolean).join(' ');
   const ok = await modals.confirmDialog({
     title: 'Importar cópia de segurança?',
@@ -3577,24 +3664,52 @@ function consumePendingUrlShortcut() {
 function syncAuthPresetNoticeUI({ mode = 'login' } = {}) {
   const noticeEl = document.getElementById('authPresetNotice');
   if (!noticeEl) return;
+  warnInvalidRuleLink();
   const pendingPreset = loadPendingRulePreset();
-  const shouldShow = Boolean(pendingPreset?.label && (mode === 'login' || mode === 'signup'));
+  const linkNotice = (loadPendingRule() && 'Um colega passou uma regra para você. Entre, crie a conta ou use sem conta para ver e decidir.')
+    || (pendingSimulatorEntry?.date && 'As horas que você informou já vêm preenchidas quando você entrar, criar a conta ou usar sem conta.');
+  const shouldShow = Boolean((linkNotice || pendingPreset?.label) && (mode === 'login' || mode === 'signup'));
   noticeEl.classList.toggle('hidden', !shouldShow);
   if (shouldShow) {
-    noticeEl.textContent = `Regra escolhida no simulador: ${pendingPreset.label}. Ela já vem marcada quando você configurar sua conta neste navegador.`;
+    noticeEl.textContent = linkNotice || `Regra escolhida no simulador: ${pendingPreset.label}. Ela já vem marcada quando você configurar sua conta neste navegador.`;
   }
 }
 
 function consumePendingSimulatorEntry() {
-  if (!pendingSimulatorEntry || !pendingSimulatorEntry.minutes) return false;
+  if (!pendingSimulatorEntry || (!pendingSimulatorEntry.minutes && !pendingSimulatorEntry.date)) return false;
   const sim = pendingSimulatorEntry;
   pendingSimulatorEntry = null;
+  if (sim.date) clearPendingEntry();
   modals.openEntryModal(
-    { type: 'credit', category: sim.category || 'holiday', minutes: sim.minutes },
+    sim.date ? linkEntryToForm(sim) : { type: 'credit', category: sim.category || 'holiday', minutes: sim.minutes },
     false,
     { source: 'intent' }
   );
   return true;
+}
+
+function warnInvalidRuleLink() {
+  if (!hasInvalidRuleLink) return;
+  hasInvalidRuleLink = false;
+  showToast('Este link de regra não funciona. Peça outro a quem enviou.', { duration: 8000 });
+}
+
+/** Regra passada por um colega, se houver. Quem está começando segue para a configuração depois de escolher. */
+function offerLinkRule(isNew, continueSetup) {
+  warnInvalidRuleLink();
+  return ruleLink.offer({
+    isNew,
+    onChoice(used) {
+      if (!hasActiveWorkspace()) return;
+      if (isNew) continueSetup(used);
+      else openLinkEntry();
+    }
+  });
+}
+
+/** Horas vindas da página de prazo: abre o formulário preenchido, para conferir e salvar. */
+function openLinkEntry() {
+  return Boolean(pendingSimulatorEntry?.date) && !modals.hasOpenModal() && consumePendingSimulatorEntry();
 }
 
 function enterGuestMode({ restoring = false } = {}) {
@@ -3643,14 +3758,16 @@ function enterGuestMode({ restoring = false } = {}) {
   // "Lançar isso sem cadastro" abre o formulário preenchido mesmo para quem já tem lançamentos
   const fromSimulator = initialAppLaunch.mode === 'guest' && (initialAppLaunch.hours !== null || initialAppLaunch.minutes !== null);
   const openedShortcut = consumePendingUrlShortcut();
-  if (!openedShortcut && !restoring && pendingSimulatorEntry && (entries.length === 0 || fromSimulator) && !modals.hasOpenModal()) {
+  const isNew = !pendingPreset && entries.length === 0 && !hasCompletedOnboarding('guest');
+  const startSetup = () => modals.openInitialSetupModal({ startStep: 1, ruleOnly: true });
+  const openedLink = !openedShortcut && !modals.hasOpenModal()
+    && (offerLinkRule(isNew, (used) => (used ? modalContext.onOnboardingCompleted() : startSetup())) || (!isNew && openLinkEntry()));
+  if (!openedShortcut && !openedLink && !restoring && pendingSimulatorEntry && !pendingSimulatorEntry.date && (entries.length === 0 || fromSimulator) && !modals.hasOpenModal()) {
     consumePendingSimulatorEntry();
   }
   // Quem começa sem conta também escolhe a regra (a não ser que já tenha escolhido no simulador)
   if (pendingPreset) markOnboardingCompleted('guest');
-  else if (!openedShortcut && entries.length === 0 && !hasCompletedOnboarding('guest') && !modals.hasOpenModal()) {
-    modals.openInitialSetupModal({ startStep: 1, ruleOnly: true });
-  }
+  else if (!openedShortcut && !openedLink && isNew && !modals.hasOpenModal()) startSetup();
 }
 
 // Sem conta, várias abas dividem os mesmos dados: cada uma relê quando outra grava
@@ -3684,6 +3801,9 @@ function closeGuestMigrationModal() {
   closeAnimatedModal(modal);
   pendingMigrationState = null;
   modals.restoreLastFocus();
+  window.setTimeout(() => {
+    if (currentUser && !modals.hasOpenModal() && !offerLinkRule(false)) openLinkEntry();
+  }, 220);
 }
 
 /** "3 lançamentos e 1 ciclo encerrado" */
@@ -3753,8 +3873,15 @@ document.getElementById('guestMigrationPrimaryBtn')?.addEventListener('click', a
     // Dados sem conta podem ter vindo do backup de outra conta: os ids precisam ser desta
     const toInsert = cloud.selectBackupEntries(candidates, [], archivedCycles, user.id).incoming;
 
+    // Meta e conferência feitas sem conta só entram onde a conta ainda não tem as suas
+    const guestExtras = { ...guestState?.settings?.extras, ...settings.extras };
     if (plan.action === 'new_account_prompt' && guestState?.settings) {
-      settings = { ...cloudData.settings, ...guestState.settings, userName: settings.userName || guestState.settings.userName };
+      settings = {
+        ...cloudData.settings, ...guestState.settings, userName: settings.userName || guestState.settings.userName, extras: guestExtras
+      };
+      await saveSettingsToCloud(user.id, settings, setSyncStatus);
+    } else if (!sameExtras(guestExtras, settings.extras)) {
+      settings = { ...settings, extras: guestExtras };
       await saveSettingsToCloud(user.id, settings, setSyncStatus);
     }
     if (toInsert.length > 0) {
@@ -3882,6 +4009,11 @@ authController = setupAuth({
   async onSignedOut({ clearStorage = true, keepPendingSync = false } = {}) {
     if (clearStorage) {
       clearPendingRulePreset();
+      // Sessão que venceu sozinha não descarta a regra ou as horas que acabaram de chegar por link
+      if (!keepPendingSync) {
+        clearPendingLink();
+        if (pendingSimulatorEntry?.date) pendingSimulatorEntry = null;
+      }
       await clearClientUserStorage({ keepPendingSync });
     }
     currentUser = null;
@@ -3910,6 +4042,7 @@ authController = setupAuth({
     profile.resetForSignOut();
     removeAdminMenuItem();
     syncPushNoticesUI();
+    trash.reset();
     modals.closeAllModals();
     destroyCharts();
     closeUserMenu();
@@ -3932,6 +4065,7 @@ authController = setupAuth({
   async onSessionReady(user, meta = {}) {
     currentUser = user;
     removeAdminMenuItem();
+    void trash.start().catch(() => null);
     const storedGuest = loadGuestState();
     // Vale mesmo para quem saiu do modo teste por "Voltar para tela de login"
     const wasGuest = isGuestMode || isGuestModeActive() || storedGuest.entries.some((item) => !item.isDemo)
@@ -3954,7 +4088,7 @@ authController = setupAuth({
       const merged = pendingQueue.length > 0
         ? applyQueueToState({ settings: data.settings, entries: data.entries }, pendingQueue)
         : data;
-      settings = merged.settings;
+      settings = withNewestExtras(merged.settings, data.settings, cachedAtStart?.settings);
       entries = merged.entries;
       const localCycles = loadArchivedCycles(user.id);
       const cloudCycles = Array.isArray(data.archivedCycles) ? data.archivedCycles : [];
@@ -4020,16 +4154,24 @@ authController = setupAuth({
         }
       }
       // Sem migração a oferecer, segue o primeiro acesso (inclusive de quem só olhou o modo sem conta)
-      const hasSimulatorChoice = Boolean(loadPendingRulePreset());
+      const hasSimulatorChoice = Boolean(loadPendingRulePreset() || loadPendingRule() || pendingSimulatorEntry?.date || hasInvalidRuleLink);
       if (!offeredMigration && loadedSuccessfully && (!wasGuest || !cloudDataForMigration || hasSimulatorChoice)) {
         // A regra do simulador só vale para conta que ainda vai ser configurada
-        if (entries.length > 0 || hasCompletedOnboarding(user.id)) {
+        const isNew = entries.length === 0 && !hasCompletedOnboarding(user.id);
+        if (!isNew) {
           clearPendingRulePreset();
-          pendingSimulatorEntry = null;
+          if (!pendingSimulatorEntry?.date) pendingSimulatorEntry = null;
         }
         const openedShortcut = consumePendingUrlShortcut();
-        if (!openedShortcut && entries.length === 0 && !hasCompletedOnboarding(user.id) && !modals.hasOpenModal()) {
-          modals.openInitialSetupModal({ startStep: 1, adjustOnly: false });
+        if (!openedShortcut && !modals.hasOpenModal()) {
+          const startSetup = (startStep) => {
+            modals.openInitialSetupModal({ startStep, adjustOnly: false });
+            // A regra já foi escolhida: voltar ao passo 1 trocaria os números do colega pelos da lista
+            if (startStep === 2) document.getElementById('initBackToStep1Btn')?.classList.add('hidden');
+          };
+          const openedRule = offerLinkRule(isNew, (used) => startSetup(used ? 2 : 1));
+          if (!openedRule && isNew) startSetup(1);
+          else if (!openedRule) openLinkEntry();
         }
       }
     }
@@ -4131,6 +4273,7 @@ function syncPushNoticesUI() {
   btn.classList.toggle('hidden', !pushNotices?.isAvailable());
   btn.setAttribute('aria-checked', String(on));
   document.getElementById('pushNoticesBadge').textContent = on ? 'Ligado' : 'Desligado';
+  reminderPanel?.syncMenu();
 }
 
 document.getElementById('pushNoticesMenuBtn')?.addEventListener('click', async () => {
@@ -4143,6 +4286,41 @@ document.getElementById('pushNoticesMenuBtn')?.addEventListener('click', async (
   } else if (PUSH_NOTICE_TOASTS[result]) {
     showToast(PUSH_NOTICE_TOASTS[result]);
   }
+});
+
+reminderPanel = createReminderPanel({ push: pushNotices, modals, showToast, openInstallGuide: openIosInstallModal });
+document.getElementById('reminderMenuBtn')?.addEventListener('click', () => {
+  closeUserMenu();
+  reminderPanel.open();
+});
+
+// Toque na notificação com o app já aberto: vai para o lançamento, sem atropelar uma janela em uso
+navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+  if (data?.type !== 'ATALHO' || modals.hasOpenModal()) return;
+  pendingUrlShortcut = data.shortcut;
+  if (hasActiveWorkspace()) consumePendingUrlShortcut();
+});
+
+// ==================== LIXEIRA ====================
+trash = createTrash({
+  client: cloud.supabaseClient,
+  modals,
+  showToast,
+  getUserId: () => currentUser?.id || null,
+  getEntries: () => entries,
+  getKnownEntries: () => [...entries, ...archivedCycles.flatMap((cycle) => cycle.entries || [])],
+  isArchivedId: isArchivedEntryId,
+  isNetworkError: isLikelyNetworkError,
+  refresh: () => refreshFromCloud({ force: true }),
+  describe: (entry) => describeEntry({ ...entry, title: '' }),
+  formatHours: (minutes) => formatVisibleHHMM(minutes),
+  confirm: modals.confirmDialog,
+  recreate: restoreDeletedEntry,
+  saveEdit: modalContext.saveEntry
+});
+document.getElementById('openTrashBtn')?.addEventListener('click', () => {
+  closeUserMenu();
+  trash.open();
 });
 
 window.addEventListener('online', async () => {
@@ -4333,6 +4511,14 @@ document.getElementById('feedbackCopyFallbackBtn')?.addEventListener('click', as
   if (!lastFeedbackFallbackText) return;
   const ok = await copyTextToClipboardSafe(lastFeedbackFallbackText);
   showToast(ok ? 'Mensagem copiada' : 'Não foi possível copiar automaticamente');
+});
+
+const ruleLink = setupRuleLink({
+  modals,
+  getSettings: () => settings,
+  saveSettings: (next) => persistSettings(next),
+  showToast,
+  copyText: copyTextToClipboardSafe
 });
 
 document.getElementById('shareAppMenuBtn')?.addEventListener('click', async () => {

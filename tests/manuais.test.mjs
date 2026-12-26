@@ -147,3 +147,9 @@ test('sw.js é código válido e não ficou com marcas de junção', () => {
   assert.doesNotThrow(() => new Function(source));
   assert.doesNotMatch(source, /^(<{7}|={7}|>{7})/m);
 });
+
+test('sw.js: troca de versão na hora só quando não há app nem painel aberto', () => {
+  const source = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(source, /some\(\(page\) => !isSitePage\(page\.url\)\)\) await self\.skipWaiting\(\)/);
+  assert.match(source, /if \(old\.length\) void refreshHomePages\(\)/);
+});

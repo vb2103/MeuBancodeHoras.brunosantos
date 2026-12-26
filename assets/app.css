@@ -2467,3 +2467,221 @@ html.dark #recentHolidaysBox { border-color: #334155; color: #94a3b8; }
 html.dark #recentHolidaysBox h3, html.dark #recentHolidaysBox strong { color: #f8fafc; }
 html.dark #recentHolidaysBox button { border-color: #4338ca; color: #c7d2fe; }
 html.dark #recentHolidaysBox button:hover { background: rgba(79, 70, 229, 0.25); }
+
+/* ==================== LANÇAR MAIS RÁPIDO E CONFIRMAR O QUE PASSOU ==================== */
+.sh-fa-repeat { margin-top: 0 !important; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 44px; padding: 0 0.875rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; font-size: 0.75rem; color: #475569; }
+.sh-fa-repeat strong { flex-shrink: 0; font-weight: 600; color: #4338ca; }
+.sh-fa-repeat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sh-fa-repeat:hover { background: #f8fafc; }
+
+.sh-fa-choice { display: flex; align-items: flex-start; gap: 0.5rem; min-height: 44px; padding: 0.625rem; border: 1px solid #cbd5e1; border-radius: 0.75rem; background: #ffffff; font-size: 0.75rem; line-height: 1.35; color: #475569; cursor: pointer; }
+.sh-fa-choice input { flex-shrink: 0; width: 1rem; height: 1rem; accent-color: #4f46e5; }
+.sh-fa-choice strong { display: block; font-weight: 600; color: #0f172a; }
+.sh-fa-choice:has(:checked) { border-color: #4f46e5; background: #eef2ff; }
+.sh-fa-error { margin-top: 0.375rem; font-size: 0.75rem; font-weight: 500; color: #e11d48; }
+.sh-fa-error:empty { display: none; }
+
+.sh-fa-card { padding: 1rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #ffffff; font-size: 0.8125rem; line-height: 1.5; color: #475569; }
+.sh-fa-card.hidden { display: none; }
+.sh-fa-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.sh-fa-card-head > div { min-width: 0; }
+.sh-fa-card h2 { margin-bottom: 0.125rem; font-size: 0.875rem; font-weight: 700; color: #0f172a; }
+.sh-fa-card p { overflow-wrap: anywhere; }
+.sh-fa-card p strong { font-weight: 600; color: #0f172a; }
+.sh-fa-card #pastPlannedHours { margin-left: 0.375rem; white-space: nowrap; }
+.sh-fa-later { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin: -0.625rem -0.625rem 0 0; border-radius: 0.75rem; color: #64748b; }
+.sh-fa-later:hover { background: #f1f5f9; }
+.sh-fa-answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
+.sh-fa-answers button { min-height: 44px; padding: 0.25rem; border: 1px solid #cbd5e1; border-radius: 0.75rem; font-size: 0.75rem; line-height: 1.25; font-weight: 600; color: #334155; }
+.sh-fa-answers button:hover { background: #f8fafc; }
+.sh-fa-answers button:first-child { border-color: #4f46e5; background: #4f46e5; color: #ffffff; }
+.sh-fa-answers button:first-child:hover { background: #4338ca; }
+.sh-fa-card[aria-busy='true'] button { opacity: 0.6; cursor: default; }
+
+@media (min-width: 1024px) { .sh-fa-card { padding: 1.25rem; } }
+
+html.dark .sh-fa-repeat { border-color: #334155; color: #94a3b8; }
+html.dark .sh-fa-repeat strong { color: #a5b4fc; }
+html.dark .sh-fa-repeat:hover { background: #1e293b; }
+html.dark .sh-fa-choice { border-color: #334155; background: #0f172a; color: #94a3b8; }
+html.dark .sh-fa-choice strong { color: #f8fafc; }
+html.dark .sh-fa-choice:has(:checked) { border-color: #818cf8; background: rgba(79, 70, 229, 0.25); color: #cbd5e1; }
+html.dark .sh-fa-error { color: #fb7185; }
+html.dark .sh-fa-card { border-color: #1e293b; background: #0f172a; color: #94a3b8; }
+html.dark .sh-fa-card h2, html.dark .sh-fa-card p strong { color: #f8fafc; }
+html.dark .sh-fa-later { color: #94a3b8; }
+html.dark .sh-fa-later:hover { background: #1e293b; }
+html.dark .sh-fa-answers button { border-color: #334155; color: #cbd5e1; }
+html.dark .sh-fa-answers button:hover { background: #1e293b; }
+html.dark .sh-fa-answers button:first-child { border-color: #4f46e5; color: #ffffff; }
+html.dark .sh-fa-answers button:first-child:hover { background: #4338ca; }
+
+/* ==================== Lembrete e lixeira ==================== */
+.sh-fc-days { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 2px; }
+.sh-fc-days button, .sh-fc-btn {
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+}
+.sh-fc-days button[aria-pressed='true'] { border-color: #4f46e5; background: #eef2ff; color: #4338ca; }
+.sh-fc-footer { display: flex; gap: 0.625rem; }
+.sh-fc-footer button { flex: 1; }
+
+.sh-fc-btn { flex-shrink: 0; padding: 0 0.875rem; border-color: #c7d2fe; color: #4338ca; }
+.sh-fc-btn:hover { background: #eef2ff; }
+.sh-fc-empty { display: grid; justify-items: center; gap: 0.75rem; padding: 2rem 1rem; text-align: center; font-size: 0.8125rem; color: #475569; }
+.sh-fc-day + .sh-fc-day { margin-top: 1.25rem; }
+.sh-fc-day h3 { font-size: 0.8125rem; font-weight: 700; color: #0f172a; }
+.sh-fc-day li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0; }
+.sh-fc-day li + li { border-top: 1px solid #e2e8f0; }
+.sh-fc-day li > div { min-width: 0; font-size: 0.75rem; color: #475569; }
+.sh-fc-day .sh-fc-title { font-size: 0.8125rem; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; }
+.sh-fc-meta { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#trashModal[aria-busy='true'] .sh-fc-btn { opacity: 0.6; }
+#confirmMessage { white-space: pre-line; overflow-wrap: anywhere; }
+
+html.dark .sh-fc-days button { border-color: #334155; color: #cbd5e1; }
+html.dark .sh-fc-days button[aria-pressed='true'] { border-color: #818cf8; background: rgba(79, 70, 229, 0.25); color: #c7d2fe; }
+html.dark .sh-fc-btn { border-color: #4338ca; color: #c7d2fe; }
+html.dark .sh-fc-btn:hover { background: rgba(79, 70, 229, 0.25); }
+html.dark .sh-fc-empty, html.dark .sh-fc-day li > div { color: #94a3b8; }
+html.dark .sh-fc-day h3, html.dark .sh-fc-day .sh-fc-title { color: #f8fafc; }
+html.dark .sh-fc-day li + li { border-color: #1e293b; }
+
+@media (max-width: 351px) {
+  .sh-fc-days { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* === Passar a regra a um colega === */
+.sh-fd-passar { min-height: 44px; font-size: 0.8125rem; font-weight: 600; color: #4338ca; text-decoration: underline; text-underline-offset: 3px; }
+.sh-fd-corpo { padding: 0.75rem 0; font-size: 0.8125rem; line-height: 1.5; color: #475569; }
+.sh-fd-regra { width: 100%; margin: 0.5rem 0 0.75rem; border-collapse: collapse; text-align: left; }
+.sh-fd-regra th, .sh-fd-regra td { padding: 0.625rem 0.5rem 0.625rem 0; border-bottom: 1px solid #e2e8f0; vertical-align: top; overflow-wrap: anywhere; }
+.sh-fd-regra tbody th { width: 38%; font-weight: 500; }
+.sh-fd-regra tbody td { font-weight: 600; color: #0f172a; font-variant-numeric: tabular-nums; }
+.sh-fd-regra thead + tbody th, .sh-fd-regra thead + tbody td { width: 33%; }
+.sh-fd-regra thead + tbody td { font-weight: 400; }
+.sh-fd-regra tbody td.sh-fd-muda { font-weight: 700; color: #4338ca; }
+.sh-fd-botoes { display: flex; gap: 0.5rem; }
+.sh-fd-botoes button { flex: 1; }
+html.dark .sh-fd-passar, html.dark .sh-fd-regra tbody td.sh-fd-muda { color: #a5b4fc; }
+html.dark .sh-fd-corpo { color: #cbd5e1; }
+html.dark .sh-fd-regra th, html.dark .sh-fd-regra td { border-color: #1e293b; }
+html.dark .sh-fd-regra tbody td { color: #f8fafc; }
+
+/* ==================== CONFERIR COM A EMPRESA E META DE FOLGA ==================== */
+.sh-fb-card {
+  padding: 0.875rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  color: #475569;
+}
+
+.sh-fb-card h3 { font-size: 0.875rem; font-weight: 700; color: #0f172a; }
+#companyCheckTitle { font-size: 0.75rem; }
+.sh-fb-card input { color: #0f172a; }
+.sh-fb-card h4 { margin-top: 1rem; font-size: 0.8125rem; font-weight: 700; color: #0f172a; }
+
+.sh-fb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.sh-fb-head > :first-child { flex: 1 1 8rem; }
+
+.sh-fb-form {
+  display: grid;
+  align-items: start;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.sh-fb-hours, .sh-fb-actions { display: flex; align-items: center; gap: 0.5rem; }
+.sh-fb-actions { flex-wrap: wrap; margin-top: 0.75rem; }
+.sh-fb-form .sh-fb-actions { margin-top: 0; }
+
+.sh-fb-btn, .sh-fb-signs button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.sh-fb-btn { flex-shrink: 0; }
+.sh-fb-btn:hover { background: #f8fafc; }
+.sh-fb-btn.is-soft { border-color: #c7d2fe; background: #eef2ff; color: #4338ca; }
+.sh-fb-btn.is-main { border-color: #4f46e5; background: #4f46e5; color: #ffffff; }
+.sh-fb-btn.is-main:hover { background: #4338ca; }
+.sh-fb-btn:disabled { opacity: 0.6; }
+
+.sh-fb-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.sh-fb-signs button { padding: 0.5rem; }
+.sh-fb-signs button[aria-pressed='true'] { border-color: #4f46e5; background: #eef2ff; color: #4338ca; }
+
+#companyCheckResult:not(:empty) { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #f1f5f9; }
+#companyCheckResult > .sh-fb-btn { margin-top: 1rem; }
+.sh-fb-result strong { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; color: #0f172a; }
+.sh-fb-result.is-ok strong { color: #047857; }
+.sh-fb-pair { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.75rem; }
+.sh-fb-pair dd { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #0f172a; }
+
+.sh-fb-reasons li { padding: 0.625rem 0; }
+.sh-fb-reasons li + li { border-top: 1px solid #f1f5f9; }
+.sh-fb-entry { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 44px; text-align: left; color: #475569; }
+.sh-fb-entry-date, .sh-fb-entry strong { flex-shrink: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.sh-fb-entry-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-fb-entry strong { font-weight: 700; color: #0f172a; }
+button.sh-fb-entry .sh-fb-entry-title { font-weight: 600; color: #4338ca; }
+button.sh-fb-entry:hover .sh-fb-entry-title { text-decoration: underline; }
+
+.sh-fb-note { margin-top: 0.25rem; }
+.sh-fb-goal-status { margin-top: 0.25rem; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #0f172a; }
+.sh-fb-goal-status.is-done { color: #047857; }
+.sh-fb-warning { margin-top: 0.375rem; font-weight: 500; color: #92400e; }
+
+.sh-fb-home-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  color: #475569;
+}
+
+.sh-fb-home-line.hidden, .sh-fb-form.hidden { display: none; }
+.sh-fb-home-line > :last-child { font-weight: 600; color: #4f46e5; }
+
+@media (min-width: 640px) {
+  .sh-fb-card { padding: 0.875rem 1.25rem; }
+  .sh-fb-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sh-fb-form .sh-fb-actions { grid-column: 1 / -1; }
+}
+
+html.dark .sh-fb-card { background: #0f172a; border-color: #1e293b; }
+html.dark .sh-fb-card, html.dark .sh-fb-entry, html.dark .sh-fb-home-line { color: #94a3b8; }
+html.dark .sh-fb-card h3, html.dark .sh-fb-card h4, html.dark .sh-fb-card input, html.dark .sh-fb-result strong,
+html.dark .sh-fb-pair dd, html.dark .sh-fb-entry strong, html.dark .sh-fb-goal-status { color: #f8fafc; }
+html.dark .sh-fb-btn, html.dark .sh-fb-signs button { border-color: #334155; color: #cbd5e1; }
+html.dark .sh-fb-btn:hover { background: #1e293b; }
+html.dark .sh-fb-btn.is-soft, html.dark .sh-fb-signs button[aria-pressed='true'] { border-color: #4338ca; background: rgba(79, 70, 229, 0.25); color: #c7d2fe; }
+html.dark .sh-fb-btn.is-main { border-color: #4f46e5; background: #4f46e5; color: #ffffff; }
+html.dark .sh-fb-btn.is-main:hover { background: #4338ca; }
+html.dark #companyCheckResult:not(:empty), html.dark .sh-fb-reasons li + li { border-color: #1e293b; }
+html.dark .sh-fb-result.is-ok strong, html.dark .sh-fb-goal-status.is-done { color: #34d399; }
+html.dark button.sh-fb-entry .sh-fb-entry-title, html.dark .sh-fb-home-line > :last-child { color: #a5b4fc; }
+html.dark .sh-fb-warning { color: #fbbf24; }

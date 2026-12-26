@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from './config.js';
+import { newestExtras } from './extras.js';
 
 function getSafeStorage(storageOverride) {
   if (storageOverride) return storageOverride;
@@ -91,7 +92,12 @@ export function applyQueueToState(baseState = {}, queue = []) {
   for (const op of queue || []) {
     if (!op) continue;
     if (op.kind === 'settings' && op.settings) {
-      nextSettings = { ...nextSettings, ...op.settings };
+      nextSettings = {
+        ...nextSettings,
+        ...op.settings,
+        // Conferência e meta: a nuvem pode ter uma mais nova que a da fila
+        ...(op.settings.extras ? { extras: newestExtras(nextSettings?.extras, op.settings.extras) } : {})
+      };
     } else if (op.kind === 'upsert' && op.entry?.id) {
       const idx = nextEntries.findIndex((e) => e.id === op.entry.id);
       if (idx >= 0) nextEntries[idx] = { ...op.entry };

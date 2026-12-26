@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/func-d.test.mjs" mostra o novo hash. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n0h4MF9cBA4b09Y01G//5MSJlAuJ1PZZ0EMzBnPsYTc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="description" content="Informe o dia em que você fez as horas e o prazo do seu acordo e veja até quando dá para usar. A conta é feita no aparelho." />
+  <title>Quando vencem as minhas horas? Prazo do banco de horas</title>
+
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-title" content="SaldoHoras" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="canonical" href="https://vb2103.github.io/MeuBancodeHoras.brunosantos/quando-vence/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:site_name" content="SaldoHoras" />
+  <meta property="og:title" content="Quando vencem as minhas horas? Prazo do banco de horas" />
+  <meta property="og:description" content="Informe o dia em que você fez as horas e o prazo do seu acordo e veja até quando dá para usar. A conta é feita no aparelho." />
+  <meta property="og:url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/quando-vence/" />
+  <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="SaldoHoras: seu banco de horas, sem nenhuma hora esquecida" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "SaldoHoras", "item": "https://vb2103.github.io/MeuBancodeHoras.brunosantos/" },
+      { "@type": "ListItem", "position": 2, "name": "Quando vencem as minhas horas?", "item": "https://vb2103.github.io/MeuBancodeHoras.brunosantos/quando-vence/" }
+    ]
+  }
+  </script>
+
+  <link rel="preload" href="../vendor/fonts/inter-5.3.2/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../vendor/fonts/fonts.css?v=1" />
+
+  <!-- Aplica tema e estado de sessão salvos antes do primeiro paint -->
+  <script>
+    (function () {
+      var doc = document.documentElement;
+      doc.classList.add('com-js');
+      // Se o arquivo da conta não carregar, volta a versão simples, só com o texto
+      window.addEventListener('error', function (e) {
+        if (e.target && e.target.tagName === 'SCRIPT') doc.classList.remove('com-js');
+      }, true);
+      try {
+        var saved = localStorage.getItem('saldohoras_theme') || localStorage.getItem('saldohoras_landing_theme');
+        // Sem escolha salva, segue o aparelho
+        var escuro = saved ? saved !== 'light' : !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+        doc.classList.toggle('dark', escuro);
+      } catch (e) {
+        doc.classList.add('dark');
+      }
+      try {
+        var parsed = JSON.parse(localStorage.getItem('sb-opctsxkugbljvghcgnvj-auth-token'));
+        var session = parsed && (parsed.currentSession || parsed.session || parsed);
+        if (session && session.user && (session.refresh_token || (session.access_token && (!session.expires_at || Number(session.expires_at) * 1000 > Date.now())))) {
+          doc.classList.add('sh-has-session');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="../assets/landing.css?v=34" />
+  <link rel="stylesheet" href="./pagina.css?v=1" />
+  <script type="module" src="./pagina.js?v=1"></script>
+</head>
+<body class="bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500/25 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-200">
+
+  <!-- ==================== CABEÇALHO ==================== -->
+  <header class="sh-header sticky top-0 z-40 bg-white dark:bg-surface-950 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
+    <div class="sh-header-row max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
+      <a href="../" class="flex items-center shrink-0 min-w-0">
+        <img src="../assets/icons/logo.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo dark:hidden"><img src="../assets/icons/logo-escuro.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo hidden dark:block">
+      </a>
+
+      <!-- Navegação Desktop -->
+      <nav aria-label="Navegação principal" class="sh-nav-desk items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="../#simulador" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Simulador</a>
+        <a href="../#recursos" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">O que faz</a>
+        <a href="../manuais/" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Manuais</a>
+        <a href="../#instalar" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Instalar</a>
+        <a href="../#faq" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Dúvidas</a>
+      </nav>
+
+      <div class="sh-header-actions flex items-center gap-1.5 sm:gap-2">
+        <button
+          id="btn-theme-toggle"
+          type="button"
+          aria-label="Alternar modo claro e escuro"
+          title="Alternar tema"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
+        >
+          <svg aria-hidden="true" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg aria-hidden="true" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+
+        <a
+          id="nav-cta-btn"
+          href="../app.html?mode=login"
+          class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 h-9 sm:h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition shrink-0 whitespace-nowrap"
+        >
+          <span id="nav-cta-text">
+            <span class="sh-session-default-label">Entrar</span>
+            <span class="sh-session-auth-label">Abrir app</span>
+          </span>
+        </a>
+
+        <button
+          id="btn-mobile-menu"
+          type="button"
+          aria-label="Abrir menu de navegação"
+          aria-expanded="false"
+          aria-controls="mobile-nav-drawer"
+          class="sh-nav-mobile w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
+        >
+          <svg id="mobile-menu-icon-open" aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+          <svg id="mobile-menu-icon-close" aria-hidden="true" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Gaveta Mobile -->
+    <div id="mobile-nav-drawer" class="mobile-drawer sh-nav-mobile-drawer border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-surface-950">
+      <div>
+        <nav aria-label="Navegação mobile" class="px-4 py-3 flex flex-col gap-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <a href="../#simulador" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Simulador</a>
+          <a href="../#recursos" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">O que faz</a>
+          <a href="../manuais/" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Manuais</a>
+          <a href="../#instalar" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Instalar no celular</a>
+          <a href="../#faq" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Dúvidas</a>
+          <div class="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-2">
+            <a id="mobile-login-btn" href="../app.html?mode=login" class="sh-session-hide py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-700 dark:text-slate-200">Entrar</a>
+            <a id="mobile-signup-btn" href="../app.html?mode=signup" class="sh-session-span-2 py-2.5 px-3 rounded-xl bg-indigo-600 text-center text-xs font-bold text-white">
+              <span class="sh-session-default-label">Criar conta</span>
+              <span class="sh-session-auth-label">Abrir o app</span>
+            </a>
+          </div>
+          <a id="mobile-guest-btn" href="../app.html?mode=guest" class="sh-session-hide mt-1 py-2 text-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+            Testar sem criar conta
+          </a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="topo">
+
+    <!-- ==================== CONTA ==================== -->
+    <div class="sh-box sh-fd-inicio">
+      <h1>Quando vencem as minhas horas?</h1>
+      <p class="sh-sub">Diga quando você fez as horas e o prazo do seu acordo. A conta é feita aqui no aparelho e nada é enviado.</p>
+
+      <div class="sh-sim">
+        <div class="sh-sim-form">
+          <label for="qv-dia">Dia em que você fez as horas</label>
+          <input id="qv-dia" type="date" min="2000-01-01" required class="sh-field" />
+
+          <span class="sh-label" id="qv-quanto">Quanto você fez <small>(se quiser anotar depois)</small></span>
+          <div class="sh-two" role="group" aria-labelledby="qv-quanto">
+            <div><label for="qv-horas">Horas</label><input id="qv-horas" type="number" inputmode="numeric" min="0" max="24" placeholder="0" class="sh-field" /></div>
+            <div><label for="qv-minutos">Minutos</label><input id="qv-minutos" type="number" inputmode="numeric" min="0" max="59" placeholder="0" class="sh-field" /></div>
+          </div>
+
+          <span class="sh-label" id="qv-prazo">Prazo do seu acordo</span>
+          <div class="sh-chips" role="group" aria-labelledby="qv-prazo">
+            <button type="button" data-prazo="120" data-meses="4" aria-pressed="false" class="sh-chip">4 meses</button>
+            <button type="button" data-prazo="180" data-meses="6" aria-pressed="true" class="sh-chip">6 meses</button>
+            <button type="button" data-prazo="365" data-meses="12" aria-pressed="false" class="sh-chip">12 meses</button>
+            <button type="button" data-prazo="outro" aria-pressed="false" class="sh-chip">Outro</button>
+          </div>
+          <div id="qv-outro-campo" hidden>
+            <label for="qv-outro">Prazo em dias</label>
+            <input id="qv-outro" type="number" inputmode="numeric" min="1" max="730" value="90" class="sh-field" />
+          </div>
+        </div>
+
+        <div class="sh-result" aria-live="polite">
+          <p id="qv-erro" hidden></p>
+          <div id="qv-certo">
+            <p id="qv-rotulo">Use até</p>
+            <p id="qv-data" class="sh-big"></p>
+            <p id="qv-semana"></p>
+            <p id="qv-falta" class="sh-fd-falta"></p>
+            <p id="qv-passou" class="sh-small" hidden>Veja no acordo o que acontece com essas horas e converse com o RH. No SaldoHoras elas não somem: continuam no saldo, e a folga desconta delas primeiro.</p>
+            <p id="qv-conta" class="sh-small"></p>
+            <a id="qv-anotar" href="../app.html" class="sh-btn sh-btn-main">Anotar no SaldoHoras</a>
+            <a id="qv-sem-conta" href="../app.html?mode=guest" class="sh-link">Anotar sem criar conta</a>
+          </div>
+        </div>
+      </div>
+
+      <p class="sh-fd-a-mao">Para contar à mão, some ao dia em que você fez as horas 120 dias corridos (prazo de 4 meses), 180 (6 meses) ou 365 (12 meses). Horas feitas em 10/03/2026 com prazo de 6 meses, por exemplo, vão até 06/09/2026.</p>
+    </div>
+
+    <!-- ==================== LEI ==================== -->
+    <section class="sh-section">
+      <div class="sh-box sh-fd-texto">
+        <h2>O que a lei diz sobre o prazo</h2>
+        <p>Pela CLT, o prazo para trocar a hora extra por folga vai do mesmo mês até 1 ano, conforme o tipo de acordo (artigo 59). O seu pode ser menor: confira no seu acordo.</p>
+        <p><a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm#art59" rel="noopener" class="sh-link">Ler o artigo 59 no site do Planalto</a></p>
+      </div>
+    </section>
+
+    <section class="sh-section">
+      <div class="sh-box sh-fd-texto">
+        <h2>E se o prazo passar?</h2>
+        <p>No SaldoHoras, hora vencida não some. Ela continua no seu saldo, marcada como vencida, e a próxima folga desconta dela primeiro.</p>
+        <p>O que a empresa faz com essas horas depende do acordo. Por isso vale guardar a sua anotação e conferir com o RH.</p>
+      </div>
+    </section>
+
+    <section class="sh-section">
+      <div class="sh-box sh-fd-texto">
+        <h2>Como a conta é feita</h2>
+        <p>Contamos dias corridos, com sábado, domingo e feriado, a partir do dia seguinte ao que você fez as horas. O app faz igual. No dia que aparece na tela ainda dá para usar.</p>
+        <p>Para 4 meses usamos 120 dias; para 6 meses, 180; e para 12 meses, 365. Pelo calendário podem dar alguns dias a mais, por isso mostramos também essa data.</p>
+        <p>Em alguns acordos o prazo não conta de cada dia: todas as horas são acertadas juntas, numa data fixa. Se for o seu caso, vale a data do acerto.</p>
+        <p>Esta página ajuda na conta, mas não é orientação jurídica. O que vale é o seu acordo.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== RODAPÉ ==================== -->
+  <footer class="sh-footer">
+    <div class="sh-box sh-foot">
+      <p>SaldoHoras <span id="footer-year">2026</span></p>
+      <div class="sh-foot-links">
+        <a href="../">Página inicial</a>
+        <a href="../#simulador">Simulador</a>
+        <a href="../#recursos">O que faz</a>
+        <a href="../manuais/">Manuais</a>
+        <a href="./" aria-current="page">Quando vence</a>
+        <a href="../#instalar">Instalar no celular</a>
+        <a href="../app.html?mode=login">Entrar no app</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Botão Flutuante Voltar ao Topo -->
+  <button
+    id="btn-back-to-top"
+    type="button"
+    aria-label="Voltar ao topo"
+    class="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center opacity-0 pointer-events-none translate-y-3 transition-all duration-300 cursor-pointer"
+  >
+    <svg aria-hidden="true" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+    </svg>
+  </button>
+</body>
+</html>

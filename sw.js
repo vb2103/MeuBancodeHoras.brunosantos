@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.5.0';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 // Cada versão instalada é um conjunto fechado: os arquivos são baixados juntos na
@@ -12,7 +12,7 @@ const APP_SHELL_ASSETS = [
   './app.html',
   './manifest.json',
   './assets/landing.css?v=34',
-  './assets/app.css?v=39',
+  './assets/app.css?v=40',
   './assets/manuais.css?v=1',
   './assets/tailwind.css?v=31',
   './vendor/fonts/fonts.css?v=1',
@@ -23,6 +23,8 @@ const APP_SHELL_ASSETS = [
   './js/cycles.js',
   './js/guest.js',
   './js/pwa.js',
+  './js/links.js',
+  './js/rule-link.js',
   './js/sync-queue.js',
   './js/rules-catalog.js',
   './js/holidays.js',
@@ -34,10 +36,16 @@ const APP_SHELL_ASSETS = [
   './js/charts.js',
   './js/export.js',
   './js/export-modal.js',
+  './js/extras.js',
+  './js/extras-ui.js',
   './js/messages.js',
   './js/modals.js',
+  './js/past-planned.js',
   './js/profile.js',
   './js/push.js',
+  './js/quick-entry.js',
+  './js/lembrete.js',
+  './js/lixeira.js',
   './js/two-step.js',
   './js/usage.js',
   './js/app.js',
@@ -92,22 +100,38 @@ async function installVersion() {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(installVersion());
-  // Atualiza somente quando o usuário confirmar via Toast "Atualizar" (ou no próximo ciclo de abas fechadas)
+  event.waitUntil(installVersion().then(async () => {
+    // Com o app ou o painel aberto, quem decide a hora de trocar é a tela dele (aviso "Atualizar").
+    // Só com páginas do site abertas não há o que perder: troca já, para ninguém ficar vendo a página antiga.
+    if (!(await openPages()).some((page) => !isSitePage(page.url))) await self.skipWaiting();
+  }));
 });
 
+const openPages = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+function sitePath(url) {
+  const base = new URL('./', self.location).pathname;
+  const { pathname } = new URL(url);
+  return pathname.startsWith(base) ? pathname.slice(base.length) : null;
+}
+
+const isHomePage = (url) => ['', 'index.html'].includes(sitePath(url));
+const isSitePage = (url) => isHomePage(url) || /^(manuais\/|quando-vence\/|privacidade\.html$)/.test(sitePath(url) ?? '');
+
+// A página inicial aberta com a versão antiga é recarregada uma vez
+async function refreshHomePages() {
+  const pages = (await openPages()).filter((page) => isHomePage(page.url));
+  await Promise.all(pages.map((page) => page.navigate(page.url.split('#')[0]).catch(() => null)));
+}
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k !== CACHE_NAME && (k.startsWith('saldohoras-static-') || k.startsWith('saldohoras-shell-')))
-            .map((k) => caches.delete(k))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const old = (await caches.keys())
+      .filter((k) => k !== CACHE_NAME && (k.startsWith('saldohoras-static-') || k.startsWith('saldohoras-shell-')));
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    if (old.length) void refreshHomePages(); // na primeira visita não há página antiga
+  })());
 });
 
 self.addEventListener('message', (event) => {
@@ -130,14 +154,18 @@ function describeExpiry(dateISO, now = new Date()) {
 }
 
 self.addEventListener('push', (event) => {
-  let dateISO = '';
+  let data = null;
   try {
-    dateISO = event.data?.json()?.vence;
+    data = event.data?.json();
   } catch { /* mostra o texto geral */ }
-  event.waitUntil(self.registration.showNotification('Horas perto de vencer', {
-    body: describeExpiry(dateISO),
+  const reminder = data?.lembrete;
+  const title = reminder
+    ? (reminder === 'semana' ? 'Fez hora extra nesta semana?' : 'Fez hora extra hoje?')
+    : 'Horas perto de vencer';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: reminder ? 'Toque para anotar.' : describeExpiry(data?.vence),
     lang: 'pt-BR',
-    tag: 'vencimento',
+    tag: reminder ? 'lembrete' : 'vencimento',
     icon: './assets/icons/icon-192.png',
     badge: './assets/icons/aviso-96.png'
   }));
@@ -145,11 +173,16 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const shortcut = event.notification.tag === 'lembrete' ? 'ganho' : '';
   event.waitUntil((async () => {
     const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const app = open.find((client) => /\/app\.html$/.test(new URL(client.url).pathname));
-    if (app) return app.focus();
-    return self.clients.openWindow('./app.html');
+    if (app) {
+      // App já aberto: ele mesmo abre o lançamento, sem recarregar e perder o que estiver na tela
+      if (shortcut) app.postMessage({ type: 'ATALHO', shortcut });
+      return app.focus();
+    }
+    return self.clients.openWindow(shortcut ? `./app.html?atalho=${shortcut}` : './app.html');
   })());
 });
 
@@ -171,9 +204,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Manuais (telas e vídeos) ficam fora da cópia do app: vêm sempre da internet.
-  // Sem conexão, a página de manuais dá lugar à inicial.
-  if (url.href.startsWith(new URL('./manuais/', self.location).href)) {
+  // Manuais (telas e vídeos) e a página de prazo ficam fora da cópia do app: vêm sempre da internet.
+  // Sem conexão, essas páginas dão lugar à inicial.
+  if (['./manuais/', './quando-vence/'].some((folder) => url.href.startsWith(new URL(folder, self.location).href))) {
     if (request.mode === 'navigate') {
       event.respondWith(fetch(request).catch(() => Response.redirect(new URL('./', self.location).href)));
     }

@@ -83,7 +83,7 @@ export async function encrypt(message: string, device: Device, fixed?: { salt: B
 }
 
 /** 'ok', 'morto' (o aparelho desligou o aviso ou saiu) ou 'falhou' (tentar no dia seguinte). */
-export async function send(message: string, device: Device, keys: Keys, contact: string): Promise<'ok' | 'morto' | 'falhou'> {
+export async function send(message: string, device: Device, keys: Keys, contact: string, ttl = 86400): Promise<'ok' | 'morto' | 'falhou'> {
   if (!isPushService(device.endpoint)) return 'morto';
   try {
     const response = await fetch(device.endpoint, {
@@ -94,7 +94,7 @@ export async function send(message: string, device: Device, keys: Keys, contact:
         Authorization: await signFor(device.endpoint, keys, contact),
         'Content-Encoding': 'aes128gcm',
         'Content-Type': 'application/octet-stream',
-        TTL: '86400',
+        TTL: String(ttl),
         Urgency: 'normal'
       },
       body: await encrypt(message, device)

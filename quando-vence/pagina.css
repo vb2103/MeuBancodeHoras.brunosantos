@@ -1,0 +1,20 @@
+/* Página "Quando vencem as minhas horas?" */
+.sh-fd-inicio { padding-top: 2rem; padding-bottom: 3rem; }
+.sh-fd-inicio h1 { font-size: min(2.25rem, 9vw); line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+.sh-fd-inicio .sh-sub { font-size: 1.0625rem; }
+/* Sem JavaScript, no lugar do formulário aparece como contar à mão */
+html:not(.com-js) .sh-fd-inicio .sh-sim, .com-js .sh-fd-a-mao { display: none; }
+.sh-fd-a-mao { margin-top: 1.25rem; max-width: 40rem; line-height: 1.6; }
+.sh-fd-inicio [hidden] { display: none; }
+.sh-fd-inicio .sh-field { min-width: 0; max-width: 100%; }
+.sh-fd-inicio input[type="date"] { -webkit-appearance: none; appearance: none; text-align: left; }
+.sh-fd-inicio .sh-field[aria-invalid] { border-color: #e11d48; }
+.sh-fd-inicio .sh-label small { font-weight: 400; font-size: inherit; }
+.sh-fd-inicio .sh-result .sh-small { margin-top: .75rem; }
+.sh-fd-inicio .sh-result .sh-btn { margin-top: 1rem; }
+.sh-fd-falta { margin-top: .5rem; font-weight: 600; }
+.sh-fd-texto p { margin-top: 1rem; max-width: 40rem; line-height: 1.6; }
+.sh-fd-texto .sh-link { text-align: left; }
+.sh-fd-inicio .sh-big { font-size: min(2.5rem, 11vw); }
+.sh-fd-inicio .sh-big.sh-fd-vencida { color: inherit; }
+.dark .sh-fd-inicio .sh-field { color-scheme: dark; }
