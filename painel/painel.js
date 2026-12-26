@@ -1,8 +1,8 @@
 // Painel de quem administra o app. Só é baixado na conta de administrador; quem decide
 // o acesso é o banco (migração 008), que também exige o segundo código.
 import { supabaseClient } from '../js/db.js';
-import { escapeHtml } from '../js/config.js';
-import { checkCode, getActiveFactor, needsSecondStep } from '../js/two-step.js';
+import { APP_VERSION, escapeHtml } from '../js/config.js';
+import { checkCode, getActiveFactors, needsSecondStep } from '../js/two-step.js';
 import {
   closeAnimatedModal,
   openAnimatedModal,
@@ -14,8 +14,17 @@ const modal = document.getElementById('adminPanelModal');
 const body = document.getElementById('adminPanelBody');
 const TABS = [['geral', 'Geral'], ['usuarios', 'Usuários'], ['uso', 'Uso'], ['dores', 'Dores']];
 const APP_NAMES = { mobile: 'Celular', desktop: 'Computador' };
+const OUTSIDE = { admin: 'Sua conta', teste: 'Teste' };
+const STOPS = [
+  ['sem_confirmar_email', 'Cadastrou e não confirmou o e-mail'],
+  ['confirmou_e_nunca_lancou', 'Confirmou e nunca lançou'],
+  ['lancou_em_um_dia_so', 'Lançou em um dia só'],
+  ['sem_usar_ha_30_dias', 'Não usa há mais de 30 dias']
+];
+const BACKUP_NAME = 'Reserva';
 
 let showToast = () => {};
+let confirmDialog = async () => false;
 let data = null;
 let tab = 'geral';
 let run = 0;
@@ -49,7 +58,7 @@ const codeField = (label) => `
     <p class="t-error-msg" aria-live="polite"></p>
   </div>`;
 
-function wireCode(factorId) {
+function wireCode(factorIds, done = enter) {
   const form = document.getElementById('painelCodeForm');
   const input = document.getElementById('painelCode');
   const button = form.querySelector('[type=submit]');
@@ -57,23 +66,23 @@ function wireCode(factorId) {
     event.preventDefault();
     if (button.disabled) return;
     button.disabled = true;
-    const problem = await checkCode(factorId, input.value)
+    const problem = await checkCode(factorIds, input.value)
       .catch(() => 'Não foi possível conferir o código. Verifique a internet e tente de novo.');
     button.disabled = false;
-    if (!problem) return void enter();
+    if (!problem) return void done();
     input.value = '';
     triggerInlineFieldError('painelCodeWrap', input, problem);
   };
 }
 
-function showCode(factor) {
+function showCode(factors) {
   body.innerHTML = `<form id="painelCodeForm" class="sh-pn-center" novalidate>
       <h3>Digite o segundo código</h3>
-      <p>Abra seu aplicativo autenticador e veja o código do SaldoHoras.</p>
+      <p>Abra seu aplicativo autenticador e veja o código do SaldoHoras.${factors.length > 1 ? ' Vale o de qualquer aparelho cadastrado.' : ''}</p>
       ${codeField('Código de 6 números')}
       <button type="submit" class="sh-pn-btn sh-pn-btn-main">Entrar no painel</button>
     </form>`;
-  wireCode(factor.id);
+  wireCode(factors.map((f) => f.id));
   document.getElementById('painelCode').focus();
 }
 
@@ -90,7 +99,8 @@ function showIntro() {
   };
 }
 
-async function setup() {
+async function setup({ backup = false } = {}) {
+  const mine = run;
   try {
     // Tentativas que ficaram pela metade ocupam o lugar da nova
     const { data: list, error: listError } = await supabaseClient.auth.mfa.listFactors();
@@ -98,18 +108,24 @@ async function setup() {
     for (const factor of list?.all || []) {
       if (factor.status === 'unverified') await supabaseClient.auth.mfa.unenroll({ factorId: factor.id });
     }
-    const { data: factor, error } = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', issuer: 'SaldoHoras' });
+    const { data: factor, error } = await supabaseClient.auth.mfa.enroll({
+      factorType: 'totp',
+      issuer: 'SaldoHoras',
+      ...(backup ? { friendlyName: `${BACKUP_NAME} ${new Date().toISOString()}` } : {})
+    });
     if (error) throw error;
+    if (mine !== run) return;
     body.innerHTML = `<form id="painelCodeForm" class="sh-pn-center" novalidate>
-        <h3>Ligue o SaldoHoras ao autenticador</h3>
-        <p>No aplicativo autenticador, adicione uma conta e leia este código.</p>
+        <h3>${backup ? 'Cadastre o aparelho reserva' : 'Ligue o SaldoHoras ao autenticador'}</h3>
+        <p>${backup ? 'Use outro celular ou tablet. No aplicativo autenticador dele, adicione uma conta e leia este código. Se você perder o celular principal, entra com esse. Seus outros aparelhos podem pedir a senha do app de novo.' : 'No aplicativo autenticador, adicione uma conta e leia este código.'}</p>
         <img id="painelQr" class="sh-pn-qr" width="180" height="180" alt="Código QR para o aplicativo autenticador" />
         <details class="sh-pn-key"><summary>Está no mesmo celular? Use a chave</summary>
           <code>${escapeHtml(factor.totp.secret.replace(/(.{4})/g, '$1 ').trim())}</code>
           <button type="button" id="painelCopyKeyBtn" class="sh-pn-btn">Copiar chave</button>
         </details>
         ${codeField('Agora digite o código que apareceu')}
-        <button type="submit" class="sh-pn-btn sh-pn-btn-main">Ativar e entrar</button>
+        <button type="submit" class="sh-pn-btn sh-pn-btn-main">${backup ? 'Cadastrar aparelho reserva' : 'Ativar e entrar'}</button>
+        ${backup ? '<button type="button" id="painelCancelBtn" class="sh-pn-btn">Agora não</button>' : ''}
       </form>`;
     const svg = factor.totp.qr_code.slice(factor.totp.qr_code.indexOf('<'));
     document.getElementById('painelQr').src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -121,16 +137,40 @@ async function setup() {
         showToast('Não deu para copiar. Selecione a chave e copie.');
       }
     };
-    wireCode(factor.id);
+    wireCode(factor.id, backup ? () => { showToast('Aparelho reserva cadastrado'); void enter(); } : enter);
+    if (backup) {
+      document.getElementById('painelCancelBtn').onclick = () => {
+        supabaseClient.auth.mfa.unenroll({ factorId: factor.id }).catch(() => {});
+        render();
+      };
+    }
   } catch {
+    if (mine !== run) return;
     showMessage('Não foi possível ativar agora', 'Verifique a internet e tente de novo. Nada mudou na sua conta.', enter);
   }
+}
+
+async function removeFactor(id) {
+  const sure = await confirmDialog({
+    title: 'Remover este autenticador?',
+    message: 'O código dele deixa de valer para entrar no painel. O outro aparelho continua funcionando.',
+    confirmText: 'Remover',
+    variant: 'danger'
+  });
+  if (!sure || !data) return;
+  const { error } = await supabaseClient.auth.mfa.unenroll({ factorId: id });
+  if (error) return void showToast('Não foi possível remover. Tente de novo.');
+  if (!data) return;
+  data.fatores = data.fatores.filter((f) => f.id !== id);
+  showToast('Autenticador removido');
+  openTab(tab);
 }
 
 // ----------------------------------------------------------------- Conteúdo
 
 const stat = (value, label, note = '') => `<div class="sh-pn-stat"><strong>${value}</strong><span>${label}</span>${note ? `<small>${note}</small>` : ''}</div>`;
 const line = (label, value) => `<li><span>${label}</span><strong>${value}</strong></li>`;
+const sum = (obj) => Object.values(obj).reduce((a, n) => a + Number(n), 0);
 const empty = (text) => `<p class="sh-pn-empty">${text}</p>`;
 
 function renderGeral() {
@@ -147,19 +187,37 @@ function renderGeral() {
       ${stat(num(t.lancamentos), 'lançamentos', `de ${plural(t.com_lancamento, 'conta', 'contas')}`)}
     </div>
     <h3>Precisa de atenção</h3>
-    ${attention.length ? `<ul class="sh-pn-list sh-pn-links">${attention.join('')}</ul>` : empty('Nada em aberto.')}`;
+    ${attention.length ? `<ul class="sh-pn-list sh-pn-links">${attention.join('')}</ul>` : empty('Nada em aberto.')}
+    <h3>Novidades</h3>
+    <ul class="sh-pn-list">
+      ${line('Ligaram o aviso no celular', `${num(t.com_aviso)} de ${plural(t.contas, 'conta', 'contas')}`)}
+      ${line(`Já usam a versão ${escapeHtml(APP_VERSION)}`, `${num(data.resumo.versoes[APP_VERSION])} de ${plural(sum(data.resumo.versoes), 'conta', 'contas')}`)}
+    </ul>
+    <p class="sh-pn-note">A versão conta quem abriu o app em 30 dias.${data.usuarios.some((u) => u.fora) ? ' Sua conta e as de teste ficam fora de todos os números.' : ''}</p>
+    <h3>Segundo código</h3>
+    ${renderFactors()}`;
+}
+
+function renderFactors() {
+  const list = data.fatores;
+  const name = (f, i) => (String(f.friendly_name || '').startsWith(BACKUP_NAME) ? 'Aparelho reserva' : i ? 'Outro aparelho' : 'Aparelho principal');
+  return `<ul class="sh-pn-list">${list.map((f, i) => `<li><span>${name(f, i)}<small>desde ${day(f.created_at)}</small></span>
+      ${list.length > 1 ? `<button type="button" class="sh-pn-btn" data-remover="${escapeHtml(f.id)}" aria-label="Remover ${name(f, i).toLowerCase()}">Remover</button>` : ''}</li>`).join('')}</ul>
+    ${list.length > 1 ? '' : `<p>Se você perder esse celular, fica sem entrar no painel. Cadastre um segundo aparelho para não depender só dele.</p>
+    <button type="button" class="sh-pn-btn sh-pn-btn-main" data-reserva>Cadastrar aparelho reserva</button>`}`;
 }
 
 function renderUsuarios() {
   return `<p class="sh-pn-note">O painel não mostra lançamentos, horas nem observações de ninguém.</p>
     <ul class="sh-pn-people">${data.usuarios.map((u) => `<li>
-      <div class="sh-pn-person"><strong>${escapeHtml(u.email || 'sem e-mail')}</strong>
+      <div class="sh-pn-person"><strong>${escapeHtml(u.email || 'sem e-mail')}${OUTSIDE[u.fora] ? ` <small class="sh-pn-tag">${OUTSIDE[u.fora]}</small>` : ''}</strong>
         <span>${u.confirmado ? `usou ${ago(u.ultimo_uso)}` : 'e-mail não confirmado'}</span></div>
       <dl>
         <div><dt>Cadastro</dt><dd>${day(u.cadastrado_em)}</dd></div>
         <div><dt>Último login</dt><dd>${day(u.ultimo_login)}</dd></div>
         <div><dt>Lançamentos</dt><dd>${num(u.lancamentos)}</dd></div>
         <div><dt>Aparelho</dt><dd>${u.plataforma ? `${APP_NAMES[u.plataforma] || ''} · ${escapeHtml(u.versao_app)}` : '—'}</dd></div>
+        <div><dt>Aviso no celular</dt><dd>${Number(u.avisos) ? 'Ligado' : 'Desligado'}</dd></div>
       </dl></li>`).join('')}</ul>`;
 }
 
@@ -190,20 +248,31 @@ function renderUso() {
     <div><h3>Versão do app</h3>${Object.keys(r.versoes).length ? `<ul class="sh-pn-list">${pairs(r.versoes)}</ul>` : empty('Ainda sem registro.')}</div></div>`;
 }
 
+function renderStop(key, label) {
+  const people = data.usuarios.filter((u) => !u.fora && u.paradas?.includes(key));
+  if (!people.length) return line(label, '0');
+  return `<li><details><summary><span>${label}</span><strong>${num(people.length)}</strong></summary>
+    <ul>${people.map((u) => `<li><b>${escapeHtml(u.email || 'sem e-mail')}</b>
+      <span>cadastro em ${day(u.cadastrado_em)}${u.confirmado ? `, usou ${ago(u.ultimo_uso)}` : ''}</span></li>`).join('')}</ul></details></li>`;
+}
+
+// Abre o e-mail da pessoa que administra, já endereçado: nada é enviado pelo app
+function replyLink(s) {
+  const quote = s.mensagem.length > 500 ? `${s.mensagem.slice(0, 500)}…` : s.mensagem;
+  const text = `Olá!\n\n\n\nVocê escreveu em ${day(s.enviado_em)}:\n${quote.split('\n').map((l) => `> ${l}`).join('\n')}`;
+  const subject = s.tipo === 'problema' ? 'Sobre o problema que você relatou no SaldoHoras' : 'Sobre a sua sugestão para o SaldoHoras';
+  return `mailto:${encodeURIComponent(s.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+}
+
 function renderDores() {
-  const p = data.resumo.paradas;
   return `<h3>Onde as pessoas param</h3>
-    <ul class="sh-pn-list">
-      ${line('Cadastrou e não confirmou o e-mail', num(p.sem_confirmar_email))}
-      ${line('Confirmou e nunca lançou', num(p.confirmou_e_nunca_lancou))}
-      ${line('Lançou em um dia só', num(p.lancou_em_um_dia_so))}
-      ${line('Não usa há mais de 30 dias', num(p.sem_usar_ha_30_dias))}
-    </ul>
+    <ul class="sh-pn-list sh-pn-stops">${STOPS.map(([key, label]) => renderStop(key, label)).join('')}</ul>
     <h3>Sugestões e problemas</h3>
     ${data.sugestoes.length ? `<ul class="sh-pn-cards">${data.sugestoes.map((s) => `<li${s.resolvido ? ' class="sh-pn-done"' : ''}>
       <p class="sh-pn-meta">${s.tipo === 'problema' ? 'Problema' : 'Sugestão'} · ${ago(s.enviado_em)} · ${escapeHtml(s.email || 'sem conta')} · ${APP_NAMES[s.plataforma] || ''} ${escapeHtml(s.versao_app || '')}</p>
       <p>${escapeHtml(s.mensagem)}</p>
-      <button type="button" class="sh-pn-btn" data-resolver="${escapeHtml(s.id)}">${s.resolvido ? 'Reabrir' : 'Marcar como resolvido'}</button></li>`).join('')}</ul>`
+      <div class="sh-pn-actions">${s.email ? `<a class="sh-pn-btn" href="${escapeHtml(replyLink(s))}">Responder por e-mail</a>` : ''}
+      <button type="button" class="sh-pn-btn" data-resolver="${escapeHtml(s.id)}">${s.resolvido ? 'Reabrir' : 'Marcar como resolvido'}</button></div></li>`).join('')}</ul>`
     : empty('Ninguém enviou sugestão ainda.')}
     <h3>Erros do app em 30 dias</h3>
     ${data.resumo.erros.length ? `<ul class="sh-pn-cards">${data.resumo.erros.map((e) => `<li>
@@ -232,20 +301,33 @@ function openTab(name, { focus = false } = {}) {
   body.scrollTop = 0;
 }
 
+function showTime() {
+  const time = new Date(data.resumo.gerado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('painelHora').textContent = `Dados das ${time}`;
+}
+
 function render() {
   body.innerHTML = `<div id="painelTabs" role="tablist" aria-label="Partes do painel" class="t-tabs sh-pn-tabs">
       <span class="t-tabs-pill" aria-hidden="true"></span>
       ${TABS.map(([id, label]) => `<button type="button" role="tab" id="painelTab-${id}" aria-controls="painelView" data-aba="${id}" class="t-tab">${label}</button>`).join('')}
     </div>
+    <div class="sh-pn-fresh"><span id="painelHora"></span><button type="button" class="sh-pn-btn" data-atualizar>Atualizar</button></div>
     <div id="painelView" role="tabpanel" class="sh-pn-view"></div>`;
+  showTime();
   openTab(tab);
 }
 
 body.addEventListener('click', async (event) => {
-  const target = event.target.closest('[data-aba], [data-ir], [data-resolver]');
-  if (!target) return;
+  const target = event.target.closest('[data-aba], [data-ir], [data-resolver], [data-atualizar], [data-reserva], [data-remover]');
+  if (!target || !data) return;
   if (target.dataset.aba || target.dataset.ir) return void openTab(target.dataset.aba || target.dataset.ir, { focus: Boolean(target.dataset.ir) });
-  const item = data?.sugestoes.find((s) => s.id === target.dataset.resolver);
+  if ('atualizar' in target.dataset) return void refresh(target);
+  if ('reserva' in target.dataset) {
+    target.disabled = true;
+    return void setup({ backup: true });
+  }
+  if (target.dataset.remover) return void removeFactor(target.dataset.remover);
+  const item = data.sugestoes.find((s) => s.id === target.dataset.resolver);
   if (!item || target.disabled) return;
   target.disabled = true;
   const { error } = await supabaseClient.rpc('bh_painel_resolver', { p_id: item.id, p_resolvido: !item.resolvido });
@@ -266,36 +348,61 @@ body.addEventListener('keydown', (event) => {
   openTab(TABS[(i + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length][0], { focus: true });
 });
 
+async function load() {
+  const answers = await Promise.all([
+    ...['bh_painel_resumo', 'bh_painel_usuarios', 'bh_painel_sugestoes'].map((f) => supabaseClient.rpc(f)),
+    getActiveFactors()
+  ]);
+  const failed = answers.find((a) => a.error)?.error;
+  if (failed) throw failed;
+  const [resumo, usuarios, sugestoes] = answers.map((a) => a.data);
+  return { resumo, usuarios: usuarios || [], sugestoes: sugestoes || [], fatores: answers[3] };
+}
+
+/** Busca os números de novo sem sair da aba. Se falhar, os que estão na tela continuam. */
+async function refresh(button) {
+  const mine = run;
+  button.disabled = true;
+  button.textContent = 'Atualizando…';
+  try {
+    const fresh = await load();
+    if (mine !== run) return;
+    data = fresh;
+    const top = body.scrollTop;
+    openTab(tab);
+    body.scrollTop = top;
+    showTime();
+    showToast('Painel atualizado');
+  } catch {
+    if (mine === run) showToast('Não foi possível atualizar. Verifique a internet.');
+  }
+  button.disabled = false;
+  button.textContent = 'Atualizar';
+}
+
 async function enter() {
   const mine = ++run;
   showMessage('Carregando…', 'Buscando os números do app.');
   try {
-    if (await needsSecondStep()) {
-      const factor = await getActiveFactor();
-      if (mine === run) showCode(factor);
-      return;
-    }
-    if (!(await getActiveFactor())) {
-      if (mine === run) showIntro();
-      return;
-    }
-    const answers = await Promise.all(['bh_painel_resumo', 'bh_painel_usuarios', 'bh_painel_sugestoes'].map((f) => supabaseClient.rpc(f)));
+    const second = await needsSecondStep();
+    const factors = await getActiveFactors();
     if (mine !== run) return;
-    const failed = answers.find((a) => a.error)?.error;
-    if (failed) {
-      if (failed.code === '42501') return showMessage('Acesso negado', 'Esta conta não pode abrir o painel.');
-      throw failed;
-    }
-    const [resumo, usuarios, sugestoes] = answers.map((a) => a.data);
-    data = { resumo, usuarios: usuarios || [], sugestoes: sugestoes || [] };
+    if (second) return showCode(factors);
+    if (!factors.length) return showIntro();
+    const fresh = await load();
+    if (mine !== run) return;
+    data = fresh;
     render();
-  } catch {
-    if (mine === run) showMessage('Não foi possível abrir o painel', 'Ele precisa de internet. Verifique a conexão e tente de novo.', enter);
+  } catch (error) {
+    if (mine !== run) return;
+    if (error?.code === '42501') showMessage('Acesso negado', 'Esta conta não pode abrir o painel.');
+    else showMessage('Não foi possível abrir o painel', 'Ele precisa de internet. Verifique a conexão e tente de novo.', enter);
   }
 }
 
 export function openPanel(options = {}) {
   showToast = options.showToast || showToast;
+  confirmDialog = options.confirmDialog || confirmDialog;
   tab = 'geral';
   openAnimatedModal(modal);
   void enter();

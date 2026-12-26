@@ -3157,7 +3157,7 @@ async function openAdminPanel() {
   closeUserMenu();
   try {
     adminPanel ||= await import(`../painel/painel.js?v=${APP_VERSION}`);
-    if (document.getElementById('openAdminPanelBtn')) adminPanel.openPanel({ showToast });
+    if (document.getElementById('openAdminPanelBtn')) adminPanel.openPanel({ showToast, confirmDialog: modals.confirmDialog });
   } catch {
     showToast('O painel precisa de internet. Tente de novo.');
   }
