@@ -204,6 +204,7 @@ test('versão igual nos três lugares e telas dos guias fora da cópia do app', 
   const v = html.match(/manuais\.css\?v=(\d+)/)[1];
   assert.ok(html.includes(`js/manuais.js?v=${v}"`));
   for (const f of ['js/manuais.js', 'js/vitrine.js']) assert.ok(ler(f).includes(`from './guia.js?v=${v}'`), f);
+  assert.ok(listas.includes(`'./js/guia.js?v=${v}'`), 'a cópia instalada guarda o endereço exato que a vitrine pede');
 });
 
 test('sw.js é código válido e não ficou com marcas de junção', () => {

@@ -31,8 +31,15 @@ test('bibliotecas guardadas no site conferem com o hash e não dependem de CDN',
 test('sw.js guarda todos os arquivos de que o app precisa', () => {
   const lista = sw.match(/const APP_SHELL_ASSETS = \[([\s\S]*?)\n\];/)[1];
   const guardados = new Set([...lista.matchAll(/'([^']+)'/g)].map((m) => m[1]));
+  const semVersao = new Set([...guardados].map((f) => f.split('?')[0]));
   for (const f of fs.readdirSync(new URL('js/', raiz))) {
-    assert.ok(guardados.has(`./js/${f}`), `falta ./js/${f} em sw.js`);
+    assert.ok(semVersao.has(`./js/${f}`), `falta ./js/${f} em sw.js`);
+    // Quem importa outro arquivo do app pede o mesmo endereço que está guardado
+    if (f === 'manuais.js') continue; // só na página de manuais, que vem sempre da internet
+    const codigo = fs.readFileSync(new URL(`js/${f}`, raiz), 'utf8');
+    for (const [, ref] of codigo.matchAll(/(?:from|import)\s*\(?\s*'(\.\/[^']+\.js[^']*)'/g)) {
+      assert.ok(guardados.has(`./js/${ref.slice(2)}`), `js/${f} usa ${ref}, que não está em sw.js`);
+    }
   }
   for (const [nome, html] of Object.entries(paginas)) {
     const refs = [...html.matchAll(/<(?:script|link)[^>]*\s(?:src|href)="(\.\/(?:js|vendor|assets)\/[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)];

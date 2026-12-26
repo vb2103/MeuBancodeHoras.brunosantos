@@ -51,7 +51,7 @@ const APP_SHELL_ASSETS = [
   './js/app.js',
   './js/inicio.js',
   './js/cabecalho.js',
-  './js/guia.js',
+  './js/guia.js?v=2',
   './js/manuais.js',
   './js/vitrine.js',
   './js/main.js',
