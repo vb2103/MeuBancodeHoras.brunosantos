@@ -492,7 +492,9 @@ export function createModalManager(ctx) {
       const shown = repeated.slice(0, 3).map((d) => formatDateBR(d)).join(', ');
       notes.push(`Você já tem folga em ${shown}${repeated.length > 3 ? ` e mais ${repeated.length - 3}` : ''}.`);
     }
-    if (after < 0 && before >= 0) notes.push(`Seu saldo previsto vai ficar em ${formatHHMM(after, true)}.`);
+    if (after < 0 && before >= 0) {
+      notes.push(ctx.isPrivacyMode?.() ? 'Seu saldo previsto vai ficar negativo.' : `Seu saldo previsto vai ficar em ${formatHHMM(after, true)}.`);
+    }
     if (!notes.length) return true;
     return confirmDialog({
       title: repeated.length ? 'Já tem folga nesse dia' : 'Essa folga passa do seu saldo',
@@ -949,7 +951,8 @@ export function createModalManager(ctx) {
       if (res.diffMinutes === 0) {
         preview.textContent = `${baseFormula} • Igual à jornada (00:00)`;
       } else {
-        const tag = `${res.suggestedType === 'credit' ? 'passou' : 'faltou'} ${formatHHMM(Math.abs(res.diffMinutes))} da jornada`.replace(/^faltou (.*) da jornada$/, 'faltou $1 para a jornada');
+        const diff = formatHHMM(Math.abs(res.diffMinutes));
+        const tag = res.suggestedType === 'credit' ? `passou ${diff} da jornada` : `faltou ${diff} para a jornada`;
         preview.textContent = `${baseFormula} • ${tag}`;
       }
     } else {

@@ -902,6 +902,7 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
 // ==================== MODAIS PRÓPRIOS & TRANSAÇÕES ====================
 const modals = createModalManager({
   getSettings: () => settings,
+  isPrivacyMode: () => privacyMode,
   getEntries: () => entries,
   showToast,
   onOnboardingCompleted() {

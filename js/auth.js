@@ -589,7 +589,7 @@ export function setupAuth({
     }
 
     // Ao abrir, chegam dois avisos seguidos da mesma sessão: só carrega de novo se o primeiro falhou
-    if (loadedUserId === session.user.id && event === 'INITIAL_SESSION' && (await sessionLoad) !== false) {
+    if (loadedUserId === session.user.id && event === 'INITIAL_SESSION' && (await sessionLoad?.catch(() => false)) !== false) {
       closeAnimatedModal(authScreen);
       return;
     }
