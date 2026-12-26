@@ -30,11 +30,15 @@
 - `js/inicio.js`: Entrada (o `js/app.js` só aponta para ele, por causa de páginas antigas): confere se página e arquivos são da mesma versão e abre o `main.js`.
 - `js/main.js`: Orquestração da UI, filtros, abas e estado da aplicação.
 
-## Manuais (`manuais/index.html`)
-- **Onde fica:** o texto dos passos está no HTML e aparece sem JavaScript. `js/manuais.js` só monta a imagem que avança e o cabeçalho; os estilos (também os cartões da página inicial) ficam em `assets/manuais.css`.
-- **Telas:** `manuais/img/<guia>-<passo>.webp` (780 × 1688, tema claro, dados de exemplo) e `<guia>-mini.webp` para a página inicial. Vídeo e capa em `manuais/video/`.
-- **Alvo:** `--x`, `--y`, `--w` e `--h` são o centro e o tamanho do botão, em porcentagem da tela. A seta escolhe o lado com espaço; `data-seta` (cima, baixo, esquerda, direita) indica o lado que tapa menos texto.
-- **Mudou um botão ou uma tela do app?** Refaça a imagem e o texto do passo. `node --test tests/manuais.test.mjs` confere arquivos, alvos e links.
+## Manuais (`manuais/index.html`) e vitrine da página inicial
+- **Onde fica:** o texto dos passos está só em `manuais/index.html` e aparece sem JavaScript. `js/guia.js` monta a imagem que avança, a troca Celular/Computador e o vídeo; `js/manuais.js` cuida da página de manuais; `js/vitrine.js`, da seção "Como usar" da inicial. Os estilos das duas ficam em `assets/manuais.css`.
+- **Vitrine:** a inicial só tem a lista dos guias e a primeira tela. Perto da seção, `js/vitrine.js` lê `manuais/index.html` e abre os guias ali mesmo; se falhar, ficam os links. Mudou a marcação dos guias (`.mn-guia`, `.mn-passos`, `.mn-quadro`, `.mn-capa`)? Teste também a inicial.
+- **Duas versões:** cada guia tem um `.mn-guia` com `data-tela="cel"` e outro com `data-tela="pc"`. A versão vem do endereço (`?tela=pc`), da última escolha (`saldohoras_tela`) ou do tamanho da janela, com o mesmo limite do app (768 px). Guia sem versão de computador: classe `mn-ambos` e uma frase `.mn-so-cel`.
+- **Grupos:** Começar, Dia a dia e, quando houver guia, Saiba mais. A mesma ordem no índice, na página e na inicial. Grupo vazio não aparece. Os manuais não explicam regra de sindicato.
+- **Telas:** `manuais/img/<guia>-<passo>.webp` (780 × 1688) e `manuais/img/pc/<guia>-<passo>.webp` (1600 × 1000), tema claro, dados de exemplo. Vídeo e capa em `manuais/video/` e `manuais/video/pc/`; a legenda, quando há voz, em `.vtt` ao lado do vídeo (`data-legenda`).
+- **Alvo:** `--x`, `--y`, `--w` e `--h` são o centro e o tamanho do botão, em porcentagem da tela. A seta escolhe o lado com espaço; `data-seta` (cima, baixo, esquerda, direita) indica o lado que tapa menos texto. Em janela estreita a tela do computador aparece aproximada no alvo; `data-foco="x y"` escolhe outro centro.
+- **Mudou um botão ou uma tela do app?** Refaça a imagem e o texto do passo nas duas versões. `node --test tests/manuais.test.mjs` confere arquivos, alvos, vídeos e links.
+- **Mudou o `manuais.css` ou o `guia.js`?** Suba o `?v=` nas duas páginas, no `sw.js` (nos dois arquivos) e nos `import` de `js/manuais.js` e `js/vitrine.js`.
 - **Fora da cópia instalada:** telas e vídeos não entram na lista do `sw.js`; sem conexão, o endereço dos manuais abre a página inicial.
 
 ## Página de prazo (`quando-vence/`)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fsG7H39HFB2h7X779axUKFcw+P0F89v3ksQpXEKgjW4=' 'sha256-qAqAfBh6Ea7rSe2KMLQI/FD5Y75L9YETKdrfraGPK9c='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XhPZllpvBInmCcLJdZBv3RaOD/Fvy4JUv61PC4PmA3E=' 'sha256-sA4eunlzX8epvq6I+ad8QbG5paqRM4bLQ+Czi8b5sT8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
   <meta name="description" content="Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH. Grátis e sem anúncios." />
@@ -58,6 +58,11 @@
       } catch (e) {
         doc.classList.add('dark');
       }
+      // Manuais na versão celular ou computador: vale a última escolha, depois o tamanho da janela (o mesmo limite do app)
+      var tela = null;
+      try { tela = localStorage.getItem('saldohoras_tela'); } catch (e) {}
+      if (tela !== 'pc' && tela !== 'cel') tela = window.matchMedia && window.matchMedia('(min-width: 768px) and (min-height: 500px)').matches ? 'pc' : 'cel';
+      doc.setAttribute('data-tela', tela);
       try {
         var rawSb = localStorage.getItem('sb-opctsxkugbljvghcgnvj-auth-token');
         if (rawSb) {
@@ -75,7 +80,6 @@
 
   <!-- CSS Estático Compilado (Zero runtime JS / Offline-ready) -->
   <link rel="stylesheet" href="./assets/landing.css?v=34" />
-  <link rel="stylesheet" href="./assets/manuais.css?v=1" />
 
 </head>
 <body class="bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500/25 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-200">
@@ -270,22 +274,54 @@
     </section>
 
     <!-- ==================== COMO USAR ==================== -->
-    <section id="manuais" class="sh-section">
-      <div class="sh-box">
-        <h2>Como usar</h2>
-        <p class="sh-sub">Guias curtos com as telas do app, mostrando onde tocar em cada passo. Cada um tem também um vídeo.</p>
-        <ul class="mn-cartoes">
-          <li><a href="./manuais/#comecar"><img src="./manuais/img/comecar-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Primeiros passos</strong> <small>Abra o app, escolha sua regra e informe as horas que você já tem.</small></span></a></li>
-          <li><a href="./manuais/#hora-extra"><img src="./manuais/img/hora-extra-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Lançar uma hora extra</strong> <small>Anote o tempo que você fez a mais e confira quanto entra no banco.</small></span></a></li>
-          <li><a href="./manuais/#ponto"><img src="./manuais/img/ponto-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Calcular pelo ponto</strong> <small>Informe a entrada e a saída, e o app calcula quanto passou da sua jornada.</small></span></a></li>
-          <li><a href="./manuais/#folga"><img src="./manuais/img/folga-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Registrar uma folga</strong> <small>Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.</small></span></a></li>
-          <li><a href="./manuais/#feriado"><img src="./manuais/img/feriado-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Lançar feriado trabalhado</strong> <small>Os feriados de dia útil dos últimos 45 dias entram com um toque. Os outros estão na lista, em + Lançar.</small></span></a></li>
-          <li><a href="./manuais/#vencimento"><img src="./manuais/img/vencimento-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Não perder o prazo das horas</strong> <small>Veja quais horas estão perto de vencer e marque uma folga para usá-las.</small></span></a></li>
-          <li><a href="./manuais/#aviso"><img src="./manuais/img/aviso-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Receber aviso no celular</strong> <small>O celular avisa antes de suas horas vencerem. Precisa de conta. No iPhone, só funciona com o app na tela de início.</small></span></a></li>
-          <li><a href="./manuais/#simular"><img src="./manuais/img/simular-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Simular antes de pedir folga</strong> <small>Veja como fica o saldo antes de combinar a folga. Simular não muda nada nos seus lançamentos.</small></span></a></li>
-          <li><a href="./manuais/#rh"><img src="./manuais/img/rh-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Mandar o resumo ao RH</strong> <small>Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.</small></span></a></li>
-        </ul>
-        <p class="mn-todos"><a href="./manuais/" class="sh-link">Ver todos os manuais</a></p>
+    <!-- O estilo fica aqui, e não no topo, para o começo da página não esperar por ele -->
+    <link rel="stylesheet" href="./assets/manuais.css?v=2" />
+    <section id="manuais" class="sh-section vt">
+      <div class="vt-box">
+        <div class="vt-cab">
+          <div>
+            <h2>Como usar</h2>
+            <p class="sh-sub">Escolha um guia e siga a seta na tela do app. As horas e os nomes são de exemplo.</p>
+          </div>
+          <div class="mn-troca" role="group" aria-label="Ver as telas de">
+            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
+            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
+          </div>
+        </div>
+        <div class="vt-corpo">
+          <div class="vt-palco" id="vt-palco" data-guia="hora-extra">
+            <div class="vt-topo">
+              <h3>Lançar uma hora extra</h3>
+              <p>Anote o tempo que você fez a mais e confira quanto entra no banco.</p>
+            </div>
+            <a class="vt-fixo" href="./manuais/#hora-extra">
+              <span class="so-cel"><img src="./manuais/img/hora-extra-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, com o saldo e o botão Novo na barra de baixo" /></span>
+              <span class="so-pc"><img src="./manuais/img/pc/hora-extra-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, com o saldo à esquerda e o botão Novo no alto" /></span>
+            </a>
+          </div>
+          <nav class="vt-lista" aria-label="Guias">
+            <div>
+              <h3>Começar</h3>
+              <ul>
+                <li><a href="./manuais/#comecar">Primeiros passos</a></li>
+                <li><a href="./manuais/#aviso">Receber aviso no celular</a></li>
+              </ul>
+            </div>
+            <div>
+              <h3>Dia a dia</h3>
+              <ul>
+                <li><a href="./manuais/#hora-extra">Lançar uma hora extra</a></li>
+                <li><a href="./manuais/#ponto">Calcular pelo ponto</a></li>
+                <li><a href="./manuais/#folga">Registrar uma folga</a></li>
+                <li><a href="./manuais/#feriado">Lançar feriado trabalhado</a></li>
+                <li><a href="./manuais/#vencimento">Não perder o prazo das horas</a></li>
+                <li><a href="./manuais/#simular">Simular antes de pedir folga</a></li>
+                <li><a href="./manuais/#rh">Mandar o resumo ao RH</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <p class="vt-pe"><a href="./manuais/" class="sh-link vt-todos">Abrir na página de manuais</a></p>
       </div>
     </section>
 
@@ -570,8 +606,25 @@
         });
       });
 
-      // Sem internet, as miniaturas dos manuais não existem na cópia do app: some o ícone de imagem quebrada
-      document.querySelectorAll('.mn-cartoes img').forEach(function (img) {
+      // Vitrine dos manuais: só baixa quando a pessoa chega perto da seção
+      var manuais = document.getElementById('manuais');
+      function ligarVitrine() {
+        var arquivo = document.createElement('script');
+        arquivo.type = 'module';
+        arquivo.src = './js/vitrine.js';
+        document.body.appendChild(arquivo);
+      }
+      if (!window.IntersectionObserver) ligarVitrine();
+      else {
+        var vigia = new IntersectionObserver(function (entradas) {
+          if (!entradas.some(function (x) { return x.isIntersecting; })) return;
+          vigia.disconnect();
+          ligarVitrine();
+        }, { rootMargin: '600px' });
+        vigia.observe(manuais);
+      }
+      // Sem internet, as telas dos manuais não existem na cópia do app: some o ícone de imagem quebrada
+      document.querySelectorAll('.vt-fixo img').forEach(function (img) {
         img.addEventListener('error', function () { img.style.visibility = 'hidden'; });
       });
 

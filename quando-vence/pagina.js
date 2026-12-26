@@ -1,5 +1,5 @@
 import { addDaysToISO, formatDateBR, getLocalDateISO, isValidISODate } from '../js/config.js';
-import '../js/manuais.js'; // cabeçalho, tema, menu e botão de voltar ao topo
+import { montarCabecalho } from '../js/cabecalho.js';
 
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
@@ -102,4 +102,7 @@ function iniciar() {
   atualizar();
 }
 
-if (typeof document !== 'undefined') iniciar();
+if (typeof document !== 'undefined') {
+  iniciar();
+  montarCabecalho();
+}

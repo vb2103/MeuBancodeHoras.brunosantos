@@ -35,3 +35,8 @@
 - **Assimetria funcional:** entradas deliberadas (`250ms` modal/dropdown/acordeão, `350ms` toast) e saídas rápidas (`150ms` modal/dropdown, `250ms` toast) sem bloquear o próximo toque.
 - **Micro-interações utilitárias:** acordeões via `grid-template-rows: 0fr → 1fr`, shake inline em erro (`280ms`), skeleton reveal sem spinner bloqueante e crossfade direto de ícones (`olho`/`tema`).
 - **`prefers-reduced-motion: reduce`:** respeitado globalmente em todas as transições e keyframes.
+
+## Manuais e vitrine
+- **Palco:** a tela real do app é o destaque. Moldura lisa: aparelho `#0f172a` no celular, janela com barra simples no computador. Fundo da seção em índigo bem claro (`#eef2ff`) ou `#0f172a`, sem degradê nem sombra.
+- **Movimento:** só a seta (três vezes por passo), a troca de tela e, em janela estreita, a aproximação até o alvo. Nada avança sozinho.
+- **Troca Celular/Computador:** dois botões com `aria-pressed`, sempre com texto. Trocar mantém o guia e o lugar na página.
