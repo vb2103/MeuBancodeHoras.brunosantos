@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fsG7H39HFB2h7X779axUKFcw+P0F89v3ksQpXEKgjW4=' 'sha256-1HJqMG+zcAGjauSE4Y5/GmMz32X0SkiY3jC50ilcfII='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fsG7H39HFB2h7X779axUKFcw+P0F89v3ksQpXEKgjW4=' 'sha256-qAqAfBh6Ea7rSe2KMLQI/FD5Y75L9YETKdrfraGPK9c='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
   <meta name="description" content="Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH. Grátis e sem anúncios." />
@@ -75,6 +75,7 @@
 
   <!-- CSS Estático Compilado (Zero runtime JS / Offline-ready) -->
   <link rel="stylesheet" href="./assets/landing.css?v=34" />
+  <link rel="stylesheet" href="./assets/manuais.css?v=1" />
 
 </head>
 <body class="bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500/25 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-200">
@@ -90,6 +91,7 @@
       <nav aria-label="Navegação principal" class="sh-nav-desk items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
         <a href="#simulador" data-section="simulador" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Simulador</a>
         <a href="#recursos" data-section="recursos" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">O que faz</a>
+        <a href="#manuais" data-section="manuais" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Manuais</a>
         <a href="#instalar" data-section="instalar" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Instalar</a>
         <a href="#faq" data-section="faq" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Dúvidas</a>
       </nav>
@@ -145,6 +147,7 @@
         <nav aria-label="Navegação mobile" class="px-4 py-3 flex flex-col gap-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
           <a href="#simulador" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Simulador</a>
           <a href="#recursos" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">O que faz</a>
+          <a href="#manuais" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Manuais</a>
           <a href="#instalar" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Instalar no celular</a>
           <a href="#faq" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Dúvidas</a>
           <div class="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-2">
@@ -265,6 +268,26 @@
       </div>
     </section>
 
+    <!-- ==================== COMO USAR ==================== -->
+    <section id="manuais" class="sh-section">
+      <div class="sh-box">
+        <h2>Como usar</h2>
+        <p class="sh-sub">Guias curtos com as telas do app, mostrando onde tocar em cada passo. Cada um tem também um vídeo.</p>
+        <ul class="mn-cartoes">
+          <li><a href="./manuais/#comecar"><img src="./manuais/img/comecar-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Primeiros passos</strong> <small>Abra o app, escolha sua regra e informe as horas que você já tem.</small></span></a></li>
+          <li><a href="./manuais/#hora-extra"><img src="./manuais/img/hora-extra-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Lançar uma hora extra</strong> <small>Anote o tempo que você fez a mais e confira quanto entra no banco.</small></span></a></li>
+          <li><a href="./manuais/#ponto"><img src="./manuais/img/ponto-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Calcular pelo ponto</strong> <small>Informe a entrada e a saída, e o app calcula quanto passou da sua jornada.</small></span></a></li>
+          <li><a href="./manuais/#folga"><img src="./manuais/img/folga-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Registrar uma folga</strong> <small>Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.</small></span></a></li>
+          <li><a href="./manuais/#feriado"><img src="./manuais/img/feriado-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Lançar feriado trabalhado</strong> <small>Os feriados de dia útil dos últimos 45 dias entram com um toque. Os outros estão na lista, em + Lançar.</small></span></a></li>
+          <li><a href="./manuais/#vencimento"><img src="./manuais/img/vencimento-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Não perder o prazo das horas</strong> <small>Veja quais horas estão perto de vencer e marque uma folga para usá-las.</small></span></a></li>
+          <li><a href="./manuais/#aviso"><img src="./manuais/img/aviso-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Receber aviso no celular</strong> <small>O celular avisa antes de suas horas vencerem. Precisa de conta. No iPhone, só funciona com o app na tela de início.</small></span></a></li>
+          <li><a href="./manuais/#simular"><img src="./manuais/img/simular-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Simular antes de pedir folga</strong> <small>Veja como fica o saldo antes de combinar a folga. Simular não muda nada nos seus lançamentos.</small></span></a></li>
+          <li><a href="./manuais/#rh"><img src="./manuais/img/rh-mini.webp" width="288" height="460" loading="lazy" decoding="async" alt="" /><span><strong>Mandar o resumo ao RH</strong> <small>Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.</small></span></a></li>
+        </ul>
+        <p class="mn-todos"><a href="./manuais/" class="sh-link">Ver todos os manuais</a></p>
+      </div>
+    </section>
+
     <!-- ==================== INSTALAR ==================== -->
     <section class="sh-section">
       <div id="instalar" class="sh-box sh-narrow">
@@ -341,6 +364,7 @@
       <div class="sh-foot-links">
         <a href="#simulador">Simulador</a>
         <a href="#recursos">O que faz</a>
+        <a href="./manuais/">Manuais</a>
         <a href="#instalar">Instalar no celular</a>
         <a href="app.html?mode=login">Entrar no app</a>
       </div>
@@ -542,6 +566,11 @@
             trigger.setAttribute('aria-expanded', 'true');
           }
         });
+      });
+
+      // Sem internet, as miniaturas dos manuais não existem na cópia do app: some o ícone de imagem quebrada
+      document.querySelectorAll('.mn-cartoes img').forEach(function (img) {
+        img.addEventListener('error', function () { img.style.visibility = 'hidden'; });
       });
 
       // =========================================================================
