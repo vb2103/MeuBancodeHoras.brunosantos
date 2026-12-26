@@ -41,6 +41,7 @@ test('Folga pedida/aprovada: só em folga prevista e só vai para o banco quando
   assert.equal(buildEntryPayload(normalizeEntryRow({ ...row, leave_stage: 'requested' }), 'u').leave_stage, 'requested');
   assert.notEqual(entryContentKey(leave({ leaveStage: 'approved' })), entryContentKey(leave()), 'mudar o andamento é uma edição');
   assert.equal(entryContentKey(leave({ leaveStage: '' })), entryContentKey(leave()));
+  assert.equal(entryContentKey(normalizeEntryRow({ ...row, leave_stage: null })), entryContentKey(normalizeEntryRow(row)), 'coluna vazia e coluna ausente são iguais');
 });
 
 test('Backup: o andamento da folga volta, e valor estranho é ignorado', () => {

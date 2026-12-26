@@ -27,7 +27,6 @@ import {
 // Importação por namespace para o que é novo: um db.js antigo em cache não impede o app de abrir
 import * as cloud from './db.js';
 import {
-  buildEntryPayload,
   buildParamsPayload,
   createDefaultSettings,
   deleteEntriesFromCloud,
@@ -479,7 +478,7 @@ function withTimeout(promise, ms) {
 }
 
 function entriesFingerprint(list) {
-  return JSON.stringify((list || []).map((e) => buildEntryPayload(e, '')).sort((a, b) => a.id.localeCompare(b.id)));
+  return (list || []).map((e) => cloud.entryContentKey(e)).sort().join('\n');
 }
 
 function versionsKey(list) {
