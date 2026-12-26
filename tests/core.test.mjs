@@ -890,7 +890,7 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(landingHtml, /href="app\.html\?mode=login"/);
   assert.match(landingHtml, /href="app\.html\?mode=signup"/);
   assert.match(landingHtml, /href="app\.html\?mode=guest"/);
-  assert.match(landingHtml, /href="\.\/assets\/landing\.css\?v=31"/);
+  assert.match(landingHtml, /href="\.\/assets\/landing\.css\?v=32"/);
   assert.doesNotMatch(landingHtml, /cdn\.tailwindcss\.com/);
   assert.match(landingHtml, /id="demo-union"/);
   assert.match(landingHtml, /id="preview-device-mobile"/);
@@ -951,20 +951,20 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   // 5. sw.js inclui landing + landing.css + app.html + assets/og-cover.png e distingue rota app.html no fallback offline
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
-  assert.match(swSource, /'\.\/assets\/landing\.css\?v=31'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=34'/);
+  assert.match(swSource, /'\.\/assets\/landing\.css\?v=32'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=35'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.png'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=34"/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=35"/);
   assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
   assert.match(appHtmlSource, /sm:grid-cols-12/);
   assert.match(appHtmlSource, /sm:col-span-8/);
   assert.match(appHtmlSource, /sm:col-span-4/);
   assert.match(appHtmlSource, /id="exportScopeGrid" class="grid grid-cols-3/);
   assert.match(appHtmlSource, /pb-\[calc\(1\.5rem\+env\(safe-area-inset-bottom\)\)\]/);
-  assert.match(landingHtml, /id="btn-back-to-top"[\s\S]*?w-9 h-9[\s\S]*?bottom-4 right-3/);
+  assert.match(landingHtml, /id="btn-back-to-top"[\s\S]*?class="(?=[^"]*\bw-9 h-9\b)(?=[^"]*\bbottom-4 right-3\b)/);
   assert.match(authSource, /showLoadingOverlay\(\)/);
   assert.match(authSource, /forgotBtn\?\.classList\.toggle\('hidden',\s*mode !== 'login'\)/);
 
