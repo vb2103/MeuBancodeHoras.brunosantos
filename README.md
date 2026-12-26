@@ -7,5 +7,5 @@ Aplicação web modular (100% estática para **GitHub Pages**) para controle de 
 - **Motor `HH:MM` em minutos inteiros:** Lançamentos, multiplicadores, jornada configurável, saldo acumulado determinístico e controle de vencimentos via FIFO.
 - **Sindicato ou Ramo da Empresa:** Preenchimento automático de jornada, multiplicadores (extra/feriado), UF e prazo de validade (editável manualmente).
 - **Calendário dinâmico de feriados:** Navegação entre anos, suporte às 27 UFs, consulta via BrasilAPI + cache local + cálculo algorítmico offline, com adição seletiva sem apagar dados existentes.
-- **Gráficos, Simulador & Comunicação RH:** Evolução do saldo, proporção créditos/folgas, simulador de dias de descanso e modelos editáveis para E-mail (`mailto:`) e WhatsApp (`wa.me`).
+- **Simular, Gráficos & Comunicação RH:** Evolução do saldo, proporção créditos/folgas, simulador de dias de descanso e modelos editáveis para E-mail (`mailto:`) e WhatsApp (`wa.me`).
 - **Exportação & PWA:** Relatório executivo **PDF**, planilha **CSV**, backup/restauração **JSON** validado, modais próprios acessíveis e Service Worker (`./sw.js`).

@@ -1,7 +1,7 @@
 import { setupAuth } from './auth.js';
 import * as pwa from './pwa.js';
 import { destroyCharts, renderCharts } from './charts.js';
-import { APP_PUBLIC_URL, APP_VERSION, ENTRY_CATEGORIES, STORAGE_KEYS, escapeHtml, formatDateBR, getLocalDateISO } from './config.js';
+import { APP_PUBLIC_URL, APP_VERSION, ENTRY_CATEGORIES, LEAVE_STAGES, STORAGE_KEYS, escapeHtml, formatDateBR, getLeaveStage, getLocalDateISO } from './config.js';
 import { commitCycleRollover, computeCycleCarryOver, loadArchivedCycles, mergeArchivedCycles, saveArchivedCycles } from './cycles.js';
 import {
   clearGuestState,
@@ -40,24 +40,10 @@ import {
   upsertEntryToCloud,
   validateAndNormalizeImportedEntries
 } from './db.js';
-import {
-  buildCalendarEventsFromEntries,
-  buildCommunicationTemplates,
-  computeIntegrityDigest,
-  copyElementText,
-  downloadIcsEvents,
-  exportCSV,
-  exportExcelXML,
-  exportJSONBackup,
-  exportPDF,
-  exportStructuredXML,
-  getOwnerName,
-  normalizeWhatsAppNumber
-} from './export.js';
-import * as exporter from './export.js';
-import { createExportModalManager } from './export-modal.js';
+import { buildCommunicationTemplates, copyElementText, getOwnerName, normalizeWhatsAppNumber } from './messages.js';
 import { createModalManager } from './modals.js';
 import { createProfileManager } from './profile.js';
+import { createPushNotices, getExpiryDates } from './push.js';
 import { cancelSecondStep } from './two-step.js';
 import { reportUsage, watchErrors } from './usage.js';
 import { getHolidayNameForDate } from './holidays.js';
@@ -94,7 +80,8 @@ import {
   getDebitsLabel,
   maskPrivacyDays,
   maskPrivacyHours,
-  maskPrivacyTemplateText
+  maskPrivacyTemplateText,
+  suggestLeaveForUrgentHours
 } from './time.js';
 import {
   clearAllInlineErrors,
@@ -133,7 +120,6 @@ let analyticsRatioMode = 'composition'; // 'composition' | 'origin'
 let settings = createDefaultSettings();
 let entries = [];
 let archivedCycles = [];
-exporter.setBackupCyclesProvider?.(() => archivedCycles);
 let activeDetailCycle = null;
 let toastTimer = null;
 let renderedChronoById = new Map();
@@ -348,6 +334,7 @@ function describeEntry(entry) {
     entry.title,
     `${sign}${formatVisibleHHMM(entry.minutes)}`,
     entry.status === 'planned' ? 'previsto' : '',
+    LEAVE_STAGES[getLeaveStage(entry)]?.label.toLowerCase() || '',
     entry.type === 'credit' && entry.expiry ? `vence em ${formatDateBR(entry.expiry)}` : '',
     entry.notes ? `observação: ${entry.notes}` : ''
   ].filter(Boolean).join(' · ');
@@ -900,7 +887,11 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
 }
 
 // ==================== MODAIS PRÓPRIOS & TRANSAÇÕES ====================
-const modals = createModalManager({
+/** Folga sugerida pelo aviso de vencimento, ou null. */
+let suggestedLeave = null;
+let pushNotices = null; // criado mais abaixo, antes de a conta abrir
+
+const modalContext = {
   getSettings: () => settings,
   isPrivacyMode: () => privacyMode,
   getEntries: () => entries,
@@ -1081,7 +1072,8 @@ const modals = createModalManager({
     }
   },
   saveSettings: persistSettings
-});
+};
+const modals = createModalManager(modalContext);
 
 // ==================== CABEÇALHO & FILTROS ====================
 function updateHeaderUserInfo() {
@@ -1349,6 +1341,12 @@ function getWeekdayShort(isoDate) {
   return WEEKDAY_SHORT[new Date(year, month - 1, day).getDay()] || '';
 }
 
+/** "Previsto" ou, na folga já combinada, "Prevista, pedida" / "Prevista, aprovada". */
+function getPlannedLabel(item) {
+  const stage = LEAVE_STAGES[getLeaveStage(item)];
+  return stage ? `Prevista, ${stage.label.toLowerCase()}` : 'Previsto';
+}
+
 function buildEntryRowHtml(item, remainingMap, todayISO) {
   const isCredit = item.type === 'credit';
   const isRealized = item.status === 'realized';
@@ -1360,7 +1358,7 @@ function buildEntryRowHtml(item, remainingMap, todayISO) {
   const meta = [
     // "Folga" embaixo de "Folga compensatória" só repete
     displayTitle.toLowerCase().startsWith(category.toLowerCase()) ? '' : `<span class="truncate">${escapeHtml(category)}</span>`,
-    isRealized ? '' : '<span class="sh-tag is-planned">Previsto</span>',
+    isRealized ? '' : `<span class="sh-tag is-planned">${getPlannedLabel(item)}</span>`,
     urgentNote?.isExpired ? '<span class="sh-tag is-expired">Vencida</span>' : '',
     item.isDemo ? '<span class="sh-tag">Exemplo</span>' : ''
   ].join('');
@@ -1476,6 +1474,7 @@ function renderAll() {
   const todayISO = getLocalDateISO();
   renderedChronoById = new Map(chrono.map((item) => [item.id, item]));
   renderedRemainingMap = remainingMap;
+  pushNotices?.scheduleSync();
 
   const prevRealizedMins = lastRenderedRealizedMinutes;
   const nextRealizedText = formatVisibleHHMM(summary.realizedMinutes, true);
@@ -1505,11 +1504,11 @@ function renderAll() {
   document.getElementById('kpiCreditsHours').textContent = formatVisibleHHMM(summary.realizedCreditsMinutes, true);
   document.getElementById('kpiCreditsCount').textContent = plannedCreditsKpi > 0
     ? `${formatVisibleHHMM(plannedCreditsKpi, true)} previsto`
-    : `${summary.creditsCount} ${summary.creditsCount === 1 ? 'registro' : 'registros'}`;
+    : `${summary.creditsCount} ${summary.creditsCount === 1 ? 'lançamento' : 'lançamentos'}`;
   document.getElementById('kpiDebitsHours').textContent = formatVisibleHHMM(-summary.realizedDebitsMinutes, false);
   document.getElementById('kpiDebitsCount').textContent = plannedDebitsKpi > 0
     ? `${formatVisibleHHMM(-plannedDebitsKpi, false)} previsto`
-    : `${summary.debitsCount} ${summary.debitsCount === 1 ? 'registro' : 'registros'}`;
+    : `${summary.debitsCount} ${summary.debitsCount === 1 ? 'lançamento' : 'lançamentos'}`;
   const debitsLabel = getDebitsLabel(entries);
   document.getElementById('kpiDebitsLabel').textContent = debitsLabel;
   document.getElementById('heroDebitsLabel').textContent = `${debitsLabel}:`;
@@ -1598,6 +1597,15 @@ function renderAll() {
   } else if (alertBanner) {
     alertBanner.className = 'hidden';
   }
+  suggestedLeave = alertSummary
+    ? suggestLeaveForUrgentHours(urgentItems, chrono, {
+      dailyMinutes: settings.dailyMinutes,
+      todayISO,
+      isHoliday: (iso) => Boolean(getHolidayNameForDate(iso, settings.stateUf || 'SP'))
+    })
+    : null;
+  const scheduleBtn = document.getElementById('expiryScheduleBtn');
+  if (scheduleBtn) scheduleBtn.className = suggestedLeave ? `sh-hero-alert-action is-${alertSummary.hasExpired ? 'expired' : 'warning'}` : 'hidden';
 
   syncExpiringQuickPill(alertSummary);
   renderAsideDeadlines(chrono, remainingMap, todayISO);
@@ -1611,7 +1619,7 @@ function renderAll() {
   const loadMoreBtn = document.getElementById('loadMoreEntriesBtn');
 
   document.getElementById('filterCounter').textContent =
-    `${visibleRows.length} de ${chrono.length} ${chrono.length === 1 ? 'registro' : 'registros'}`;
+    `${visibleRows.length} de ${chrono.length} ${chrono.length === 1 ? 'lançamento' : 'lançamentos'}`;
   const mobileCountEl = document.getElementById('mobileListCount');
   if (mobileCountEl) {
     mobileCountEl.textContent = hasActiveFilters
@@ -1666,7 +1674,7 @@ function renderAll() {
           <td class="py-3.5 px-4 whitespace-nowrap">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${isRealized ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'}">
               <span class="w-1.5 h-1.5 rounded-full ${isRealized ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
-              ${isRealized ? 'Realizado' : 'Previsto'}
+              ${isRealized ? 'Realizado' : getPlannedLabel(item)}
             </span>
           </td>
           <td class="py-3.5 px-4 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap ${getEntryAmountClass(item)}">
@@ -1983,20 +1991,59 @@ async function handleDeleteEntry(id, { ask = true } = {}) {
       entries = snapshot;
       persistCurrentUserSnapshot();
       renderAll();
-      showToast('Erro ao excluir — registro restaurado');
+      showToast('Erro ao excluir — lançamento restaurado');
     }
   }
 }
 
-// O lembrete usa o que resta do crédito, não o total ganho
-function saveEntryToCalendar(entry) {
-  const events = buildCalendarEventsFromEntries([entry], renderedRemainingMap, settings);
-  if (!events.length) {
-    showToast('Essas horas já foram usadas ou venceram. Não há o que lembrar.');
-    return;
+// ==================== EXPORTAÇÃO SOB DEMANDA ====================
+// PDF, planilhas e agenda só são carregados no primeiro uso (offline, vêm da cópia do aplicativo)
+async function loadExporter() {
+  try {
+    const exporter = await import('./export.js');
+    exporter.setBackupCyclesProvider(() => archivedCycles);
+    return exporter;
+  } catch {
+    throw new Error('Não foi possível abrir a exportação. Confira a internet e tente de novo.');
   }
-  downloadIcsEvents(events, `saldohoras-${entry.date}.ics`);
-  showToast('Lembrete pronto para abrir na agenda.');
+}
+
+/** Baixa o relatório em PDF; se o gerador não carregar, abre a impressão do aparelho. */
+async function savePdfReport(rows, reportSettings, { scopeLabel, globalChrono, remainingMap, doneMessage }) {
+  try {
+    const exporter = await loadExporter();
+    const integrityCode = await exporter.computeIntegrityDigest(rows, reportSettings, scopeLabel);
+    const opts = { userEmail: currentUser?.email, scopeLabel, globalChrono, remainingMap, integrityCode };
+    if (!(await ensureJsPdf().then(() => true, () => false))) {
+      (await loadExportModal()).triggerNativePrint(rows, opts);
+      return;
+    }
+    exporter.exportPDF(rows, reportSettings, opts);
+    showToast(doneMessage);
+  } catch (err) {
+    showToast(err.message || 'Erro ao gerar PDF');
+  }
+}
+
+/** Salva eventos na agenda. buildEvents recebe o módulo de exportação e devolve a lista. */
+async function saveToCalendar(buildEvents, filename, doneMessage = 'Lembrete pronto para abrir na agenda') {
+  try {
+    const exporter = await loadExporter();
+    const events = buildEvents(exporter);
+    exporter.downloadIcsEvents(events, filename);
+    showToast(typeof doneMessage === 'function' ? doneMessage(events) : doneMessage);
+  } catch (err) {
+    showToast(err.message || 'Não há folga prevista nem prazo em aberto para a agenda.');
+  }
+}
+
+// O lembrete usa o que resta do crédito, não o total ganho
+async function saveEntryToCalendar(entry) {
+  await saveToCalendar((exporter) => {
+    const events = exporter.buildCalendarEventsFromEntries([entry], renderedRemainingMap, settings);
+    if (!events.length) throw new Error('Essas horas já foram usadas ou venceram. Não há o que lembrar.');
+    return events;
+  }, `saldohoras-${entry.date}.ics`);
 }
 
 function handleEntryActionClick(e) {
@@ -2033,6 +2080,33 @@ function closeEntryDetailModal() {
   modals.restoreLastFocus();
 }
 
+function syncDetailLeaveStage(item) {
+  document.getElementById('entryDetailStageBox').classList.toggle('hidden', item.type !== 'debit' || item.status !== 'planned');
+  document.querySelectorAll('[data-leave-stage]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.leaveStage === getLeaveStage(item)));
+  });
+}
+
+document.getElementById('entryDetailStageBox')?.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-leave-stage]');
+  const target = entries.find((item) => item.id === activeDetailEntryId);
+  if (!btn || !target || btn.dataset.leaveStage === getLeaveStage(target)) return;
+  const group = [...document.querySelectorAll('[data-leave-stage]')];
+  group.forEach((item) => { item.disabled = true; });
+  try {
+    await modalContext.saveEntry({ ...target, leaveStage: btn.dataset.leaveStage });
+  } finally {
+    group.forEach((item) => { item.disabled = false; });
+  }
+  // Recusado por outro aparelho ou excluído: mostra o que ficou valendo
+  const current = entries.find((item) => item.id === target.id);
+  if (activeDetailEntryId !== target.id) return;
+  if (!current) return closeEntryDetailModal();
+  syncDetailLeaveStage(current);
+  document.getElementById('entryDetailStatusBadge').textContent = current.status === 'realized' ? 'Realizado' : getPlannedLabel(current);
+  btn.focus();
+});
+
 function openEntryDetailModal(item) {
   const modal = document.getElementById('entryDetailModal');
   if (!modal || !item) return;
@@ -2051,7 +2125,7 @@ function openEntryDetailModal(item) {
   document.getElementById('entryDetailSubtitle').textContent = `${getMobileCompactCategoryLabel(item)} • ${formatDateBR(item.date)}`;
 
   const statusBadge = document.getElementById('entryDetailStatusBadge');
-  statusBadge.textContent = isRealized ? 'Realizado' : 'Previsto';
+  statusBadge.textContent = isRealized ? 'Realizado' : getPlannedLabel(item);
   statusBadge.className = isRealized
     ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
     : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
@@ -2093,6 +2167,8 @@ function openEntryDetailModal(item) {
   const hasNotes = Boolean(item.notes && String(item.notes).trim());
   notesRow.classList.toggle('hidden', !hasNotes);
   notesText.textContent = hasNotes ? item.notes : '';
+
+  syncDetailLeaveStage(item);
 
   const plannedBox = document.getElementById('entryDetailPlannedActions');
   plannedBox.classList.toggle('hidden', isRealized);
@@ -2298,7 +2374,7 @@ function switchMainTab(tabName, { animate = true } = {}) {
     const showSecondary = tabName === 'graficos' || tabName === 'comunicacao';
     secBar.classList.toggle('hidden', !showSecondary);
     if (secTitle && showSecondary) {
-      secTitle.textContent = tabName === 'graficos' ? 'Gráficos' : 'Mensagem ao RH';
+      secTitle.textContent = tabName === 'graficos' ? 'Simular' : 'Mensagem ao RH';
     }
   }
 
@@ -2373,6 +2449,13 @@ function resetAllFilters() {
 
 document.querySelectorAll('.quick-pill').forEach((btn) => {
   btn.addEventListener('click', () => applyQuickFilter(btn.dataset.quickFilter));
+});
+document.getElementById('expiryScheduleBtn')?.addEventListener('click', () => {
+  if (!suggestedLeave) return;
+  const { date, minutes } = suggestedLeave;
+  modals.openEntryModal({
+    type: 'debit', category: 'time_off', date, minutes, status: date > getLocalDateISO() ? 'planned' : 'realized'
+  }, false, { source: 'expiring' });
 });
 document.getElementById('expiryAlertBanner')?.addEventListener('click', () => {
   applyQuickFilter(quickFilter === 'expiring' ? 'all' : 'expiring');
@@ -2519,7 +2602,7 @@ document.getElementById('downloadSimIcsBtn')?.addEventListener('click', () => {
   const simMins = Math.round(simDays * dailyMins);
   const targetDate = document.getElementById('simTargetDate')?.value || getLocalDateISO();
   const label = formatSimulatedDaysLabel(simDays);
-  downloadIcsEvents([
+  void saveToCalendar(() => [
     {
       uid: `sim-${targetDate}-${simMins}`,
       date: targetDate,
@@ -2528,7 +2611,6 @@ document.getElementById('downloadSimIcsBtn')?.addEventListener('click', () => {
       alarmDaysBefore: 1
     }
   ], `saldohoras-folga-${targetDate}.ics`);
-  showToast('Lembrete pronto para abrir na agenda');
 });
 
 // Comunicação RH / WhatsApp
@@ -2665,13 +2747,6 @@ document.getElementById('openWhatsAppBtn').addEventListener('click', () => {
 });
 
 // Exportações, Menu da Conta & Backup JSON
-function closeExportMenu() {
-  const dd = document.getElementById('exportDropdown');
-  if (dd?.contains(document.activeElement)) document.getElementById('exportMenuBtn')?.focus();
-  if (isLayerOpen(dd)) closeAnimatedDropdown(dd);
-  document.getElementById('exportMenuBtn')?.setAttribute('aria-expanded', 'false');
-}
-
 function closeUserMenu() {
   const dd = document.getElementById('userDropdown');
   const backdrop = document.getElementById('userMenuBackdrop');
@@ -2704,20 +2779,8 @@ function openUserMenu() {
   document.getElementById('userMenuBtn')?.setAttribute('aria-expanded', 'true');
 }
 
-document.getElementById('exportMenuBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  closeUserMenu();
-  const dd = document.getElementById('exportDropdown');
-  const opening = !isLayerOpen(dd);
-  if (opening) openAnimatedDropdown(dd);
-  else closeAnimatedDropdown(dd);
-  document.getElementById('exportMenuBtn')?.setAttribute('aria-expanded', String(opening));
-  if (opening) updateQuickExportCountHint();
-});
-
 document.getElementById('userMenuBtn')?.addEventListener('click', (e) => {
   e.stopPropagation();
-  closeExportMenu();
   const dd = document.getElementById('userDropdown');
   if (!dd) return;
   const opening = !isLayerOpen(dd);
@@ -2728,151 +2791,27 @@ document.getElementById('userMenuBtn')?.addEventListener('click', (e) => {
 document.getElementById('userMenuBackdrop')?.addEventListener('click', closeUserMenu);
 
 document.addEventListener('click', (e) => {
-  if (!document.getElementById('exportMenuWrapper')?.contains(e.target)) closeExportMenu();
   if (!document.getElementById('userMenuWrapper')?.contains(e.target)) closeUserMenu();
 });
 
-function getExportDataset() {
-  const { chrono, remainingMap, filtered, hasActiveFilters } = getFilteredEntriesState();
-  const filteredOnly = Boolean(document.getElementById('exportFilteredOnly')?.checked) && hasActiveFilters;
-  const rows = filteredOnly ? filtered : chrono;
-  const scopeLabel = filteredOnly
-    ? `Filtro aplicado (${rows.length} de ${chrono.length} registros)`
-    : `Extrato completo (${chrono.length} registros)`;
-  return { chrono, remainingMap, rows, scopeLabel, filteredOnly };
-}
-
-function updateQuickExportCountHint() {
-  const hint = document.getElementById('exportQuickCountHint');
-  if (!hint) return;
-  const { chrono, rows, filteredOnly } = getExportDataset();
-  hint.textContent = filteredOnly
-    ? `${rows.length} de ${chrono.length} registros (filtrados)`
-    : `${chrono.length} ${chrono.length === 1 ? 'registro' : 'registros'} no recorte`;
-}
-
-document.getElementById('exportFilteredOnly')?.addEventListener('change', updateQuickExportCountHint);
-
-document.getElementById('exportPdfBtn').addEventListener('click', async () => {
-  const { chrono, remainingMap, rows, scopeLabel } = getExportDataset();
-  const integrityCode = await computeIntegrityDigest(rows, settings, scopeLabel);
-  const opts = { userEmail: currentUser?.email, scopeLabel, globalChrono: chrono, remainingMap, integrityCode };
-  try {
-    await ensureJsPdf().catch((loadErr) => {
-      throw Object.assign(new Error(loadErr?.message || 'jsPDF indisponível'), { code: 'JSPDF_UNAVAILABLE' });
-    });
-    exportPDF(rows, settings, opts);
-    showToast('Relatório PDF baixado');
-  } catch (err) {
-    if (err?.code === 'JSPDF_UNAVAILABLE') {
-      exportModal.triggerNativePrint(rows, opts);
-    } else {
-      showToast(err.message || 'Erro ao gerar PDF');
-    }
-  } finally {
-    closeExportMenu();
-  }
-});
-
-document.getElementById('exportXmlBtn')?.addEventListener('click', async () => {
-  try {
-    const { chrono, remainingMap, rows, scopeLabel } = getExportDataset();
-    const integrityCode = await computeIntegrityDigest(rows, settings, scopeLabel);
-    exportStructuredXML(rows, remainingMap, settings, {
-      userEmail: currentUser?.email,
-      scopeLabel,
-      globalChrono: chrono,
-      integrityCode
-    });
-    showToast('Arquivo XML (.xml) exportado');
-  } catch (err) {
-    showToast(err.message || 'Erro ao gerar XML');
-  } finally {
-    closeExportMenu();
-  }
-});
-
-document.getElementById('exportExcelXmlBtn')?.addEventListener('click', async () => {
-  try {
-    const { chrono, remainingMap, rows, scopeLabel } = getExportDataset();
-    exportExcelXML(rows, remainingMap, settings, {
-      userEmail: currentUser?.email,
-      scopeLabel,
-      globalChrono: chrono
-    });
-    showToast('Planilha Excel (.xlsx) exportada');
-  } catch (err) {
-    showToast(err.message || 'Erro ao gerar planilha Excel');
-  } finally {
-    closeExportMenu();
-  }
-});
-
-document.getElementById('exportCsvBtn').addEventListener('click', () => {
-  try {
-    const { rows } = getExportDataset();
-    exportCSV(rows, { includeSummary: true });
-    showToast('Planilha CSV exportada');
-  } catch (err) {
-    showToast(err.message || 'Erro ao exportar CSV');
-  } finally {
-    closeExportMenu();
-  }
-});
-
-document.getElementById('exportIcsBtn')?.addEventListener('click', () => {
-  try {
-    const { remainingMap, rows } = getExportDataset();
-    const events = buildCalendarEventsFromEntries(rows, remainingMap, settings);
-    downloadIcsEvents(events);
-    showToast(`${events.length} lembretes exportados para agenda (.ics)`);
-  } catch (err) {
-    showToast(err.message || 'Nenhum evento futuro ou vencimento pendente para exportar.');
-  } finally {
-    closeExportMenu();
-  }
-});
-
-document.getElementById('exportJsonMenuBtn').addEventListener('click', async () => {
-  const { chrono } = computeChronologicalAndFIFO(entries);
-  const code = await computeIntegrityDigest(chrono, settings, 'Cópia de segurança completa');
-  exportJSONBackup(settings, entries, code);
-  closeExportMenu();
-  showToast('Backup do aplicativo baixado');
-});
-
-document.getElementById('openExportModalBtn')?.addEventListener('click', () => {
-  closeExportMenu();
-  exportModal.openExportModal();
-});
-
-document.getElementById('commDownloadRealizedPdfBtn')?.addEventListener('click', async () => {
+document.getElementById('commDownloadRealizedPdfBtn')?.addEventListener('click', () => {
   const { chrono, remainingMap } = computeChronologicalAndFIFO(entries);
   const realizedRows = chrono.filter((e) => e.status === 'realized');
-  const scopeLabel = `Só realizados (${realizedRows.length} de ${chrono.length} registros)`;
-  const integrityCode = await computeIntegrityDigest(realizedRows, settings, scopeLabel);
-  const opts = { userEmail: currentUser?.email, scopeLabel, globalChrono: chrono, remainingMap, integrityCode };
-  try {
-    await ensureJsPdf().catch((loadErr) => {
-      throw Object.assign(new Error(loadErr?.message || 'jsPDF indisponível'), { code: 'JSPDF_UNAVAILABLE' });
-    });
-    exportPDF(realizedRows, settings, opts);
-    showToast('PDF de realizados baixado para o RH');
-  } catch (err) {
-    if (err?.code === 'JSPDF_UNAVAILABLE') exportModal.triggerNativePrint(realizedRows, opts);
-    else showToast(err.message || 'Sem registros realizados para gerar PDF');
-  }
+  void savePdfReport(realizedRows, settings, {
+    scopeLabel: `Só realizados (${realizedRows.length} de ${chrono.length} lançamentos)`,
+    globalChrono: chrono,
+    remainingMap,
+    doneMessage: 'PDF de realizados baixado para o RH'
+  });
 });
 
 document.getElementById('commDownloadIcsBtn')?.addEventListener('click', () => {
-  try {
-    const { chrono, remainingMap } = computeChronologicalAndFIFO(entries);
-    const events = buildCalendarEventsFromEntries(chrono, remainingMap, settings);
-    downloadIcsEvents(events);
-    showToast(`${events.length} lembretes exportados para agenda (.ics)`);
-  } catch (err) {
-    showToast(err.message || 'Nenhuma folga prevista ou prazo em aberto para agenda.');
-  }
+  const { chrono, remainingMap } = computeChronologicalAndFIFO(entries);
+  void saveToCalendar(
+    (exporter) => exporter.buildCalendarEventsFromEntries(chrono, remainingMap, settings),
+    undefined,
+    (events) => `${events.length} ${events.length === 1 ? 'lembrete exportado' : 'lembretes exportados'} para a agenda`
+  );
 });
 
 function settingsFromBackup(saved) {
@@ -2978,7 +2917,7 @@ async function importBackup(parsed) {
   const finish = (message) => {
     updateHeaderUserInfo();
     modals.closeSettingsModal();
-    exportModal.closeExportModal();
+    void exportModalLoading?.then((modal) => modal.closeExportModal());
     renderAll();
     showToast(message);
   };
@@ -3056,7 +2995,27 @@ function handleJsonImportChange(event) {
   reader.readAsText(file);
 }
 
-const exportModal = createExportModalManager({
+let exportModalLoading = null;
+
+function loadExportModal() {
+  exportModalLoading ||= Promise.all([import('./export-modal.js'), loadExporter()])
+    .then(([module]) => module.createExportModalManager(exportModalContext))
+    .catch((err) => {
+      exportModalLoading = null;
+      throw err;
+    });
+  return exportModalLoading;
+}
+
+async function openExportModal() {
+  try {
+    (await loadExportModal()).openExportModal();
+  } catch {
+    showToast('Não foi possível abrir a exportação. Confira a internet e tente de novo.');
+  }
+}
+
+const exportModalContext = {
   getExportContext: getFilteredEntriesState,
   getSettings: () => settings,
   getEntries: () => entries,
@@ -3066,10 +3025,11 @@ const exportModal = createExportModalManager({
   registerExternalModal: modals.registerExternalModal,
   captureLastFocus: modals.captureLastFocus,
   restoreLastFocus: modals.restoreLastFocus
-});
+};
 
+document.getElementById('exportMenuBtn')?.addEventListener('click', openExportModal);
 modals.registerExternalModal('entryDetailModal', closeEntryDetailModal);
-document.getElementById('commOpenExportBtn')?.addEventListener('click', () => exportModal.openExportModal());
+document.getElementById('commOpenExportBtn')?.addEventListener('click', openExportModal);
 
 // Navegação superior desktop (>= 1024px)
 document.querySelectorAll('[data-desktop-nav]').forEach((btn) => {
@@ -3083,7 +3043,6 @@ document.getElementById('desktopNavHolidaysBtn')?.addEventListener('click', () =
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (modals.handleEscapeKey()) return;
-    closeExportMenu();
     closeUserMenu();
     return;
   }
@@ -3129,7 +3088,7 @@ document.addEventListener('keydown', (e) => {
     modals.openEntryIntentModal();
   } else if (key === 'e') {
     e.preventDefault();
-    exportModal.openExportModal();
+    void openExportModal();
   } else if (key === 'f') {
     e.preventDefault();
     modals.openHolidaysModal();
@@ -3155,6 +3114,7 @@ initBackButtonClosesLayers();
 let authController = null;
 
 const profile = createProfileManager({
+  loadExporter,
   getUser: () => currentUser,
   setUser(user) {
     currentUser = user;
@@ -3236,7 +3196,7 @@ function renderCyclesModal() {
   const balText = document.getElementById('currentCycleBalanceText');
   if (ruleText) ruleText.textContent = `${getActiveRuleSummary(settings)} (${settings.stateUf || 'SP'})`;
   if (periodText) periodText.textContent = chrono.length > 0
-    ? `Desde ${formatDateBR(firstDate)} • ${chrono.length} ${chrono.length === 1 ? 'registro' : 'registros'}`
+    ? `Desde ${formatDateBR(firstDate)} • ${chrono.length} ${chrono.length === 1 ? 'lançamento' : 'lançamentos'}`
     : 'Nenhum lançamento no ciclo atual';
   if (balText) {
     balText.textContent = formatVisibleHHMM(summary.realizedMinutes, true);
@@ -3308,7 +3268,7 @@ function openCycleDetailModal(cycle) {
   balEl.className = bal < 0
     ? 'font-mono text-lg font-extrabold tabular-nums text-rose-600 dark:text-rose-400'
     : 'font-mono text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400';
-  document.getElementById('cycleDetailCount').textContent = `${cycle.entriesCount || cycle.entries?.length || 0} registros`;
+  document.getElementById('cycleDetailCount').textContent = `${cycle.entriesCount || cycle.entries?.length || 0} lançamentos`;
 
   const listEl = document.getElementById('cycleDetailEntriesList');
   if (listEl) {
@@ -3537,38 +3497,39 @@ document.getElementById('archivedCyclesList')?.addEventListener('click', (e) => 
   const target = archivedCycles.find((c) => c.id === itemBtn.dataset.cycleId);
   if (target) openCycleDetailModal(target);
 });
-document.getElementById('cycleDetailPdfBtn')?.addEventListener('click', async () => {
+function getCycleReport(c) {
+  const rows = Array.isArray(c.entries) ? c.entries : [];
+  return {
+    rows,
+    reportSettings: { ...settings, ...(c.settingsSnapshot || {}) },
+    remainingMap: computeChronologicalAndFIFO(rows, c.closedAt).remainingMap
+  };
+}
+document.getElementById('cycleDetailPdfBtn')?.addEventListener('click', () => {
   if (!activeDetailCycle) return;
   const c = activeDetailCycle;
-  const snapSettings = { ...settings, ...(c.settingsSnapshot || {}) };
-  const rows = Array.isArray(c.entries) ? c.entries : [];
-  const { remainingMap } = computeChronologicalAndFIFO(rows, c.closedAt);
-  const scopeLabel = `Arquivo: ${c.name} (${formatDateBR(c.startedAt)} a ${formatDateBR(c.closedAt)})`;
-  const integrityCode = await computeIntegrityDigest(rows, snapSettings, scopeLabel);
-  const opts = { userEmail: currentUser?.email, scopeLabel, globalChrono: rows, remainingMap, integrityCode };
-  try {
-    await ensureJsPdf().catch((loadErr) => {
-      throw Object.assign(new Error(loadErr?.message || 'jsPDF indisponível'), { code: 'JSPDF_UNAVAILABLE' });
-    });
-    exportPDF(rows, snapSettings, opts);
-    showToast('PDF do ciclo arquivado baixado');
-  } catch (err) {
-    if (err?.code === 'JSPDF_UNAVAILABLE') exportModal.triggerNativePrint(rows, opts);
-    else showToast(err.message || 'Erro ao gerar PDF do ciclo');
-  }
-});
-document.getElementById('cycleDetailExcelBtn')?.addEventListener('click', () => {
-  if (!activeDetailCycle) return;
-  const c = activeDetailCycle;
-  const snapSettings = { ...settings, ...(c.settingsSnapshot || {}) };
-  const rows = Array.isArray(c.entries) ? c.entries : [];
-  const { remainingMap } = computeChronologicalAndFIFO(rows, c.closedAt);
-  exportExcelXML(rows, remainingMap, snapSettings, {
-    userEmail: currentUser?.email,
-    scopeLabel: `Arquivo: ${c.name}`,
-    globalChrono: rows
+  const { rows, reportSettings, remainingMap } = getCycleReport(c);
+  void savePdfReport(rows, reportSettings, {
+    scopeLabel: `Arquivo: ${c.name} (${formatDateBR(c.startedAt)} a ${formatDateBR(c.closedAt)})`,
+    globalChrono: rows,
+    remainingMap,
+    doneMessage: 'PDF do ciclo arquivado baixado'
   });
-  showToast('Excel do ciclo arquivado baixado');
+});
+document.getElementById('cycleDetailExcelBtn')?.addEventListener('click', async () => {
+  if (!activeDetailCycle) return;
+  const c = activeDetailCycle;
+  const { rows, reportSettings, remainingMap } = getCycleReport(c);
+  try {
+    (await loadExporter()).exportExcelXLSX(rows, remainingMap, reportSettings, {
+      userEmail: currentUser?.email,
+      scopeLabel: `Arquivo: ${c.name}`,
+      globalChrono: rows
+    });
+    showToast('Excel do ciclo arquivado baixado');
+  } catch (err) {
+    showToast(err.message || 'Erro ao gerar planilha Excel');
+  }
 });
 
 function syncGuestModeUI() {
@@ -3909,14 +3870,15 @@ authController = setupAuth({
   async onBeforeLogout() {
     if (!currentUser?.id) return true;
     const pendingCount = countStoredPendingOps();
-    if (!pendingCount) return true;
-    return modals.confirmDialog({
+    const confirmed = !pendingCount || await modals.confirmDialog({
       title: 'Alterações ainda não enviadas',
       message: formatPendingLogoutWarning(pendingCount),
       confirmText: 'Sair mesmo assim',
       cancelText: 'Cancelar',
       variant: 'danger'
     });
+    if (confirmed) await pushNotices.stopForSignOut();
+    return confirmed;
   },
   async onSignedOut({ clearStorage = true, keepPendingSync = false } = {}) {
     if (clearStorage) {
@@ -3948,10 +3910,10 @@ authController = setupAuth({
     if (searchEl) searchEl.value = '';
     profile.resetForSignOut();
     removeAdminMenuItem();
+    syncPushNoticesUI();
     modals.closeAllModals();
     destroyCharts();
     closeUserMenu();
-    closeExportMenu();
     syncPrivacyButtonsUI();
     syncGuestModeUI();
     updateHeaderUserInfo();
@@ -4018,6 +3980,7 @@ authController = setupAuth({
       }
       void syncAdminMenuItem(user.id).catch(() => null);
       void reportUsage(user.id).catch(() => null);
+      void pushNotices.start().catch(() => null);
     } catch (err) {
       lastCloudRefresh = 0;
       const cached = loadUserCache(user.id);
@@ -4146,6 +4109,43 @@ installAppMenuBtn?.addEventListener('click', async () => {
 
 syncInstallAppMenuVisibility();
 
+// ==================== AVISO NO CELULAR ANTES DE VENCER ====================
+const PUSH_NOTICE_TOASTS = {
+  on: 'Aviso ligado neste aparelho: 15 e 3 dias antes de as horas vencerem.',
+  off: 'Aviso desligado neste aparelho.',
+  blocked: 'Os avisos deste app estão bloqueados no aparelho. Libere nas configurações e tente de novo.',
+  dismissed: 'O aviso continua desligado.',
+  failed: 'Não foi possível mudar o aviso agora. Verifique a internet e tente de novo.'
+};
+
+pushNotices = createPushNotices({
+  rpc: (name, params) => cloud.supabaseClient.rpc(name, params),
+  getUserId: () => currentUser?.id || null,
+  getDates: () => getExpiryDates([...renderedChronoById.values()], renderedRemainingMap),
+  onChange: syncPushNoticesUI
+});
+
+function syncPushNoticesUI() {
+  const btn = document.getElementById('pushNoticesMenuBtn');
+  if (!btn) return;
+  const on = Boolean(pushNotices?.isOn());
+  btn.classList.toggle('hidden', !pushNotices?.isAvailable());
+  btn.setAttribute('aria-checked', String(on));
+  document.getElementById('pushNoticesBadge').textContent = on ? 'Ligado' : 'Desligado';
+}
+
+document.getElementById('pushNoticesMenuBtn')?.addEventListener('click', async () => {
+  const change = pushNotices.toggle();
+  closeUserMenu();
+  const result = await change;
+  if (result === 'install') {
+    openIosInstallModal();
+    showToast('No iPhone, o aviso só funciona com o app instalado. Instale e ligue por lá.');
+  } else if (PUSH_NOTICE_TOASTS[result]) {
+    showToast(PUSH_NOTICE_TOASTS[result]);
+  }
+});
+
 window.addEventListener('online', async () => {
   lastCloudRefresh = 0;
   if (authController?.isOfflineSession?.()) return; // o envio sai quando a sessão for renovada
@@ -4177,7 +4177,13 @@ const swUpdater = initServiceWorkerUpdates({
   onToast: showToast,
   swUrl: './sw.js',
   scope: './',
-  version: APP_VERSION
+  version: APP_VERSION,
+  isIdle: () => isStandaloneApp()
+    && !pendingUrlShortcut
+    && !modals.hasOpenModal()
+    && !cloud.getPendingWrites()
+    && !Object.keys(editedTemplates).length
+    && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
 });
 
 checkUpdatesMenuBtn?.addEventListener('click', async () => {

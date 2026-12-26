@@ -9,6 +9,7 @@ import {
   sanitizeCsvCell,
   sanitizePdfText
 } from './config.js';
+import { getOwnerName } from './messages.js';
 import { getActiveRuleSummary } from './rules-catalog.js';
 import {
   applyMultiplierToMinutes,
@@ -16,7 +17,6 @@ import {
   computeAnalyticsSummary,
   formatDaysFromMinutes,
   formatHHMM,
-  getExpiryBadge,
   isInitialBalanceEntry,
   isWriteOffEntry,
   minutesToDecimalHours
@@ -358,7 +358,7 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
       value: formatHHMM(-recorteSummary.debitsMinutes, false),
       sub: recorteSummary.plannedDebitsMinutes > 0
         ? `inclui ${formatHHMM(recorteSummary.plannedDebitsMinutes)} previstas`
-        : `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}`,
+        : `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'lançamento' : 'lançamentos'}`,
       fill: [255, 241, 242],
       stroke: [254, 205, 211],
       titleColor: [190, 18, 60],
@@ -397,7 +397,7 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
     doc.setTextColor(100, 116, 139);
     doc.text(
       sanitizePdfText(
-        `Nota: Recorte filtrado exibe ${chronoEntries.length} de ${globalRows.length} registros (saldo líquido do recorte: ${formatHHMM(recorteSummary.projectedMinutes, true)}). Os saldos acima refletem toda a conta.`
+        `Nota: Recorte filtrado exibe ${chronoEntries.length} de ${globalRows.length} lançamentos (saldo líquido do recorte: ${formatHHMM(recorteSummary.projectedMinutes, true)}). Os saldos acima refletem toda a conta.`
       ),
       margin,
       cursorY
@@ -1233,7 +1233,7 @@ export function renderPrintReportSheet(containerEl, rows, settings, options = {}
         <div style="border:1px solid #fecdd3;background:#fff1f2;padding:8px;border-radius:6px;">
           <div style="color:#be123c;font-weight:700;font-size:10px;">FOLGAS UTILIZADAS</div>
           <div style="font-size:14px;font-weight:800;font-family:monospace;color:#9f1239;">${escapeHtml(formatHHMM(-recorteSummary.debitsMinutes, false))}</div>
-          <div style="font-size:10px;color:#475569;">${recorteSummary.plannedDebitsMinutes > 0 ? `inclui ${escapeHtml(formatHHMM(recorteSummary.plannedDebitsMinutes))} previstas` : `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}`}</div>
+          <div style="font-size:10px;color:#475569;">${recorteSummary.plannedDebitsMinutes > 0 ? `inclui ${escapeHtml(formatHHMM(recorteSummary.plannedDebitsMinutes))} previstas` : `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'lançamento' : 'lançamentos'}`}</div>
         </div>
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:11px;">
@@ -1286,87 +1286,6 @@ export function exportJSONBackup(settings, entries, integrityCode = '') {
     archivedCycles: backupCyclesProvider()
   };
   triggerDownload(JSON.stringify(payload, null, 2), 'application/json', `saldohoras-backup-${getLocalDateISO()}.json`);
-}
-
-/**
- * Número para o link wa.me, que exige o código do país. Devolve '' se vazio e null se inválido.
- */
-export function normalizeWhatsAppNumber(raw) {
-  const text = String(raw || '').trim();
-  const digits = text.replace(/\D/g, '').replace(/^0+/, '');
-  if (!digits) return text ? null : '';
-  // Com "+" a pessoa já informou o país
-  if (text.startsWith('+')) return digits.length >= 8 && digits.length <= 15 ? digits : null;
-  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
-  return digits.length >= 12 && digits.length <= 15 ? digits : null;
-}
-
-/** Nome informado pela pessoa; "Modo Teste" é só o rótulo do uso sem conta, não assina nada. */
-export function getOwnerName(settings) {
-  const name = String(settings?.userName || '').trim();
-  return name === 'Modo Teste' ? '' : name;
-}
-
-export function buildCommunicationTemplates(chronoEntries, settings) {
-  const realizedMins = chronoEntries.filter((i) => i.status === 'realized').reduce((s, i) => s + i.deltaMinutes, 0);
-  const projectedMins = chronoEntries.reduce((s, i) => s + i.deltaMinutes, 0);
-  const hasProjectedDiff = projectedMins !== realizedMins;
-  const plannedDebits = chronoEntries.filter((i) => i.status === 'planned' && i.type === 'debit');
-  const senderName = getOwnerName(settings);
-  const ruleLabel = getActiveRuleSummary(settings);
-
-  const hasPlannedDebits = plannedDebits.length > 0;
-  const plannedLines = plannedDebits
-    .map((p) => `- ${formatDateBR(p.date)}: ${p.title} (${formatHHMM(-p.minutes)})`)
-    .join('\n');
-  const balance = (mins) => `${formatHHMM(mins, true)} (${formatDaysFromMinutes(mins, settings.dailyMinutes)})`;
-  const today = formatDateBR(getLocalDateISO());
-
-  const summary = [
-    `Saldo em ${today}: ${balance(realizedMins)}`,
-    hasPlannedDebits ? `\nFolgas previstas:\n${plannedLines}` : '',
-    hasProjectedDiff ? `${hasPlannedDebits ? '' : '\n'}Contando o que está previsto, o saldo fica em ${balance(projectedMins)}.` : ''
-  ].filter(Boolean).join('\n');
-  const closing = hasPlannedDebits ? 'Podemos confirmar essas datas?' : 'Pode conferir, por favor?';
-
-  const emailText =
-    `Olá, tudo bem?
-
-Segue o meu banco de horas.
-
-${summary}
-
-Jornada: ${formatHHMM(settings.dailyMinutes)} por dia (${ruleLabel}).
-
-${closing}${senderName ? `\n\n${senderName}` : ''}`;
-
-  const whatsappText =
-    `Olá! Segue o meu banco de horas.\n\n${summary}\n\n${closing}${senderName ? `\n\n${senderName}` : ''}`;
-
-  return { emailText, whatsappText };
-}
-
-export async function copyElementText(elementId) {
-  const el = document.getElementById(elementId);
-  if (!el) return false;
-  const value = el.value ?? '';
-
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(value);
-      return true;
-    }
-  } catch {
-    // Continua para fallback legado
-  }
-
-  try {
-    el.select();
-    el.setSelectionRange(0, value.length);
-    return document.execCommand('copy');
-  } catch {
-    return false;
-  }
 }
 
 function escapeIcsText(str) {

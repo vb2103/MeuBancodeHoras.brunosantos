@@ -6,11 +6,12 @@ import {
   escapeHtml,
   formatDateBR,
   generateUUID,
+  getLeaveStage,
   getLocalDateISO,
   getWeekdayShortBR,
   isWeekendISO
 } from './config.js';
-import { fetchHolidaysForYear, getHolidayBridgeOpportunity, getHolidayNameForDate, isHolidayAlreadyInEntries } from './holidays.js';
+import { fetchHolidaysForYear, getHolidayBridgeOpportunity, getHolidayNameForDate, getRecentUnloggedHolidays, isHolidayAlreadyInEntries } from './holidays.js';
 import { clearPendingRulePreset, loadPendingRulePreset } from './pwa.js';
 import { SECTOR_CATALOG, UNION_CATALOG, findSectorByCode, findUnionByCode } from './rules-catalog.js';
 import { applyMultiplierToMinutes, computePunchBalance, formatHHMM, formatMultiplier, isInitialBalanceEntry, parseDurationToMinutes } from './time.js';
@@ -215,7 +216,7 @@ export function createModalManager(ctx) {
   function resolveEntryModalTitle(type, isEditing, source) {
     if (isEditing) return 'Editar lançamento';
     if (source === 'holiday') return 'Lançar feriado';
-    if (source === 'simulator' || source === 'bridge') return 'Agendar folga';
+    if (source === 'simulator' || source === 'bridge' || source === 'expiring') return 'Agendar folga';
     return type === 'debit' ? 'Registrar folga' : 'Registrar horas ganhas';
   }
 
@@ -551,6 +552,12 @@ export function createModalManager(ctx) {
   }
 
   function updateEntryComputedPreview() {
+    // Vários dias: cada um vira previsto ou realizado pela própria data
+    const statusNow = document.getElementById('entryStatus').value;
+    const hasPlannedDay = entryDateMode === 'multi'
+      ? [...multiDaySelected].some((iso) => iso > getLocalDateISO()) || (multiDaySelected.size > 0 && statusNow === 'planned')
+      : statusNow === 'planned';
+    document.getElementById('entryLeaveStageWrapper')?.classList.toggle('hidden', getActiveEntryType() !== 'debit' || !hasPlannedDay);
     const type = getActiveEntryType();
     const multWrapper = document.getElementById('multiplierWrapper');
     const customBox = document.getElementById('customMultiplierBox');
@@ -626,7 +633,7 @@ export function createModalManager(ctx) {
         liveSummary.innerHTML = `Vai descontar <strong class="font-mono font-bold text-rose-600 dark:text-rose-400">${escapeHtml(formattedDebit)}</strong> do banco`;
       }
       if (liveSub) {
-        const subText = statusVal === 'planned' ? 'Folga prevista: só desconta do saldo atual quando for realizada' : '';
+        const subText = statusVal === 'planned' ? 'Folga prevista: só desconta do seu saldo quando for realizada' : '';
         liveSub.textContent = subText;
         liveSub.classList.toggle('hidden', !subText);
       }
@@ -679,6 +686,7 @@ export function createModalManager(ctx) {
     document.getElementById('entryStatus').value = data?.status || (targetDate > today ? 'planned' : 'realized');
     lastEntryDate = targetDate;
     document.getElementById('entryNotes').value = data?.notes || '';
+    document.getElementById('entryLeaveStage').value = getLeaveStage(data);
 
     syncEntryTitlePlaceholder(typeVal);
     syncCategoryOptionsForType(typeVal, data?.category || null);
@@ -1059,6 +1067,13 @@ export function createModalManager(ctx) {
     updateEntryComputedPreview();
   });
 
+  /** Andamento escolhido no formulário; sem escolha, o campo só existe se o lançamento já o tinha. */
+  function withLeaveStage(entry, existing = null) {
+    const stage = getLeaveStage({ ...entry, leaveStage: document.getElementById('entryLeaveStage').value });
+    if (stage || existing?.leaveStage !== undefined) entry.leaveStage = stage;
+    return entry;
+  }
+
   document.getElementById('entryForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const modal = document.getElementById('entryModal');
@@ -1108,7 +1123,7 @@ export function createModalManager(ctx) {
         expiry: '',
         notes,
         createdAt: nowIso
-      }));
+      })).map((entry) => withLeaveStage(entry));
 
       await runWithButtonLoading(btn, 'Salvando...', async () => {
         const ok = await ctx.addEntriesBatch(batchEntries);
@@ -1160,6 +1175,7 @@ export function createModalManager(ctx) {
       notes: document.getElementById('entryNotes').value.trim(),
       createdAt: existingItem?.createdAt || new Date().toISOString()
     };
+    withLeaveStage(entryObj, existingItem);
 
     await runWithButtonLoading(btn, 'Salvando...', async () => {
       const ok = await ctx.saveEntry(entryObj);
@@ -1169,15 +1185,14 @@ export function createModalManager(ctx) {
 
   // ==================== MODAL DE PARÂMETROS & SINDICATO/RAMO ====================
   function populateSettingsSelects() {
-    const unionSel = document.getElementById('settingUnionCode');
-    unionSel.innerHTML = UNION_CATALOG.map(
-      (u) => `<option value="${u.code}">${escapeHtml(u.name)}</option>`
-    ).join('');
-
-    const sectorSel = document.getElementById('settingCompanySector');
-    sectorSel.innerHTML = SECTOR_CATALOG.map(
-      (s) => `<option value="${s.code}">${escapeHtml(s.label)}</option>`
-    ).join('');
+    const group = (label, options) => `<optgroup label="${label}">${options}</optgroup>`;
+    document.getElementById('settingRule').innerHTML = [
+      group('Sindicato ou acordo', UNION_CATALOG.filter((u) => u.code !== 'outro')
+        .map((u) => `<option value="union:${u.code}">${escapeHtml(u.name)}</option>`).join('')),
+      group('Pela área de trabalho', SECTOR_CATALOG
+        .map((s) => `<option value="sector:${s.code}">${escapeHtml(s.label)}</option>`).join('')),
+      group('Outra regra', '<option value="custom">Vou preencher eu mesmo</option>')
+    ].join('');
 
     const ufOptions = BRAZIL_UFS.map(
       (u) => `<option value="${u.code}">${u.code} — ${escapeHtml(u.name)}</option>`
@@ -1215,65 +1230,30 @@ export function createModalManager(ctx) {
     if (holHint) holHint.textContent = `${formatHHMM(dailyMins)} trabalhadas = ${formatHHMM(holOneDay, true)} (${formatMultiplier(holMult)})`;
   }
 
-  function setSettingsUnionModeUI(mode) {
-    const unionBtn = document.getElementById('unionModeBtn');
-    const sectorBtn = document.getElementById('sectorModeBtn');
-    const customBtn = document.getElementById('customModeBtn');
-    const unionBox = document.getElementById('unionSelectBox');
-    const sectorBox = document.getElementById('sectorSelectBox');
-    const tabsBar = document.getElementById('settingsModeTabs');
-    const modal = document.getElementById('settingsModal');
-
-    const activeCls = 't-tab sh-touch-h44 px-2.5 py-2 rounded-lg text-slate-900 dark:text-white font-semibold text-center';
-    const inactiveCls = 't-tab sh-touch-h44 px-2.5 py-2 rounded-lg text-slate-600 dark:text-slate-300 font-medium text-center';
-
-    unionBtn.className = mode === 'union' ? activeCls : inactiveCls;
-    sectorBtn.className = mode === 'sector' ? activeCls : inactiveCls;
-    customBtn.className = mode === 'custom' ? activeCls : inactiveCls;
-    unionBtn.setAttribute('aria-selected', String(mode === 'union'));
-    sectorBtn.setAttribute('aria-selected', String(mode === 'sector'));
-    customBtn.setAttribute('aria-selected', String(mode === 'custom'));
-
-    unionBox.classList.toggle('hidden', mode !== 'union');
-    sectorBox.classList.toggle('hidden', mode !== 'sector');
-    setSettingsAdvancedOpen(mode === 'custom');
-
-    const activeBtn = mode === 'union' ? unionBtn : (mode === 'custom' ? customBtn : sectorBtn);
-    if (tabsBar && activeBtn && isLayerOpen(modal)) {
-      syncSlidingTabs(tabsBar, activeBtn, { animate: true });
-    }
+  function getSelectedRule() {
+    const [mode, code = ''] = document.getElementById('settingRule').value.split(':');
+    const preset = mode === 'union' ? findUnionByCode(code) : (mode === 'sector' ? findSectorByCode(code) : null);
+    return { mode, code, preset };
   }
 
-  function getActiveUnionModeFromUI() {
-    if (!document.getElementById('unionSelectBox').classList.contains('hidden')) return 'union';
-    if (!document.getElementById('sectorSelectBox').classList.contains('hidden')) return 'sector';
-    return 'custom';
+  function updateRuleHint() {
+    const { preset } = getSelectedRule();
+    document.getElementById('unionRuleHint').textContent = preset
+      ? preset.note || preset.desc
+      : 'Preencha abaixo a sua jornada, quanto vale cada hora e o prazo para usar.';
   }
 
-  function applyPresetFromSelection(mode) {
-    if (mode === 'union') {
-      const code = document.getElementById('settingUnionCode').value;
-      const union = findUnionByCode(code) || UNION_CATALOG[0];
-      document.getElementById('settingCompanySector').value = union.sector || 'tecnologia';
-      document.getElementById('settingDailyHHMM').value = formatHHMM(union.dailyMinutes);
-      document.getElementById('settingOvertimeMult').value = union.overtimeMultiplier;
-      document.getElementById('settingHolidayMult').value = union.holidayMultiplier;
-      document.getElementById('settingExpiryDays').value = union.expiryDays;
-      if (union.stateUf) document.getElementById('settingStateUf').value = union.stateUf;
-      document.getElementById('unionRuleHint').textContent = union.note;
-    } else if (mode === 'sector') {
-      const code = document.getElementById('settingCompanySector').value;
-      const sector = findSectorByCode(code) || SECTOR_CATALOG[0];
-      document.getElementById('settingUnionCode').value = sector.unionCode;
-      document.getElementById('settingDailyHHMM').value = formatHHMM(sector.dailyMinutes);
-      document.getElementById('settingOvertimeMult').value = sector.overtimeMultiplier;
-      document.getElementById('settingHolidayMult').value = sector.holidayMultiplier;
-      document.getElementById('settingExpiryDays').value = sector.expiryDays;
-      document.getElementById('unionRuleHint').textContent = sector.desc;
-    } else {
-      document.getElementById('unionRuleHint').textContent =
-        'Modo personalizado ativo: ajuste abaixo sua jornada (HH:MM), bônus e validade.';
+  function applyRulePreset() {
+    const { preset } = getSelectedRule();
+    if (preset) {
+      document.getElementById('settingDailyHHMM').value = formatHHMM(preset.dailyMinutes);
+      document.getElementById('settingOvertimeMult').value = preset.overtimeMultiplier;
+      document.getElementById('settingHolidayMult').value = preset.holidayMultiplier;
+      document.getElementById('settingExpiryDays').value = preset.expiryDays;
+      if (preset.stateUf) document.getElementById('settingStateUf').value = preset.stateUf;
     }
+    setSettingsAdvancedOpen(!preset);
+    updateRuleHint();
     updateSettingsRuleSummaryCard();
   }
 
@@ -1284,41 +1264,23 @@ export function createModalManager(ctx) {
     populateSettingsSelects();
     const settings = ctx.getSettings();
 
-    const unionSel = document.getElementById('settingUnionCode');
-    unionSel.value = findUnionByCode(settings.unionCode) ? settings.unionCode : 'sindpd_sp';
-
-    const sectorSel = document.getElementById('settingCompanySector');
-    sectorSel.value = findSectorByCode(settings.companySector) ? settings.companySector : 'tecnologia';
-
-    const activeMode = settings.unionMode || 'sector';
-    setSettingsUnionModeUI(activeMode);
+    const savedRule = settings.unionMode === 'union' ? `union:${settings.unionCode}` : (settings.unionMode === 'custom' ? 'custom' : `sector:${settings.companySector}`);
+    const ruleSel = document.getElementById('settingRule');
+    ruleSel.value = savedRule;
+    // Regra que não está mais na lista: os números salvos continuam valendo
+    if (!ruleSel.value) ruleSel.value = 'custom';
+    setSettingsAdvancedOpen(ruleSel.value === 'custom');
     document.getElementById('settingStateUf').value = settings.stateUf || 'SP';
     document.getElementById('settingDailyHHMM').value = formatHHMM(settings.dailyMinutes || 480);
     document.getElementById('settingOvertimeMult').value = settings.overtimeMultiplier ?? 1.5;
     document.getElementById('settingHolidayMult').value = settings.holidayMultiplier ?? 1.4;
     document.getElementById('settingExpiryDays').value = settings.expiryDays || 180;
 
-    if (settings.unionMode === 'union') {
-      document.getElementById('unionRuleHint').textContent = findUnionByCode(settings.unionCode)?.note || '';
-    } else if (settings.unionMode === 'sector') {
-      document.getElementById('unionRuleHint').textContent = findSectorByCode(settings.companySector)?.desc || '';
-    } else {
-      document.getElementById('unionRuleHint').textContent =
-        'Modo personalizado ativo: ajuste abaixo sua jornada (HH:MM), bônus e validade.';
-    }
-
+    updateRuleHint();
     updateSettingsRuleSummaryCard();
     openAnimatedModal(modal);
     renderLucideIcons(modal);
-    const activeTabBtn = activeMode === 'union'
-      ? document.getElementById('unionModeBtn')
-      : (activeMode === 'custom' ? document.getElementById('customModeBtn') : document.getElementById('sectorModeBtn'));
-    requestAnimationFrame(() => syncSlidingTabs(document.getElementById('settingsModeTabs'), activeTabBtn, { animate: false }));
-
-    const firstSelect = settings.unionMode === 'union'
-      ? document.getElementById('settingUnionCode')
-      : document.getElementById('settingCompanySector');
-    focusDesktopOnly(firstSelect);
+    focusDesktopOnly(ruleSel);
   }
 
   function closeSettingsModal() {
@@ -1333,20 +1295,7 @@ export function createModalManager(ctx) {
     if (e.target.id === 'settingsModal') closeSettingsModal();
   });
 
-  document.getElementById('unionModeBtn').addEventListener('click', () => {
-    setSettingsUnionModeUI('union');
-    applyPresetFromSelection('union');
-  });
-  document.getElementById('sectorModeBtn').addEventListener('click', () => {
-    setSettingsUnionModeUI('sector');
-    applyPresetFromSelection('sector');
-  });
-  document.getElementById('customModeBtn').addEventListener('click', () => {
-    setSettingsUnionModeUI('custom');
-    applyPresetFromSelection('custom');
-  });
-  document.getElementById('settingUnionCode').addEventListener('change', () => applyPresetFromSelection('union'));
-  document.getElementById('settingCompanySector').addEventListener('change', () => applyPresetFromSelection('sector'));
+  document.getElementById('settingRule').addEventListener('change', applyRulePreset);
   document.getElementById('toggleSettingsAdvancedBtn')?.addEventListener('click', () => {
     const isCurrentlyOpen = document.getElementById('settingsAdvancedAcc')?.getAttribute('data-open') === 'true';
     setSettingsAdvancedOpen(!isCurrentlyOpen);
@@ -1375,11 +1324,13 @@ export function createModalManager(ctx) {
     }
 
     const btn = document.getElementById('settingsSubmitBtn');
+    const { mode, code, preset } = getSelectedRule();
+    const current = ctx.getSettings();
     const nextSettings = {
-      ...ctx.getSettings(),
-      unionMode: getActiveUnionModeFromUI(),
-      unionCode: document.getElementById('settingUnionCode').value,
-      companySector: document.getElementById('settingCompanySector').value,
+      ...current,
+      unionMode: mode,
+      unionCode: mode === 'union' ? code : (preset?.unionCode || current.unionCode),
+      companySector: mode === 'sector' ? code : (preset?.sector || current.companySector),
       stateUf: document.getElementById('settingStateUf').value || 'SP',
       dailyMinutes: parsedMins,
       overtimeMultiplier: parseFloat(document.getElementById('settingOvertimeMult').value) || 1.0,
@@ -1428,7 +1379,75 @@ export function createModalManager(ctx) {
     return `${ufObj ? ufObj.name : ufCode} • ${year}`;
   }
 
+  function buildHolidayEntry(holiday, workedMinutes) {
+    const settings = ctx.getSettings();
+    const multiplier = Number(settings.holidayMultiplier) || 1.0;
+    return {
+      id: generateUUID(),
+      type: 'credit',
+      category: 'holiday',
+      date: holiday.date,
+      title: holiday.name,
+      minutes: applyMultiplierToMinutes(workedMinutes, multiplier),
+      workedMinutes,
+      multiplier,
+      status: holiday.date <= getLocalDateISO() ? 'realized' : 'planned',
+      expiry: addDaysToISO(holiday.date, settings.expiryDays),
+      notes: `Feriado ${holiday.scope}`,
+      createdAt: new Date().toISOString()
+    };
+  }
+
+  function announceHolidays(added, text) {
+    ctx.showToast(text, {
+      actionLabel: 'Desfazer',
+      duration: 8000,
+      onAction: () => ctx.undoNewEntries(added.map((entry) => entry.id))
+    });
+  }
+
+  let recentHolidays = [];
+
+  function renderRecentHolidays() {
+    const box = document.getElementById('recentHolidaysBox');
+    if (!box) return;
+    const today = getLocalDateISO();
+    const uf = document.getElementById('holidayUfSelect').value || getActiveHolidayUf();
+    // No fim de dezembro a tela já abre no ano seguinte
+    const yearsAhead = holidayYear - Number(today.slice(0, 4));
+    recentHolidays = yearsAhead === 0 || yearsAhead === 1 ? getRecentUnloggedHolidays(ctx.getEntries(), today, uf) : [];
+    box.classList.toggle('hidden', !recentHolidays.length);
+    if (!recentHolidays.length) {
+      box.innerHTML = '';
+      return;
+    }
+    const journey = Number(ctx.getSettings().dailyMinutes) || 480;
+    const credited = applyMultiplierToMinutes(journey, Number(ctx.getSettings().holidayMultiplier) || 1.0);
+    box.innerHTML = `
+      <h3>Trabalhou em algum destes?</h3>
+      <ul>${recentHolidays.map((h) => `
+        <li>
+          <span><strong>${escapeHtml(h.name)}</strong> ${getWeekdayShortBR(h.date)}, ${formatDateBR(h.date).slice(0, 5)}</span>
+          <button type="button" data-recent-holiday="${h.date}" aria-label="Lançar ${escapeHtml(h.name)} como trabalhado">Trabalhei</button>
+        </li>`).join('')}
+      </ul>
+      <p>Lança 1 dia (${formatHHMM(journey)}) e soma ${ctx.isPrivacyMode?.() ? '••:••' : formatHHMM(credited, true)}. Fez outro horário? Use + Lançar na lista.</p>`;
+  }
+
+  document.getElementById('recentHolidaysBox')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-recent-holiday]');
+    const holiday = btn && recentHolidays.find((h) => h.date === btn.dataset.recentHoliday);
+    if (!holiday) return;
+    const entry = buildHolidayEntry(holiday, Number(ctx.getSettings().dailyMinutes) || 480);
+    await runWithButtonLoading(btn, 'Salvando...', async () => {
+      if (!(await ctx.addEntriesBatch([entry]))) return;
+      renderHolidaysModalList();
+      announceHolidays([entry], `${holiday.name} lançado`);
+    });
+  });
+
   function renderHolidaysModalList() {
+    renderRecentHolidays();
     const container = document.getElementById('holidaysListContainer');
     const bridgesBanner = document.getElementById('holidayBridgesBanner');
     const entries = ctx.getEntries();
@@ -1766,30 +1785,12 @@ export function createModalManager(ctx) {
     }
 
     const btn = document.getElementById('importSelectedHolidaysBtn');
-    const mult = Number(settings.holidayMultiplier) || 1.0;
-    const workedMins = parsedBatch;
-    const creditedMins = applyMultiplierToMinutes(workedMins, mult);
-    const todayISO = getLocalDateISO();
-
-    const newEntries = chosen.map((h) => ({
-      id: generateUUID(),
-      type: 'credit',
-      category: 'holiday',
-      date: h.date,
-      title: h.name,
-      minutes: creditedMins,
-      workedMinutes: workedMins,
-      multiplier: mult,
-      status: h.date <= todayISO ? 'realized' : 'planned',
-      expiry: addDaysToISO(h.date, settings.expiryDays),
-      notes: `Feriado ${h.scope}`,
-      createdAt: new Date().toISOString()
-    }));
+    const newEntries = chosen.map((h) => buildHolidayEntry(h, parsedBatch));
 
     if (newEntries.length > 1) {
       const proceed = await confirmDialog({
         title: `Lançar ${newEntries.length} feriados como trabalhados?`,
-        message: `Entram ${formatHHMM(creditedMins * newEntries.length, true)} no banco de horas. Os que ainda não chegaram ficam como previstos.`,
+        message: `Entram ${formatHHMM(newEntries.reduce((sum, entry) => sum + entry.minutes, 0), true)} no banco de horas. Os que ainda não chegaram ficam como previstos.`,
         confirmText: 'Lançar',
         cancelText: 'Voltar',
         variant: 'primary'
@@ -1802,11 +1803,7 @@ export function createModalManager(ctx) {
       if (ok) {
         selectedHolidayDates.clear();
         renderHolidaysModalList();
-        ctx.showToast(`${newEntries.length} ${newEntries.length === 1 ? 'feriado lançado' : 'feriados lançados'}`, {
-          actionLabel: 'Desfazer',
-          duration: 8000,
-          onAction: () => ctx.undoNewEntries(newEntries.map((entry) => entry.id))
-        });
+        announceHolidays(newEntries, `${newEntries.length} ${newEntries.length === 1 ? 'feriado lançado' : 'feriados lançados'}`);
       }
     });
     syncHolidaysBatchFooterUI();
@@ -1815,11 +1812,19 @@ export function createModalManager(ctx) {
   // ==================== ONBOARDING / SALDO INICIAL ====================
   let initBalanceMode = 'zero'; // 'zero' | 'custom'
   let initBalanceSign = 'credit'; // 'credit' | 'debit'
-  let initSelectedUnion = 'sindpd_sp';
+  // Quem não sabe a regra começa pela conta mais simples, sem bônus que talvez não tenha
+  const UNKNOWN_RULE = { unionMode: 'custom', dailyMinutes: 480, overtimeMultiplier: 1.0, holidayMultiplier: 1.0, expiryDays: 180 };
+
+  function updateInitRuleHint() {
+    const u = findUnionByCode(document.getElementById('initUnionSelect')?.value);
+    document.getElementById('initUnionHint').textContent = u
+      ? u.note
+      : 'Começa simples: jornada de 08:00, cada hora vale 1 hora e o prazo é de 180 dias. Você muda quando quiser em Regra e jornada.';
+  }
+  document.getElementById('initUnionSelect')?.addEventListener('change', updateInitRuleHint);
 
   function syncInitialSetupUI() {
     const step1 = document.getElementById('initStep1Box');
-    const step2 = document.getElementById('initStep2Box');
     const titleEl = document.getElementById('initialSetupTitle');
     const subtitleEl = document.getElementById('initialSetupSubtitle');
     const customBox = document.getElementById('initCustomBalanceBox');
@@ -1829,7 +1834,7 @@ export function createModalManager(ctx) {
       if (isStep1Visible) {
         const ruleOnly = step1.dataset.ruleOnly === '1';
         titleEl.textContent = 'Configuração rápida';
-        subtitleEl.textContent = ruleOnly ? 'Qual regra vale para você?' : 'Passo 1 de 2 • Escolha sua regra padrão';
+        subtitleEl.textContent = ruleOnly ? 'Qual regra vale para você?' : 'Passo 1 de 2 • Qual regra vale para você?';
         document.getElementById('initNextToStep2Btn').textContent = ruleOnly ? 'Usar esta regra' : 'Continuar ›';
       } else if (step1?.dataset.adjustOnly === '1') {
         titleEl.textContent = 'Definir saldo inicial';
@@ -1868,14 +1873,14 @@ export function createModalManager(ctx) {
     populateSettingsSelects();
     const s = ctx.getSettings();
     const pendingPreset = !adjustOnly && startStep === 1 ? loadPendingRulePreset() : null;
-    initSelectedUnion = pendingPreset?.unionCode && findUnionByCode(pendingPreset.unionCode)
-      ? pendingPreset.unionCode
-      : (findUnionByCode(s.unionCode) ? s.unionCode : 'sindpd_sp');
+    const chosenRule = findUnionByCode(pendingPreset?.unionCode || (s.unionMode === 'union' ? s.unionCode : ''))?.code || '';
 
     const unionSel = document.getElementById('initUnionSelect');
     if (unionSel) {
-      unionSel.innerHTML = UNION_CATALOG.map((u) => `<option value="${u.code}">${escapeHtml(u.name)}</option>`).join('');
-      unionSel.value = initSelectedUnion;
+      unionSel.innerHTML = '<option value="">Não sei ainda</option>'
+        + UNION_CATALOG.filter((u) => u.code !== 'outro').map((u) => `<option value="${u.code}">${escapeHtml(u.name)}</option>`).join('');
+      unionSel.value = chosenRule;
+      updateInitRuleHint();
     }
 
     const presetBadge = document.getElementById('initPresetAppliedBadge');
@@ -1932,29 +1937,27 @@ export function createModalManager(ctx) {
   }
 
   document.getElementById('closeInitialSetupBtn')?.addEventListener('click', () => closeInitialSetupModal(true));
-  document.getElementById('initSkipBtn')?.addEventListener('click', () => closeInitialSetupModal(true));
   document.getElementById('initialSetupModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'initialSetupModal') closeInitialSetupModal(true);
   });
 
   document.getElementById('initNextToStep2Btn')?.addEventListener('click', async () => {
-    const unionCode = document.getElementById('initUnionSelect')?.value || 'sindpd_sp';
-    const u = findUnionByCode(unionCode);
-    if (u) {
-      const nextSettings = {
-        ...ctx.getSettings(),
+    const u = findUnionByCode(document.getElementById('initUnionSelect')?.value);
+    const current = ctx.getSettings();
+    await ctx.saveSettings({
+      ...current,
+      ...(u ? {
         unionMode: 'union',
         unionCode: u.code,
-        companySector: u.sector || ctx.getSettings().companySector,
+        companySector: u.sector || current.companySector,
         dailyMinutes: u.dailyMinutes,
         overtimeMultiplier: u.overtimeMultiplier,
         holidayMultiplier: u.holidayMultiplier,
         expiryDays: u.expiryDays,
-        stateUf: u.stateUf || ctx.getSettings().stateUf
-      };
-      await ctx.saveSettings(nextSettings, { silentToast: true });
-      clearPendingRulePreset();
-    }
+        stateUf: u.stateUf || current.stateUf
+      } : UNKNOWN_RULE)
+    }, { silentToast: true });
+    clearPendingRulePreset();
     if (document.getElementById('initStep1Box')?.dataset.ruleOnly === '1') {
       closeInitialSetupModal(true);
       return;

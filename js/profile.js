@@ -1,6 +1,5 @@
-import { getAppRedirectUrl, getLocalDateISO } from './config.js';
+import { getAppRedirectUrl } from './config.js';
 import { supabaseClient } from './db.js';
-import { exportJSONBackup } from './export.js';
 import { getActiveRuleSummary } from './rules-catalog.js';
 import {
   evaluatePasswordPolicy,
@@ -483,9 +482,13 @@ export function createProfileManager(ctx) {
     await ctx.onLogout('local');
   });
 
-  document.getElementById('profileExportJsonBtn').addEventListener('click', () => {
-    exportJSONBackup(ctx.getSettings(), ctx.getEntries());
-    ctx.showToast('Backup baixado');
+  document.getElementById('profileExportJsonBtn').addEventListener('click', async () => {
+    try {
+      (await ctx.loadExporter()).exportJSONBackup(ctx.getSettings(), ctx.getEntries());
+      ctx.showToast('Backup baixado');
+    } catch (err) {
+      ctx.showToast(err.message);
+    }
   });
 
   return {

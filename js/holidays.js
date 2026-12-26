@@ -1,4 +1,4 @@
-import { STORAGE_KEYS, addDaysToISO, getLocalDateISO } from './config.js';
+import { STORAGE_KEYS, addDaysToISO, getLocalDateISO, isWeekendISO } from './config.js';
 import { isHolidayEntry } from './time.js';
 
 /**
@@ -338,6 +338,19 @@ export function isHolidayAlreadyInEntries(entries, dateStr, nameStr) {
     if (isHolidayEntry(e)) return true;
     return baseName && (e.title || '').toLowerCase().includes(baseName);
   });
+}
+
+/** Feriados recentes em dia de semana (com hoje) que ainda não estão no extrato, do mais recente ao mais antigo. */
+export function getRecentUnloggedHolidays(entries, todayISO, stateUf = 'SP', { days = 45, limit = 2 } = {}) {
+  const from = addDaysToISO(todayISO, -days);
+  const years = [...new Set([from.slice(0, 4), todayISO.slice(0, 4)])];
+  // Quem marcou folga ou falta no dia não trabalhou nele
+  const wasOff = new Set((entries || []).filter((e) => e.type === 'debit').map((e) => e.date));
+  return years
+    .flatMap((year) => computeOfflineHolidays(year, stateUf))
+    .filter((h) => h.date >= from && h.date <= todayISO && !isWeekendISO(h.date) && !wasOff.has(h.date) && !isHolidayAlreadyInEntries(entries, h.date, h.name))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, limit);
 }
 
 /**

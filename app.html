@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-version="1.3.0" lang="pt-BR">
+<html data-version="1.4.0" lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
@@ -76,10 +76,10 @@
   <link rel="stylesheet" href="./vendor/fonts/fonts.css?v=1" />
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./assets/app.css?v=37" />
+  <link rel="stylesheet" href="./assets/app.css?v=38" />
 
   <!-- Bibliotecas críticas guardadas no site, com SRI (Chart.js e jsPDF carregam sob demanda) -->
-  <script defer src="./vendor/lucide/1.81.0/lucide-app.js" integrity="sha384-YpxZccldfEeRNZGRqgA/hJMGmK7jkkFUUKFdt0YtiTEBlnDZRahUxLyEVZA9urB9"></script>
+  <script defer src="./vendor/lucide/1.81.0/lucide-app.js" integrity="sha384-1fHj04W+wCGlV0SkdQZgL2da4JT6web00LuzH8Msc/to8m8G51IpVBoUf8aYo/Xs"></script>
   <script defer src="./vendor/supabase-js/2.119.2/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white transition-colors duration-200">
@@ -274,7 +274,7 @@
         </button>
         <button type="button" data-desktop-nav="graficos" id="desktopNavBtn-graficos" class="sh-desktop-nav-btn">
           <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
-          <span>Gráficos</span>
+          <span>Simular</span>
         </button>
         <button type="button" data-desktop-nav="comunicacao" id="desktopNavBtn-comunicacao" class="sh-desktop-nav-btn">
           <i data-lucide="send" class="w-4 h-4 shrink-0"></i>
@@ -289,52 +289,11 @@
           <span class="hidden sm:inline">Feriados</span>
         </button>
 
-        <!-- Menu Exportar (Desktop — no Mobile centralizado na aba RH) -->
-        <div class="relative sh-mobile-hide" id="exportMenuWrapper">
-          <button type="button" id="exportMenuBtn" aria-label="Opções de exportação" aria-haspopup="menu" aria-expanded="false" class="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-xs font-medium text-slate-700 dark:text-slate-200 transition">
-            <i data-lucide="download" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
-            <span class="hidden md:inline">Exportar</span>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-          </button>
-          <div id="exportDropdown" role="menu" aria-labelledby="exportMenuBtn" data-origin="top-right" class="sh-export-dropdown t-dropdown hidden absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl py-1.5 z-40">
-            <div class="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 space-y-1">
-              <label class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
-                <input type="checkbox" id="exportFilteredOnly" class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                <span>Só o que está na tela</span>
-              </label>
-              <span id="exportQuickCountHint" class="block text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">0 registros no recorte</span>
-            </div>
-            <button type="button" id="exportPdfBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
-              <i data-lucide="file-text" class="w-4 h-4 text-rose-500"></i>
-              Baixar PDF
-            </button>
-            <button type="button" id="exportXmlBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
-              <i data-lucide="code-2" class="w-4 h-4 text-amber-500"></i>
-              Arquivo XML
-            </button>
-            <button type="button" id="exportExcelXmlBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
-              Planilha Excel (.xlsx)
-            </button>
-            <button type="button" id="exportCsvBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
-              <i data-lucide="table" class="w-4 h-4 text-emerald-500"></i>
-              Planilha CSV
-            </button>
-            <button type="button" id="exportIcsBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
-              <i data-lucide="calendar-plus" class="w-4 h-4 text-sky-500"></i>
-              Salvar na agenda
-            </button>
-            <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
-            <button type="button" id="exportJsonMenuBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
-              <i data-lucide="database-backup" class="w-4 h-4 text-indigo-500"></i>
-              Cópia de segurança
-            </button>
-            <button type="button" id="openExportModalBtn" class="w-full px-3.5 py-2 text-left text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-2.5">
-              <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-              Mais opções…
-            </button>
-          </div>
-        </div>
+        <!-- Exportar (no celular fica na aba RH) -->
+        <button type="button" id="exportMenuBtn" aria-label="Exportar" aria-haspopup="dialog" class="sh-mobile-hide inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-xs font-medium text-slate-700 dark:text-slate-200 transition">
+          <i data-lucide="download" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+          <span class="hidden md:inline">Exportar</span>
+        </button>
 
         <button type="button" id="openNewEntryBtn" class="sh-mobile-hide hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm shadow-indigo-500/20 transition">
           <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
@@ -423,6 +382,12 @@
                 <span class="truncate">Instalar no celular</span>
               </button>
 
+              <button type="button" id="pushNoticesMenuBtn" role="menuitemcheckbox" aria-checked="false" class="hidden sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
+                <i data-lucide="bell" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                <span class="truncate">Avisar antes de vencer</span>
+                <span id="pushNoticesBadge" class="ml-auto px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Desligado</span>
+              </button>
+
               <button type="button" id="openShortcutsBtn" role="menuitem" class="sh-mobile-hide w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
                 <i data-lucide="keyboard" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
                 <span class="truncate">Atalhos do teclado</span>
@@ -452,7 +417,7 @@
               </button>
               <div class="mt-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                 <button type="button" id="checkUpdatesMenuBtn" role="menuitem" class="w-full py-2 px-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  SaldoHoras v1.3.0 • Verificar atualizações
+                  SaldoHoras v1.4.0 • Verificar atualizações
                 </button>
               </div>
             </div>
@@ -523,7 +488,7 @@
         </div>
         <div class="flex items-baseline gap-2 flex-wrap">
           <span id="kpiCreditsHours" class="sh-kpi-value text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">+00:00</span>
-          <span id="kpiCreditsCount" class="sh-kpi-sub text-xs text-slate-500 dark:text-slate-400 tabular-nums">0 registros</span>
+          <span id="kpiCreditsCount" class="sh-kpi-sub text-xs text-slate-500 dark:text-slate-400 tabular-nums">0 lançamentos</span>
         </div>
         <p id="kpiUnionSummary" class="sh-kpi-sub sh-kpi-desc mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">Jornada: <strong id="kpiJourneyLabel" class="font-mono tabular-nums text-slate-700 dark:text-slate-300">08:00/dia</strong></p>
       </div>
@@ -550,7 +515,7 @@
       </button>
       <button type="button" role="tab" aria-selected="false" data-main-tab="graficos" id="tabBtn-graficos" class="main-tab-btn t-tab px-4 py-3 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
         <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-        Gráficos
+        Simular
       </button>
       <button type="button" role="tab" aria-selected="false" data-main-tab="comunicacao" id="tabBtn-comunicacao" class="main-tab-btn t-tab px-4 py-3 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
         <i data-lucide="send" class="w-4 h-4"></i>
@@ -560,7 +525,7 @@
 
     <!-- Barra compacta de 1 linha nas abas secundárias (Gráficos e RH — exclusivo < 768px) -->
     <div id="mobileSecondarySummaryBar" class="sh-mobile-only-flex hidden flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs">
-      <span id="mobileSecondaryTabTitle" class="font-bold text-slate-900 dark:text-white">Gráficos</span>
+      <span id="mobileSecondaryTabTitle" class="font-bold text-slate-900 dark:text-white">Simular</span>
       <span class="text-slate-500 dark:text-slate-400 tabular-nums">
         Saldo atual: <strong id="mobileSecondaryBalanceHours" class="font-mono font-bold text-emerald-700 dark:text-emerald-400">+00:00</strong> • <span id="mobileSecondaryBalanceDays">0,0 dias</span>
       </span>
@@ -593,7 +558,7 @@
           <section id="mobileHeroCard" aria-label="Resumo do saldo" class="sh-hero-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Seu saldo atual</span>
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Saldo atual</span>
                 <button type="button" id="mobilePrivacyToggleBtn" aria-label="Ocultar ou exibir valores" aria-pressed="false" class="sh-touch-44 -my-2 -mr-2 inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
                   <span id="mobilePrivacyIconSwap" class="t-icon-swap" data-state="a">
                     <span class="t-icon" data-icon="a"><i data-lucide="eye" class="w-4 h-4"></i></span>
@@ -615,10 +580,14 @@
               </span>
               <span id="expiryAlertActionLabel" class="shrink-0 whitespace-nowrap">Ver ›</span>
             </button>
+            <button type="button" id="expiryScheduleBtn" class="hidden">
+              <i data-lucide="calendar-plus" class="w-4 h-4 shrink-0"></i>
+              <span>Agendar folga com essas horas</span>
+            </button>
 
             <div class="sh-hero-totals pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-3 text-xs tabular-nums">
               <div>
-                <span class="text-slate-500 dark:text-slate-400">Entradas:</span>
+                <span class="text-slate-500 dark:text-slate-400">Créditos:</span>
                 <strong id="heroCreditsHours" class="font-mono font-bold text-slate-800 dark:text-slate-200 ml-1">+00:00</strong>
               </div>
               <div class="text-right">
@@ -723,7 +692,7 @@
               Limpar
             </button>
           </div>
-          <span id="filterCounter" class="sh-filter-counter sh-mobile-hide text-xs text-slate-500 dark:text-slate-400 tabular-nums">0 registros</span>
+          <span id="filterCounter" class="sh-filter-counter sh-mobile-hide text-xs text-slate-500 dark:text-slate-400 tabular-nums">0 lançamentos</span>
         </div>
       </div>
 
@@ -1340,6 +1309,17 @@
             <input type="text" id="entryTitle" placeholder="Ex.: Plantão de feriado ou hora extra" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
 
+          <!-- Folga prevista: em que pé está o pedido (só anotação) -->
+          <div id="entryLeaveStageWrapper" class="hidden">
+            <label for="entryLeaveStage" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Já combinou essa folga?</label>
+            <select id="entryLeaveStage" aria-describedby="entryLeaveStageHint" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Ainda não pedi</option>
+              <option value="requested">Já pedi</option>
+              <option value="approved">Aprovada</option>
+            </select>
+            <p id="entryLeaveStageHint" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Só uma anotação sua. O app não avisa ninguém.</p>
+          </div>
+
           <!-- Card de resumo com hierarquia em 2 linhas + opções avançadas recolhíveis -->
           <div class="sh-mobile-only-flex flex-col gap-2 p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
             <div class="space-y-0.5">
@@ -1476,6 +1456,9 @@
           </div>
         </div>
 
+        <!-- Feriados que acabaram de passar e ainda não foram lançados -->
+        <section id="recentHolidaysBox" aria-label="Feriados recentes" class="hidden shrink-0"></section>
+
         <!-- Oportunidades de Ponte ("Emendar Feriado") -->
         <div id="holidayBridgesBanner" class="hidden shrink-0 p-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 space-y-1.5"></div>
 
@@ -1523,29 +1506,15 @@
 
       <form id="settingsForm" class="sh-sheet-form mt-4 space-y-4">
         <div class="sh-sheet-body space-y-4">
-          <!-- Etapa 1: Escolha direta (Sindicato, Área ou Manual) + UF -->
+          <!-- Etapa 1: regra (sindicato, área ou a própria) + UF -->
           <div class="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/60 space-y-3">
-            <div id="settingsModeTabs" role="tablist" aria-label="Tipo de configuração" class="t-tabs grid grid-cols-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 p-1 text-xs font-semibold gap-1">
-              <span class="t-tabs-pill" aria-hidden="true"></span>
-              <button type="button" role="tab" aria-selected="false" id="unionModeBtn" class="t-tab sh-touch-h44 px-2.5 py-2 rounded-lg text-slate-600 dark:text-slate-300 text-center">Sindicato</button>
-              <button type="button" role="tab" aria-selected="true" id="sectorModeBtn" class="t-tab sh-touch-h44 px-2.5 py-2 rounded-lg text-slate-900 dark:text-white text-center">Por área</button>
-              <button type="button" role="tab" aria-selected="false" id="customModeBtn" class="t-tab sh-touch-h44 px-2.5 py-2 rounded-lg text-slate-600 dark:text-slate-300 text-center">Manual</button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-              <div class="sm:col-span-8">
-                <div id="unionSelectBox" class="hidden">
-                  <label for="settingUnionCode" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Sindicato</label>
-                  <select id="settingUnionCode" class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500"></select>
-                </div>
-
-                <div id="sectorSelectBox">
-                  <label for="settingCompanySector" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Área da empresa</label>
-                  <select id="settingCompanySector" class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500"></select>
-                </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="settingRule" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Sua regra</label>
+                <select id="settingRule" class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500"></select>
               </div>
 
-              <div class="sm:col-span-4">
+              <div>
                 <label for="settingStateUf" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Estado (Feriados)</label>
                 <select id="settingStateUf" class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500"></select>
               </div>
@@ -1847,7 +1816,7 @@
             <strong id="entryDetailDelta" class="text-2xl font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">+00:00</strong>
           </div>
           <div class="text-right">
-            <span class="text-xs text-slate-500 dark:text-slate-400 block">Saldo após registro</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400 block">Saldo na data</span>
             <strong id="entryDetailRunning" class="text-sm font-bold font-mono tabular-nums text-slate-800 dark:text-slate-200">+00:00</strong>
           </div>
         </div>
@@ -1873,6 +1842,16 @@
             <span class="text-slate-500 dark:text-slate-400 block">Observações</span>
             <p id="entryDetailNotesText" class="text-slate-800 dark:text-slate-200 leading-relaxed break-words">—</p>
           </div>
+        </div>
+
+        <div id="entryDetailStageBox" class="hidden space-y-1.5">
+          <p id="entryDetailStageLabel" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Já combinou essa folga?</p>
+          <div role="group" aria-labelledby="entryDetailStageLabel" class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-leave-stage="" class="sh-stage-btn">Não pedi</button>
+            <button type="button" data-leave-stage="requested" class="sh-stage-btn">Já pedi</button>
+            <button type="button" data-leave-stage="approved" class="sh-stage-btn">Aprovada</button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Só uma anotação sua. O app não avisa ninguém.</p>
         </div>
 
         <div id="entryDetailPlannedActions" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -1912,7 +1891,7 @@
       <div class="sh-sheet-header flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="min-w-0">
           <h2 id="initialSetupTitle" class="text-base font-bold text-slate-900 dark:text-white">Configuração rápida</h2>
-          <p id="initialSetupSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Passo 1 de 2 • Escolha sua regra padrão</p>
+          <p id="initialSetupSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Passo 1 de 2 • Qual regra vale para você?</p>
         </div>
         <button type="button" id="closeInitialSetupBtn" aria-label="Fechar configuração inicial" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1926,11 +1905,10 @@
             <p id="initPresetAppliedBadge" class="hidden text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/60 rounded-lg px-2.5 py-1.5"></p>
             <label for="initUnionSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Seu sindicato ou regra</label>
             <select id="initUnionSelect" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500"></select>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Já pré-configura sua jornada e multiplicadores (ex.: SINDPD-SP, 1,4x em feriados). Você pode alterar depois.</p>
+            <p id="initUnionHint" aria-live="polite" class="text-xs text-slate-500 dark:text-slate-400"></p>
           </div>
 
-          <div class="flex items-center justify-between gap-2 pt-2">
-            <button type="button" id="initSkipBtn" class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Não sei, usar o padrão</button>
+          <div class="flex items-center justify-end gap-2 pt-2">
             <button type="button" id="initNextToStep2Btn" class="min-h-[44px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Continuar ›</button>
           </div>
         </div>
@@ -2236,7 +2214,7 @@
               <i data-lucide="database-backup" class="w-4 h-4 text-indigo-500 shrink-0"></i>
               Cópia de segurança
             </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Salva ou restaura todos os seus dados do app (não apaga registros atuais).</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Salva ou restaura todos os seus dados do app (não apaga o que já está aqui).</p>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <button type="button" id="modalDownloadJsonBtn" class="min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">Salvar cópia</button>
@@ -2346,7 +2324,7 @@
         <span class="mobile-nav-pill h-7 px-3.5 rounded-full flex items-center justify-center transition">
           <i data-lucide="bar-chart-3" class="w-[18px] h-[18px] shrink-0"></i>
         </span>
-        <span class="truncate">Gráficos</span>
+        <span class="truncate">Simular</span>
       </button>
 
       <button type="button" data-mobile-nav="comunicacao" id="mobileNavBtn-comunicacao" class="mobile-nav-tab-btn flex flex-col items-center justify-center gap-1 py-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 min-w-0">
@@ -2437,7 +2415,7 @@
             <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Saldo final</span>
             <strong id="cycleDetailBalance" class="font-mono text-lg font-extrabold tabular-nums text-slate-900 dark:text-white">+00:00</strong>
           </div>
-          <span id="cycleDetailCount" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 registros</span>
+          <span id="cycleDetailCount" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 lançamentos</span>
         </div>
 
         <div id="cycleDetailEntriesList" class="h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl"></div>
@@ -2570,7 +2548,7 @@
               <span class="t-acc-chevron shrink-0" aria-hidden="true"><svg class="w-4 h-4 text-slate-400" viewBox="0 0 16 16" fill="none"><path d="M4 6.5L8 10.5L12 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span>
             </button>
             <div id="faqAccBody2" class="t-acc-panel"><div class="t-acc-panel-inner">
-              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Outros usuários não veem nada seu. Para manter o app, registramos em que dia a conta foi usada, o tipo de aparelho, a versão e os erros do app. Quem administra vê isso, seu e-mail e quantos lançamentos você tem, sem abrir lançamentos, horas ou observações. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
+              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Outros usuários não veem nada seu. Para manter o app, registramos em que dia a conta foi usada, o tipo de aparelho, a versão e os erros do app. Quem administra vê isso, seu e-mail e quantos lançamentos você tem, sem abrir lançamentos, horas ou observações. Se você ligar o aviso de vencimento, guardamos o endereço de aviso do aparelho e as datas em que há horas para vencer, até você desligar. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
             </div></div>
           </div>
 
@@ -2590,7 +2568,7 @@
               <span class="t-acc-chevron shrink-0" aria-hidden="true"><svg class="w-4 h-4 text-slate-400" viewBox="0 0 16 16" fill="none"><path d="M4 6.5L8 10.5L12 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span>
             </button>
             <div id="faqAccBody4" class="t-acc-panel"><div class="t-acc-panel-inner">
-              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Quando você registra uma folga, o sistema abate primeiro os créditos mais antigos que vencem antes. Se houver horas próximas do prazo, aparece um alerta no extrato.</p>
+              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Quando você registra uma folga, o sistema abate primeiro os créditos mais antigos que vencem antes. Se houver horas próximas do prazo, aparece um alerta no extrato. Com conta, você também pode ligar um aviso no celular, 15 e 3 dias antes: menu, <strong>Avisar antes de vencer</strong>. No iPhone, ele funciona com o app instalado.</p>
             </div></div>
           </div>
 

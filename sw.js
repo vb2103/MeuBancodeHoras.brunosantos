@@ -1,4 +1,4 @@
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 // Cada versão instalada é um conjunto fechado: os arquivos são baixados juntos na
@@ -12,7 +12,7 @@ const APP_SHELL_ASSETS = [
   './app.html',
   './manifest.json',
   './assets/landing.css?v=34',
-  './assets/app.css?v=37',
+  './assets/app.css?v=38',
   './assets/tailwind.css?v=31',
   './vendor/fonts/fonts.css?v=1',
   './vendor/fonts/inter-5.3.2/inter-latin-wght-normal.woff2',
@@ -33,8 +33,10 @@ const APP_SHELL_ASSETS = [
   './js/charts.js',
   './js/export.js',
   './js/export-modal.js',
+  './js/messages.js',
   './js/modals.js',
   './js/profile.js',
+  './js/push.js',
   './js/two-step.js',
   './js/usage.js',
   './js/app.js',
@@ -63,7 +65,8 @@ const OPTIONAL_ASSETS = [
   './assets/icons/logo.svg',
   './assets/icons/logo-escuro.svg',
   './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png'
+  './assets/icons/icon-512.png',
+  './assets/icons/aviso-96.png'
 ];
 
 async function download(asset) {
@@ -109,6 +112,42 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+});
+
+// Aviso de vencimento: chega só a data; o texto é montado aqui para valer mesmo se chegar atrasado
+function describeExpiry(dateISO, now = new Date()) {
+  const [year, month, day] = String(dateISO).split('-').map(Number);
+  const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  if (!Number.isFinite(days)) return 'Você tem horas perto de vencer. Abra para ver.';
+  if (days < 0) return 'Você tem horas que passaram do prazo. Elas continuam no seu saldo.';
+  if (days === 0) return 'Você tem horas que vencem hoje. Abra para agendar a folga.';
+  if (days === 1) return 'Você tem horas que vencem amanhã. Abra para agendar a folga.';
+  const label = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
+  return `Você tem horas que vencem em ${days} dias, no dia ${label}. Abra para agendar a folga.`;
+}
+
+self.addEventListener('push', (event) => {
+  let dateISO = '';
+  try {
+    dateISO = event.data?.json()?.vence;
+  } catch { /* mostra o texto geral */ }
+  event.waitUntil(self.registration.showNotification('Horas perto de vencer', {
+    body: describeExpiry(dateISO),
+    lang: 'pt-BR',
+    tag: 'vencimento',
+    icon: './assets/icons/icon-192.png',
+    badge: './assets/icons/aviso-96.png'
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = open.find((client) => /\/app\.html$/.test(new URL(client.url).pathname));
+    if (app) return app.focus();
+    return self.clients.openWindow('./app.html');
+  })());
 });
 
 self.addEventListener('fetch', (event) => {

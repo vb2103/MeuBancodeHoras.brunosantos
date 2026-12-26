@@ -2,7 +2,6 @@
 
 Cópia sem alteração dos arquivos publicados no registro npm (pacote conferido pelo `dist.integrity`).
 Exceção: `lucide-app.js` é montado a partir do pacote só com os ícones usados no app (12 KB em vez de 505 KB).
-O `lucide.min.js` completo só continua na pasta para quem estava com a versão 1.2.0 aberta na troca; pode sair na próxima versão.
 O app não depende de CDN para funcionar.
 
 | Pasta | Pacote npm | Arquivo dentro do pacote |

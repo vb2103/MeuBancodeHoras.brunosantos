@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 export const APP_PUBLIC_URL = 'https://vb2103.github.io/MeuBancodeHoras.brunosantos/';
 export const SUPABASE_URL = 'https://opctsxkugbljvghcgnvj.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_nClSbvyd31jCHu1qpz4t-w_tUJ0RzUh';
@@ -16,7 +16,8 @@ export const STORAGE_KEYS = {
   GUEST_STATE: 'saldohoras_guest_v1',
   GUEST_ACTIVE: 'saldohoras_guest_active_v1',
   GUEST_BANNER_DISMISSED: 'saldohoras_guest_banner_dismissed_v1',
-  PENDING_PRESET: 'saldohoras_pending_preset_v1'
+  PENDING_PRESET: 'saldohoras_pending_preset_v1',
+  PUSH_NOTICES: 'saldohoras_avisos_v1'
 };
 
 /**
@@ -83,6 +84,19 @@ const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * Retorna a data local no formato YYYY-MM-DD (imune ao deslocamento UTC após 21h BRT).
  */
+/** Andamento de uma folga prevista. É só anotação de quem usa o app: ninguém é avisado. */
+export const LEAVE_STAGES = {
+  requested: { label: 'Pedida', option: 'Já pedi' },
+  approved: { label: 'Aprovada', option: 'Aprovada' }
+};
+
+/** 'requested', 'approved' ou '' (só folga prevista tem andamento). */
+export function getLeaveStage(entry) {
+  return entry?.type === 'debit' && entry.status === 'planned' && Object.hasOwn(LEAVE_STAGES, entry.leaveStage || '')
+    ? entry.leaveStage
+    : '';
+}
+
 export function getLocalDateISO(dateObj = new Date()) {
   const year = dateObj.getFullYear();
   const month = String(dateObj.getMonth() + 1).padStart(2, '0');
