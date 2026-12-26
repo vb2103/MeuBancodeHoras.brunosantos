@@ -71,14 +71,15 @@ export function minutesToDecimalHours(totalMinutes) {
 export function formatDaysFromMinutes(totalMinutes, dailyMinutes = 480) {
   const base = Math.max(1, Math.round(Number(dailyMinutes) || 480));
   const days = Math.round(Number(totalMinutes) || 0) / base;
-  return `${days.toFixed(1).replace('.', ',')} dias`;
+  return `${days.toFixed(1).replace(/^-(0\.0)$/, '$1').replace('.', ',')} dias`;
 }
 
 export function applyMultiplierToMinutes(workedMinutes, multiplier = 1.0) {
   const base = Math.round(Number(workedMinutes) || 0);
   const mult = Number(multiplier);
   if (!Number.isFinite(mult) || mult <= 0) return base;
-  return Math.round(base * mult);
+  // toFixed evita que 50 × 1,13 (56,4999…) arredonde para baixo
+  return Math.round(Number((base * mult).toFixed(6)));
 }
 
 /**
@@ -285,12 +286,29 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
   const carryRemainingMap = new Map(remainingMap);
   const debits = chrono.filter((e) => e.type === 'debit');
 
+  const realFirst = [...creditBuckets.filter((c) => c.status !== 'planned'), ...creditBuckets.filter((c) => c.status === 'planned')];
+  const targetOf = (d) => {
+    if (!isWriteOffEntry(d)) return [];
+    const ref = /\(ref\. (\d{2})\/(\d{2})\/(\d{4})\)/.exec(d.notes || '');
+    if (!ref) return [];
+    const title = String(d.title).split(' — ').slice(1).join(' — ').trim();
+    const clean = (t) => String(t || '').replace(/\s*\((?:Plantão\/Feriado|Feriado)\)\s*$/i, '').trim();
+    return creditBuckets.filter((c) => c.date === `${ref[3]}-${ref[2]}-${ref[1]}` && clean(c.title) === title);
+  };
+  const orderFor = (d) => {
+    if (d.status === 'planned') return creditBuckets;
+    const t = targetOf(d);
+    return t.length ? [...t, ...realFirst.filter((c) => !t.includes(c))] : realFirst;
+  };
+  const isBaixa = (e) => e.status !== 'planned' && targetOf(e).length > 0;
+
   for (const debit of [
-    ...debits.filter((e) => e.status !== 'planned'),
+    ...debits.filter(isBaixa),
+    ...debits.filter((e) => e.status !== 'planned' && !isBaixa(e)),
     ...debits.filter((e) => e.status === 'planned')
   ]) {
     let pending = debit.minutes;
-    for (const credit of creditBuckets) {
+    for (const credit of orderFor(debit)) {
       if (pending <= 0) break;
       const consumed = Math.min(carryRemainingMap.get(credit.id), pending);
       if (consumed <= 0) continue;
@@ -360,6 +378,21 @@ export function computeChronologicalAndFIFO(entries, todayIso = getLocalDateISO(
       realizedDebitsMinutes
     }
   };
+}
+
+/** Somas apenas do que já aconteceu, para as frases no passado ("você trabalhou"). */
+function sumRealizedCredits(chronoEntries) {
+  const totals = { worked: 0, credited: 0, holiday: 0, overtime: 0 };
+  for (const item of chronoEntries) {
+    if (item.type !== 'credit' || item.status === 'planned') continue;
+    const mins = Math.max(0, Math.round(Number(item.minutes) || 0));
+    totals.worked += Math.max(0, Math.round(Number(item.workedMinutes ?? mins)));
+    totals.credited += mins;
+    if (isHolidayEntry(item)) totals.holiday += mins;
+    else if (item.category === 'overtime') totals.overtime += mins;
+  }
+  totals.bonus = Math.max(0, totals.credited - totals.worked);
+  return totals;
 }
 
 /**
@@ -442,6 +475,7 @@ export function computeAnalyticsSummary(chronoEntries, remainingMap = new Map(),
       date: item.date,
       title: item.title,
       expiry: item.expiry,
+      status: item.status,
       totalMinutes: total,
       remainingMinutes: rem,
       usedMinutes: used,
@@ -461,6 +495,7 @@ export function computeAnalyticsSummary(chronoEntries, remainingMap = new Map(),
 
   return {
     dailyMinutes: dailyBase,
+    realized: sumRealizedCredits(chronoEntries),
     workedMinutesTotal,
     creditedMinutesTotal,
     debitedMinutesTotal,
@@ -504,7 +539,7 @@ export function computePunchBalance({
 } = {}) {
   const start = parseClockToMinutes(entryTime);
   const rawEnd = parseClockToMinutes(exitTime);
-  if (start === null || rawEnd === null) return null;
+  if (start === null || rawEnd === null || start === rawEnd) return null; // entrada igual à saída não é um dia de 24h
 
   const crossesMidnight = rawEnd <= start;
   const end = crossesMidnight ? rawEnd + 24 * 60 : rawEnd;

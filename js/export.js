@@ -43,6 +43,7 @@ export function computeExportSummary(rows = []) {
   let bonusMinutes = 0;
   let creditsCount = 0;
   let debitsCount = 0;
+  let plannedDebitsMinutes = 0;
 
   for (const item of rows) {
     const mins = Math.max(0, Math.round(Number(item.minutes) || 0));
@@ -59,6 +60,7 @@ export function computeExportSummary(rows = []) {
     } else {
       debitsMinutes += mins;
       debitsCount += 1;
+      if (item.status === 'planned') plannedDebitsMinutes += mins;
     }
   }
 
@@ -71,7 +73,8 @@ export function computeExportSummary(rows = []) {
     bonusMinutes,
     count: rows.length,
     creditsCount,
-    debitsCount
+    debitsCount,
+    plannedDebitsMinutes
   };
 }
 
@@ -353,7 +356,9 @@ export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', lega
     {
       title: isFilteredRecorte ? 'FOLGAS NO RECORTE' : 'FOLGAS UTILIZADAS',
       value: formatHHMM(-recorteSummary.debitsMinutes, false),
-      sub: `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}`,
+      sub: recorteSummary.plannedDebitsMinutes > 0
+        ? `inclui ${formatHHMM(recorteSummary.plannedDebitsMinutes)} previstas`
+        : `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}`,
       fill: [255, 241, 242],
       stroke: [254, 205, 211],
       titleColor: [190, 18, 60],
@@ -1226,7 +1231,7 @@ export function renderPrintReportSheet(containerEl, rows, settings, options = {}
         <div style="border:1px solid #fecdd3;background:#fff1f2;padding:8px;border-radius:6px;">
           <div style="color:#be123c;font-weight:700;font-size:10px;">FOLGAS UTILIZADAS</div>
           <div style="font-size:14px;font-weight:800;font-family:monospace;color:#9f1239;">${escapeHtml(formatHHMM(-recorteSummary.debitsMinutes, false))}</div>
-          <div style="font-size:10px;color:#475569;">${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}</div>
+          <div style="font-size:10px;color:#475569;">${recorteSummary.plannedDebitsMinutes > 0 ? `inclui ${escapeHtml(formatHHMM(recorteSummary.plannedDebitsMinutes))} previstas` : `${recorteSummary.debitsCount} ${recorteSummary.debitsCount === 1 ? 'registro' : 'registros'}`}</div>
         </div>
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:11px;">
@@ -1456,7 +1461,7 @@ export function buildCalendarEventsFromEntries(chronoEntries, remainingMap = new
         });
       }
     }
-    if (item.type === 'credit' && isValidISODate(item.expiry)) {
+    if (item.type === 'credit' && isValidISODate(item.expiry) && item.expiry >= getLocalDateISO()) {
       const rem = remainingMap.get(item.id) ?? item.minutes;
       if (rem > 0) {
         events.push({

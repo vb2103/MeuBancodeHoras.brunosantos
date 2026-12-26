@@ -591,7 +591,7 @@ export function createModalManager(ctx) {
         liveSummary.innerHTML = `Vai descontar <strong class="font-mono font-bold text-rose-600 dark:text-rose-400">${escapeHtml(formattedDebit)}</strong> do banco`;
       }
       if (liveSub) {
-        const subText = statusVal === 'planned' ? 'Agendado como folga prevista' : '';
+        const subText = statusVal === 'planned' ? 'Folga prevista: só desconta do saldo atual quando for realizada' : '';
         liveSub.textContent = subText;
         liveSub.classList.toggle('hidden', !subText);
       }
@@ -612,6 +612,8 @@ export function createModalManager(ctx) {
     toggleBtn?.setAttribute('aria-expanded', String(Boolean(isOpen)));
     chevron?.classList.toggle('rotate-180', Boolean(isOpen));
   }
+
+  let lastEntryDate = '';
 
   function openEntryModal(data = null, isEditing = false, context = {}) {
     lastFocusedEl = document.activeElement;
@@ -634,7 +636,8 @@ export function createModalManager(ctx) {
     entryDateMode = 'single';
     document.getElementById('entryDate').value = targetDate;
     document.getElementById('entryTitle').value = data?.title || '';
-    document.getElementById('entryStatus').value = data?.status || 'realized';
+    document.getElementById('entryStatus').value = data?.status || (targetDate > today ? 'planned' : 'realized');
+    lastEntryDate = targetDate;
     document.getElementById('entryNotes').value = data?.notes || '';
 
     syncEntryTitlePlaceholder(typeVal);
@@ -746,9 +749,18 @@ export function createModalManager(ctx) {
     const type = getActiveEntryType();
     const isNew = !document.getElementById('entryId').value;
     const settings = ctx.getSettings();
-    if (type === 'credit' && isNew && targetISO) {
-      document.getElementById('entryExpiry').value = addDaysToISO(targetISO, settings.expiryDays);
+    if (type === 'credit' && targetISO) {
+      const expiryInput = document.getElementById('entryExpiry');
+      // Na edição, só acompanha a data se o vencimento ainda era o calculado por ela
+      if (isNew || (lastEntryDate && expiryInput.value === addDaysToISO(lastEntryDate, settings.expiryDays))) {
+        expiryInput.value = addDaysToISO(targetISO, settings.expiryDays);
+      }
     }
+    if (isNew && targetISO) {
+      // O que tem data futura ainda não aconteceu; a pessoa pode mudar em "Mais opções"
+      document.getElementById('entryStatus').value = targetISO > getLocalDateISO() ? 'planned' : 'realized';
+    }
+    lastEntryDate = targetISO;
     updateEntryComputedPreview();
   }
 
@@ -815,8 +827,9 @@ export function createModalManager(ctx) {
     if (selectedPunchBreakMode === '60') return 60;
     const raw = document.getElementById('punchCustomBreakInput')?.value?.trim() || '';
     if (!raw) return 0;
-    const parsed = parseDurationToMinutes(raw, { min: 0, max: 720 });
-    return parsed !== null ? parsed : 0;
+    // Número inteiro a partir de 5 é minuto ("30"); abaixo disso continua valendo como horas ("1")
+    if (/^\d+$/.test(raw) && Number(raw) >= 5) return Number(raw) <= 720 ? Number(raw) : null;
+    return parseDurationToMinutes(raw, { min: 0, max: 720 });
   }
 
   function syncPunchBreakChipsUI() {
@@ -834,10 +847,12 @@ export function createModalManager(ctx) {
   function getPunchCalcResult() {
     const dailyMinutes = Number(ctx.getSettings().dailyMinutes) || 480;
     const compareWithJourney = Boolean(document.getElementById('punchCompareJourney')?.checked);
+    const breakMinutes = getSelectedPunchBreakMinutes();
+    if (breakMinutes === null) return null; // intervalo ilegível não pode virar "sem intervalo"
     return computePunchBalance({
       entryTime: document.getElementById('punchIn')?.value || '',
       exitTime: document.getElementById('punchOut')?.value || '',
-      breakMinutes: getSelectedPunchBreakMinutes(),
+      breakMinutes,
       dailyMinutes,
       compareWithJourney
     });
@@ -857,7 +872,7 @@ export function createModalManager(ctx) {
 
     if (!preview) return;
     if (!res) {
-      preview.textContent = 'Preencha horários válidos de entrada e saída.';
+      preview.textContent = 'Confira a entrada, a saída e o intervalo (ex.: 30 ou 01:00).';
       return;
     }
 
@@ -1021,7 +1036,7 @@ export function createModalManager(ctx) {
         multiplier: 1.0,
         category,
         title: entryTitle,
-        status,
+        status: dateIso > getLocalDateISO() ? 'planned' : status,
         expiry: '',
         notes,
         createdAt: nowIso
@@ -1956,7 +1971,7 @@ export function createModalManager(ctx) {
 
     lastFocusedEl = document.activeElement;
     writeOffTarget = { entry: entryItem, remainingMinutes: remMins };
-    writeOffReason = 'expired';
+    writeOffReason = entryItem.expiry && entryItem.expiry < getLocalDateISO() ? 'expired' : 'settled';
 
     const summaryEl = document.getElementById('writeOffSummaryText');
     if (summaryEl) {

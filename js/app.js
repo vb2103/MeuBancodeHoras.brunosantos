@@ -1093,10 +1093,16 @@ function renderAll() {
     projEl.className = 'sh-kpi-value text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white';
   }
   document.getElementById('kpiProjectedDays').textContent = formatVisibleDays(summary.projectedMinutes, settings.dailyMinutes);
-  document.getElementById('kpiCreditsHours').textContent = formatVisibleHHMM(summary.creditsMinutes, true);
-  document.getElementById('kpiCreditsCount').textContent = `${summary.creditsCount} ${summary.creditsCount === 1 ? 'registro' : 'registros'}`;
-  document.getElementById('kpiDebitsHours').textContent = formatVisibleHHMM(-summary.debitsMinutes, false);
-  document.getElementById('kpiDebitsCount').textContent = `${summary.debitsCount} ${summary.debitsCount === 1 ? 'folga' : 'folgas'}`;
+  const plannedCreditsKpi = summary.creditsMinutes - summary.realizedCreditsMinutes;
+  const plannedDebitsKpi = summary.debitsMinutes - summary.realizedDebitsMinutes;
+  document.getElementById('kpiCreditsHours').textContent = formatVisibleHHMM(summary.realizedCreditsMinutes, true);
+  document.getElementById('kpiCreditsCount').textContent = plannedCreditsKpi > 0
+    ? `${formatVisibleHHMM(plannedCreditsKpi, true)} previsto`
+    : `${summary.creditsCount} ${summary.creditsCount === 1 ? 'registro' : 'registros'}`;
+  document.getElementById('kpiDebitsHours').textContent = formatVisibleHHMM(-summary.realizedDebitsMinutes, false);
+  document.getElementById('kpiDebitsCount').textContent = plannedDebitsKpi > 0
+    ? `${formatVisibleHHMM(-plannedDebitsKpi, false)} previsto`
+    : `${summary.debitsCount} ${summary.debitsCount === 1 ? 'folga' : 'folgas'}`;
   document.getElementById('kpiJourneyLabel').textContent = `${formatHHMM(settings.dailyMinutes)}/dia`;
 
   // Hero Card Unificado Mobile

@@ -52,6 +52,11 @@ export function createExportModalManager(ctx) {
     const scope = getActiveScope();
     let rows = chrono;
     let scopeLabel = `Extrato completo (${chrono.length} registros)`;
+    // Sem os previstos, o acumulado precisa ser refeito
+    let running = 0;
+    const realizedOnly = chrono
+      .filter((e) => e.status === 'realized')
+      .map((e) => ({ ...e, runningMinutes: (running += e.deltaMinutes) }));
 
     if (scope === 'screen') {
       rows = filtered;
@@ -59,16 +64,15 @@ export function createExportModalManager(ctx) {
         ? `Filtros ativos da tela (${rows.length} de ${chrono.length} registros)`
         : `Extrato completo (${rows.length} registros)`;
     } else if (scope === 'realized') {
-      rows = chrono.filter((e) => e.status === 'realized');
+      rows = realizedOnly;
       scopeLabel = `Somente Realizados p/ RH (${rows.length} de ${chrono.length} registros)`;
     } else if (scope === 'custom') {
       const from = dateFromEl?.value || '';
       const to = dateToEl?.value || '';
       const onlyRealized = Boolean(customRealizedOnlyEl?.checked);
-      rows = chrono.filter((e) => {
+      rows = (onlyRealized ? realizedOnly : chrono).filter((e) => {
         if (from && e.date < from) return false;
         if (to && e.date > to) return false;
-        if (onlyRealized && e.status !== 'realized') return false;
         return true;
       });
       const rangeNote = from || to ? `${from || 'início'} até ${to || 'hoje'}` : 'todo o período';

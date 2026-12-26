@@ -1193,3 +1193,29 @@ test('Sair da conta preserva o que foi criado sem conta e a troca de conta limpa
   assert.equal(shared.getItem(`${STORAGE_KEYS.CACHE_PREFIX}user-c`), '{}'); // tem envio pendente
   assert.equal(shared.getItem(STORAGE_KEYS.GUEST_STATE), guest);
 });
+
+test('Baixa encerra o crédito escolhido e folga já tirada não gasta ganho previsto', () => {
+  const credit = (id, date, expiry, extra = {}) => ({ id, type: 'credit', date, title: id, minutes: 240, status: 'realized', expiry, ...extra });
+  const old = credit('Velha', '2026-05-01', '2026-10-28');
+  const soon = credit('Nova', '2026-07-20', '2027-01-15', { minutes: 480 });
+  const writeOff = {
+    id: 'b', type: 'debit', date: '2026-12-01', minutes: 480, status: 'realized', category: 'adjustment',
+    title: 'Baixa por vencimento — Nova', notes: 'Expirou sem uso (ref. 20/07/2026)'
+  };
+  const afterWriteOff = computeChronologicalAndFIFO([old, soon, writeOff], '2026-12-01');
+  assert.equal(afterWriteOff.remainingMap.get('Nova'), 0);
+  assert.equal(afterWriteOff.remainingMap.get('Velha'), 240);
+
+  const planned = credit('Plano', '2026-04-01', '2026-09-28', { status: 'planned' });
+  const real = credit('Real', '2026-11-01', '2027-04-30');
+  const leave = { id: 'f', type: 'debit', date: '2026-12-01', minutes: 240, status: 'realized', title: 'Folga' };
+  const afterLeave = computeChronologicalAndFIFO([planned, real, leave], '2026-12-02');
+  assert.equal(afterLeave.remainingMap.get('Real'), 0);
+  assert.equal(afterLeave.remainingMap.get('Plano'), 240);
+});
+
+test('Arredondamento do bônus, entrada igual à saída e saldo negativo pequeno', () => {
+  assert.equal(applyMultiplierToMinutes(50, 1.13), 57);
+  assert.equal(computePunchBalance({ entryTime: '08:00', exitTime: '08:00', breakMinutes: 0 }), null);
+  assert.equal(formatDaysFromMinutes(-10, 480), '0,0 dias');
+});
