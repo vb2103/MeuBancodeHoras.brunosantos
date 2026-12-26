@@ -15,6 +15,7 @@
 - `js/auth.js`: Fluxos Supabase Auth com filtro de eventos (`onAuthStateChange`).
 - `js/modals.js`: Modais próprios acessíveis (confirmação sem `window.confirm`, lançamento, parâmetros), suporte a `ESC`, backdrop e tema claro/escuro.
 - `js/charts.js`: Gráficos Chart.js em `HH:MM` adaptados ao tema.
+- `js/links.js` e `js/rule-link.js`: O que chega por link (regra de um colega em `?regra=`, horas da página de prazo em `?dia=`, `?prazo=`, `?h=` e `?m=`) e a janela de passar ou receber uma regra. É dado de fora: só entra o que passa na validação, e nada é aplicado sem a pessoa confirmar.
 - `js/export.js` e `js/export-modal.js`: Exportação PDF, CSV, Excel, JSON com validação rigorosa. Só são baixados quando a pessoa exporta ou importa.
 - `js/messages.js`: Textos de e-mail e WhatsApp para o RH e cópia para a área de transferência.
 - `js/quick-entry.js`: Último ponto usado (guardado só no aparelho, por conta) e "Repetir o último".
@@ -34,6 +35,11 @@
 - **Alvo:** `--x`, `--y`, `--w` e `--h` são o centro e o tamanho do botão, em porcentagem da tela. A seta escolhe o lado com espaço; `data-seta` (cima, baixo, esquerda, direita) indica o lado que tapa menos texto.
 - **Mudou um botão ou uma tela do app?** Refaça a imagem e o texto do passo. `node --test tests/manuais.test.mjs` confere arquivos, alvos e links.
 - **Fora da cópia instalada:** telas e vídeos não entram na lista do `sw.js`; sem conexão, o endereço dos manuais abre a página inicial.
+
+## Página de prazo (`quando-vence/`)
+- **Conta:** `pagina.js` usa `addDaysToISO` do app (dias corridos; 4 meses = 120, 6 meses = 180, 12 meses = 365). Mudou a conta do app, confira a página.
+- **Lei:** o texto resume o art. 59 da CLT em uma frase. Só prazos genéricos: a página não cita sindicato nem convenção. Se a lei mudar, mude o texto.
+- **Fora da cópia instalada:** como os manuais, a pasta não entra na lista do `sw.js`.
 
 ## Aviso de vencimento no celular
 - **Onde fica:** `supabase/functions/avisos` (função do Supabase, sem verificação de JWT: ela confere o segredo `x-aviso-segredo`), chamada uma vez por dia pela agenda do banco (migração 012). Tudo no plano gratuito.

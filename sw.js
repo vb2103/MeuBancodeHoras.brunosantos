@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.5.0';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 // Cada versão instalada é um conjunto fechado: os arquivos são baixados juntos na
@@ -23,6 +23,8 @@ const APP_SHELL_ASSETS = [
   './js/cycles.js',
   './js/guest.js',
   './js/pwa.js',
+  './js/links.js',
+  './js/rule-link.js',
   './js/sync-queue.js',
   './js/rules-catalog.js',
   './js/holidays.js',
@@ -112,7 +114,7 @@ function sitePath(url) {
 }
 
 const isHomePage = (url) => ['', 'index.html'].includes(sitePath(url));
-const isSitePage = (url) => isHomePage(url) || /^(manuais\/|privacidade\.html$)/.test(sitePath(url) ?? '');
+const isSitePage = (url) => isHomePage(url) || /^(manuais\/|quando-vence\/|privacidade\.html$)/.test(sitePath(url) ?? '');
 
 // A página inicial aberta com a versão antiga é recarregada uma vez
 async function refreshHomePages() {
@@ -200,9 +202,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Manuais (telas e vídeos) ficam fora da cópia do app: vêm sempre da internet.
-  // Sem conexão, a página de manuais dá lugar à inicial.
-  if (url.href.startsWith(new URL('./manuais/', self.location).href)) {
+  // Manuais (telas e vídeos) e a página de prazo ficam fora da cópia do app: vêm sempre da internet.
+  // Sem conexão, essas páginas dão lugar à inicial.
+  if (['./manuais/', './quando-vence/'].some((folder) => url.href.startsWith(new URL(folder, self.location).href))) {
     if (request.mode === 'navigate') {
       event.respondWith(fetch(request).catch(() => Response.redirect(new URL('./', self.location).href)));
     }

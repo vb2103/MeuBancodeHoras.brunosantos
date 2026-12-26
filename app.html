@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-version="1.4.3" lang="pt-BR">
+<html data-version="1.5.0" lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
@@ -428,7 +428,7 @@
               </button>
               <div class="mt-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                 <button type="button" id="checkUpdatesMenuBtn" role="menuitem" class="w-full py-2 px-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  SaldoHoras v1.4.3 • Verificar atualizações
+                  SaldoHoras v1.5.0 • Verificar atualizações
                 </button>
               </div>
             </div>
@@ -1631,6 +1631,7 @@
               </div>
             </div>
           </div>
+          <button type="button" id="shareRuleBtn" class="sh-fd-passar">Passar minha regra a um colega</button>
         </div>
 
         <div class="sh-sheet-footer pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end">
@@ -2565,6 +2566,28 @@
 
       <div class="sh-sheet-body py-4">
         <div id="trashList" role="status"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REGRA PASSADA POR LINK ==================== -->
+  <div id="ruleLinkModal" role="dialog" aria-modal="true" aria-labelledby="ruleLinkTitle" aria-describedby="ruleLinkIntro" class="sh-modal-backdrop sh-sheet-backdrop t-modal hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 my-auto">
+      <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
+      <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h2 id="ruleLinkTitle" class="text-base font-bold text-slate-900 dark:text-white"></h2>
+        <button type="button" id="closeRuleLinkBtn" aria-label="Fechar" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="sh-sheet-body sh-fd-corpo">
+        <p id="ruleLinkIntro"></p>
+        <table id="ruleLinkTable" class="sh-fd-regra"></table>
+        <p id="ruleLinkNote"></p>
+      </div>
+      <div class="sh-sheet-footer sh-fd-botoes pt-3 border-t border-slate-100 dark:border-slate-800">
+        <button type="button" id="ruleLinkOtherBtn" class="sh-touch-h44 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"></button>
+        <button type="button" id="ruleLinkMainBtn" class="sh-touch-h44 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"></button>
       </div>
     </div>
   </div>

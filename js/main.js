@@ -2,6 +2,8 @@ import { setupAuth } from './auth.js';
 import * as pwa from './pwa.js';
 import { destroyCharts, renderCharts } from './charts.js';
 import { APP_PUBLIC_URL, APP_VERSION, ENTRY_CATEGORIES, LEAVE_STAGES, STORAGE_KEYS, escapeHtml, formatDateBR, getLeaveStage, getLocalDateISO } from './config.js';
+import { clearPendingEntry, clearPendingLink, linkEntryToForm, loadPendingEntry, loadPendingRule, receiveLaunch } from './links.js';
+import { setupRuleLink } from './rule-link.js';
 import { commitCycleRollover, computeCycleCarryOver, loadArchivedCycles, mergeArchivedCycles, saveArchivedCycles } from './cycles.js';
 import {
   clearGuestState,
@@ -134,7 +136,7 @@ let defaultTemplatesCache = { emailTemplate: '', whatsappTemplate: '' };
 let editedTemplates = {}; // textos do RH mudados pela pessoa: { text, base }
 const initialAppLaunch = (() => {
   if (typeof window === 'undefined') {
-    return { shortcut: null, mode: null, preset: null, category: null, hours: null, minutes: null };
+    return { shortcut: null, mode: null, preset: null, category: null, hours: null, minutes: null, date: null, expiryDays: null, rule: null };
   }
   const parsed = parseAndCleanAppLaunchUrl(window.location.href);
   if (parsed.preset) {
@@ -147,7 +149,8 @@ const initialAppLaunch = (() => {
 })();
 let pendingUrlShortcut = initialAppLaunch.shortcut;
 const pendingAuthMode = initialAppLaunch.mode;
-let pendingSimulatorEntry = (() => {
+let hasInvalidRuleLink = receiveLaunch(initialAppLaunch);
+let pendingSimulatorEntry = loadPendingEntry() || (() => {
   if (initialAppLaunch.hours === null && initialAppLaunch.minutes === null) {
     const saved = loadPendingRulePreset();
     if (!saved || (saved.hours === null && saved.minutes === null)) return null;
@@ -3601,24 +3604,52 @@ function consumePendingUrlShortcut() {
 function syncAuthPresetNoticeUI({ mode = 'login' } = {}) {
   const noticeEl = document.getElementById('authPresetNotice');
   if (!noticeEl) return;
+  warnInvalidRuleLink();
   const pendingPreset = loadPendingRulePreset();
-  const shouldShow = Boolean(pendingPreset?.label && (mode === 'login' || mode === 'signup'));
+  const linkNotice = (loadPendingRule() && 'Um colega passou uma regra para você. Entre, crie a conta ou use sem conta para ver e decidir.')
+    || (pendingSimulatorEntry?.date && 'As horas que você informou já vêm preenchidas quando você entrar, criar a conta ou usar sem conta.');
+  const shouldShow = Boolean((linkNotice || pendingPreset?.label) && (mode === 'login' || mode === 'signup'));
   noticeEl.classList.toggle('hidden', !shouldShow);
   if (shouldShow) {
-    noticeEl.textContent = `Regra escolhida no simulador: ${pendingPreset.label}. Ela já vem marcada quando você configurar sua conta neste navegador.`;
+    noticeEl.textContent = linkNotice || `Regra escolhida no simulador: ${pendingPreset.label}. Ela já vem marcada quando você configurar sua conta neste navegador.`;
   }
 }
 
 function consumePendingSimulatorEntry() {
-  if (!pendingSimulatorEntry || !pendingSimulatorEntry.minutes) return false;
+  if (!pendingSimulatorEntry || (!pendingSimulatorEntry.minutes && !pendingSimulatorEntry.date)) return false;
   const sim = pendingSimulatorEntry;
   pendingSimulatorEntry = null;
+  if (sim.date) clearPendingEntry();
   modals.openEntryModal(
-    { type: 'credit', category: sim.category || 'holiday', minutes: sim.minutes },
+    sim.date ? linkEntryToForm(sim) : { type: 'credit', category: sim.category || 'holiday', minutes: sim.minutes },
     false,
     { source: 'intent' }
   );
   return true;
+}
+
+function warnInvalidRuleLink() {
+  if (!hasInvalidRuleLink) return;
+  hasInvalidRuleLink = false;
+  showToast('Este link de regra não funciona. Peça outro a quem enviou.', { duration: 8000 });
+}
+
+/** Regra passada por um colega, se houver. Quem está começando segue para a configuração depois de escolher. */
+function offerLinkRule(isNew, continueSetup) {
+  warnInvalidRuleLink();
+  return ruleLink.offer({
+    isNew,
+    onChoice(used) {
+      if (!hasActiveWorkspace()) return;
+      if (isNew) continueSetup(used);
+      else openLinkEntry();
+    }
+  });
+}
+
+/** Horas vindas da página de prazo: abre o formulário preenchido, para conferir e salvar. */
+function openLinkEntry() {
+  return Boolean(pendingSimulatorEntry?.date) && !modals.hasOpenModal() && consumePendingSimulatorEntry();
 }
 
 function enterGuestMode({ restoring = false } = {}) {
@@ -3667,14 +3698,16 @@ function enterGuestMode({ restoring = false } = {}) {
   // "Lançar isso sem cadastro" abre o formulário preenchido mesmo para quem já tem lançamentos
   const fromSimulator = initialAppLaunch.mode === 'guest' && (initialAppLaunch.hours !== null || initialAppLaunch.minutes !== null);
   const openedShortcut = consumePendingUrlShortcut();
-  if (!openedShortcut && !restoring && pendingSimulatorEntry && (entries.length === 0 || fromSimulator) && !modals.hasOpenModal()) {
+  const isNew = !pendingPreset && entries.length === 0 && !hasCompletedOnboarding('guest');
+  const startSetup = () => modals.openInitialSetupModal({ startStep: 1, ruleOnly: true });
+  const openedLink = !openedShortcut && !modals.hasOpenModal()
+    && (offerLinkRule(isNew, (used) => (used ? modalContext.onOnboardingCompleted() : startSetup())) || (!isNew && openLinkEntry()));
+  if (!openedShortcut && !openedLink && !restoring && pendingSimulatorEntry && !pendingSimulatorEntry.date && (entries.length === 0 || fromSimulator) && !modals.hasOpenModal()) {
     consumePendingSimulatorEntry();
   }
   // Quem começa sem conta também escolhe a regra (a não ser que já tenha escolhido no simulador)
   if (pendingPreset) markOnboardingCompleted('guest');
-  else if (!openedShortcut && entries.length === 0 && !hasCompletedOnboarding('guest') && !modals.hasOpenModal()) {
-    modals.openInitialSetupModal({ startStep: 1, ruleOnly: true });
-  }
+  else if (!openedShortcut && !openedLink && isNew && !modals.hasOpenModal()) startSetup();
 }
 
 // Sem conta, várias abas dividem os mesmos dados: cada uma relê quando outra grava
@@ -3708,6 +3741,9 @@ function closeGuestMigrationModal() {
   closeAnimatedModal(modal);
   pendingMigrationState = null;
   modals.restoreLastFocus();
+  window.setTimeout(() => {
+    if (currentUser && !modals.hasOpenModal() && !offerLinkRule(false)) openLinkEntry();
+  }, 220);
 }
 
 /** "3 lançamentos e 1 ciclo encerrado" */
@@ -3906,6 +3942,11 @@ authController = setupAuth({
   async onSignedOut({ clearStorage = true, keepPendingSync = false } = {}) {
     if (clearStorage) {
       clearPendingRulePreset();
+      // Sessão que venceu sozinha não descarta a regra ou as horas que acabaram de chegar por link
+      if (!keepPendingSync) {
+        clearPendingLink();
+        if (pendingSimulatorEntry?.date) pendingSimulatorEntry = null;
+      }
       await clearClientUserStorage({ keepPendingSync });
     }
     currentUser = null;
@@ -4046,16 +4087,24 @@ authController = setupAuth({
         }
       }
       // Sem migração a oferecer, segue o primeiro acesso (inclusive de quem só olhou o modo sem conta)
-      const hasSimulatorChoice = Boolean(loadPendingRulePreset());
+      const hasSimulatorChoice = Boolean(loadPendingRulePreset() || loadPendingRule() || pendingSimulatorEntry?.date || hasInvalidRuleLink);
       if (!offeredMigration && loadedSuccessfully && (!wasGuest || !cloudDataForMigration || hasSimulatorChoice)) {
         // A regra do simulador só vale para conta que ainda vai ser configurada
-        if (entries.length > 0 || hasCompletedOnboarding(user.id)) {
+        const isNew = entries.length === 0 && !hasCompletedOnboarding(user.id);
+        if (!isNew) {
           clearPendingRulePreset();
-          pendingSimulatorEntry = null;
+          if (!pendingSimulatorEntry?.date) pendingSimulatorEntry = null;
         }
         const openedShortcut = consumePendingUrlShortcut();
-        if (!openedShortcut && entries.length === 0 && !hasCompletedOnboarding(user.id) && !modals.hasOpenModal()) {
-          modals.openInitialSetupModal({ startStep: 1, adjustOnly: false });
+        if (!openedShortcut && !modals.hasOpenModal()) {
+          const startSetup = (startStep) => {
+            modals.openInitialSetupModal({ startStep, adjustOnly: false });
+            // A regra já foi escolhida: voltar ao passo 1 trocaria os números do colega pelos da lista
+            if (startStep === 2) document.getElementById('initBackToStep1Btn')?.classList.add('hidden');
+          };
+          const openedRule = offerLinkRule(isNew, (used) => startSetup(used ? 2 : 1));
+          if (!openedRule && isNew) startSetup(1);
+          else if (!openedRule) openLinkEntry();
         }
       }
     }
@@ -4395,6 +4444,14 @@ document.getElementById('feedbackCopyFallbackBtn')?.addEventListener('click', as
   if (!lastFeedbackFallbackText) return;
   const ok = await copyTextToClipboardSafe(lastFeedbackFallbackText);
   showToast(ok ? 'Mensagem copiada' : 'Não foi possível copiar automaticamente');
+});
+
+const ruleLink = setupRuleLink({
+  modals,
+  getSettings: () => settings,
+  saveSettings: (next) => persistSettings(next),
+  showToast,
+  copyText: copyTextToClipboardSafe
 });
 
 document.getElementById('shareAppMenuBtn')?.addEventListener('click', async () => {
