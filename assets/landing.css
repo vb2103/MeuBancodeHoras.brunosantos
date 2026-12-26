@@ -253,3 +253,7 @@ html, body {
         scroll-behavior: auto !important;
       }
     }
+
+/* Logo horizontal (S encaixado) */
+.sh-logo { height: 24px; width: auto; }
+@media (min-width: 640px) { .sh-logo { height: 28px; } }

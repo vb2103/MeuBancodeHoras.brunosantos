@@ -72,7 +72,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./assets/app.css?v=34" />
+  <link rel="stylesheet" href="./assets/app.css?v=35" />
 
   <!-- Bibliotecas críticas pinadas com SRI (Chart.js e jsPDF carregam sob demanda) -->
   <script defer src="https://unpkg.com/lucide@1.81.0/dist/umd/lucide.min.js" integrity="sha384-I2eWHxO0tZqgUh5VERQyal+mmk2fGHjoqeYV3JjQb2aoe800N7hrumBW5rUGaN+b" crossorigin="anonymous"></script>
@@ -86,11 +86,8 @@
     <div class="sh-modal-panel sh-auth-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-5 sm:p-6 my-auto">
       <div class="sh-auth-header flex items-center justify-between mb-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
-            <i data-lucide="clock-4" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-          </div>
           <div class="min-w-0">
-            <h1 id="authBrandTitle" class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">SaldoHoras</h1>
+            <h1 id="authBrandTitle" class="mb-1.5"><img src="./assets/icons/logo.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo dark:hidden"><img src="./assets/icons/logo-escuro.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo hidden dark:block"></h1>
             <p id="authSubtitle" class="text-xs text-slate-500 dark:text-slate-400 leading-snug">Controle seu banco de horas, folgas e prazos sem planilhas.</p>
           </div>
         </div>
@@ -263,12 +260,9 @@
     <div class="sh-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-3">
       <!-- Marca + Status -->
       <div class="flex items-center gap-3 min-w-0">
-        <div class="sh-brand-icon w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="clock-4" class="w-5 h-5"></i>
-        </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="sh-brand-title text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">SaldoHoras</h1>
+            <h1 class="sh-brand-title shrink-0"><img src="./assets/icons/logo.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo dark:hidden"><img src="./assets/icons/logo-escuro.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo hidden dark:block"></h1>
             <span id="syncBadge" aria-label="Sincronização: Sincronizado agora" title="Sincronizado agora" class="sh-sync-badge sh-mobile-hide inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70">
               <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span id="syncText" class="sh-mobile-hide">Sincronizado agora</span>
@@ -468,7 +462,7 @@
               </button>
               <div class="mt-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                 <button type="button" id="checkUpdatesMenuBtn" role="menuitem" class="w-full py-2 px-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  SaldoHoras v1.1.9 • Verificar atualizações
+                  SaldoHoras v1.1.10 • Verificar atualizações
                 </button>
               </div>
             </div>
