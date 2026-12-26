@@ -193,7 +193,7 @@ function renderGeral() {
       ${line('Ligaram o aviso no celular', `${num(t.com_aviso)} de ${plural(t.contas, 'conta', 'contas')}`)}
       ${line(`Já usam a versão ${escapeHtml(APP_VERSION)}`, `${num(data.resumo.versoes[APP_VERSION])} de ${plural(sum(data.resumo.versoes), 'conta', 'contas')}`)}
     </ul>
-    <p class="sh-pn-note">A versão conta quem abriu o app em 30 dias.${data.usuarios.some((u) => u.fora) ? ' Sua conta e as de teste ficam fora de todos os números.' : ''}</p>
+    <p class="sh-pn-note">A versão conta quem abriu o app em 30 dias.${data.usuarios.some((u) => u.fora) ? ' Sua conta e as de teste ficam fora das contagens; os erros do app incluem os da sua conta.' : ''}</p>
     <h3>Segundo código</h3>
     ${renderFactors()}`;
 }
