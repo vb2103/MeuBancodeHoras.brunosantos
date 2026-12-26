@@ -963,7 +963,7 @@ export function generateExcelXlsxBytes(rows, remainingMap = new Map(), settings 
         ? 'Vencido'
         : typeof b.badge?.daysRemaining === 'number' && b.badge.daysRemaining <= 60
           ? `Vence em ${b.badge.daysRemaining} dias`
-          : 'Prazo longo';
+          : 'Dentro do prazo';
     return [
       { v: formatDateBR(b.date), s: 0 },
       { v: formatCleanEntryTitle(b), s: 0 },
@@ -984,7 +984,7 @@ export function generateExcelXlsxBytes(rows, remainingMap = new Map(), settings 
     { v: formatHHMM(fifoUsedSum), s: 10 },
     { v: formatHHMM(analytics.openRemainingMinutes), s: 10 },
     { v: '', s: 12 },
-    { v: 'Compensação FIFO', s: 12 }
+    { v: 'Usa primeiro o que vence antes', s: 12 }
   ]);
   fifoRows.push([]);
   fifoRows.push([{ v: 'RESUMO DA CONTA', s: 11 }, { v: options.scopeLabel || 'Extrato completo', s: 0 }]);

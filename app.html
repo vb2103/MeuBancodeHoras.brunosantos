@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-version="1.2.0" lang="pt-BR">
+<html data-version="1.3.0" lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
@@ -76,10 +76,10 @@
   <link rel="stylesheet" href="./vendor/fonts/fonts.css?v=1" />
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./assets/app.css?v=36" />
+  <link rel="stylesheet" href="./assets/app.css?v=37" />
 
   <!-- Bibliotecas críticas guardadas no site, com SRI (Chart.js e jsPDF carregam sob demanda) -->
-  <script defer src="./vendor/lucide/1.81.0/lucide.min.js" integrity="sha384-I2eWHxO0tZqgUh5VERQyal+mmk2fGHjoqeYV3JjQb2aoe800N7hrumBW5rUGaN+b"></script>
+  <script defer src="./vendor/lucide/1.81.0/lucide-app.js" integrity="sha384-YpxZccldfEeRNZGRqgA/hJMGmK7jkkFUUKFdt0YtiTEBlnDZRahUxLyEVZA9urB9"></script>
   <script defer src="./vendor/supabase-js/2.119.2/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white transition-colors duration-200">
@@ -300,7 +300,7 @@
             <div class="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 space-y-1">
               <label class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
                 <input type="checkbox" id="exportFilteredOnly" class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                <span>Exportar apenas filtros ativos</span>
+                <span>Só o que está na tela</span>
               </label>
               <span id="exportQuickCountHint" class="block text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">0 registros no recorte</span>
             </div>
@@ -310,7 +310,7 @@
             </button>
             <button type="button" id="exportXmlBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
               <i data-lucide="code-2" class="w-4 h-4 text-amber-500"></i>
-              Arquivo p/ Sistema RH (XML)
+              Arquivo XML
             </button>
             <button type="button" id="exportExcelXmlBtn" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5">
               <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
@@ -452,7 +452,7 @@
               </button>
               <div class="mt-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                 <button type="button" id="checkUpdatesMenuBtn" role="menuitem" class="w-full py-2 px-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  SaldoHoras v1.2.0 • Verificar atualizações
+                  SaldoHoras v1.3.0 • Verificar atualizações
                 </button>
               </div>
             </div>
@@ -1081,7 +1081,7 @@
 
           <div class="sh-email-actions space-y-2 pt-2">
             <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
-              <button type="button" data-copy-target="emailTemplate" data-copy-toast="E-mail copiado!" class="min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-1.5">
+              <button type="button" data-copy-target="emailTemplate" data-copy-toast="E-mail copiado" class="min-h-[44px] py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-1.5">
                 <i data-lucide="copy" class="w-4 h-4 shrink-0"></i>
                 <span>Copiar texto</span>
               </button>
@@ -1122,7 +1122,7 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5 pt-2">
-            <button type="button" data-copy-target="whatsappTemplate" data-copy-toast="Mensagem copiada!" class="sh-touch-h44 flex-1 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-2">
+            <button type="button" data-copy-target="whatsappTemplate" data-copy-toast="Mensagem copiada" class="sh-touch-h44 flex-1 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-2">
               <i data-lucide="copy" class="w-4 h-4"></i>
               Copiar
             </button>
@@ -1438,8 +1438,8 @@
 
       <div class="sh-holidays-body flex-1 min-h-0 flex flex-col overflow-hidden pt-3.5 space-y-3">
         <!-- Controles compactos: Ano + UF + Ícone Sincronizar -->
-        <div class="shrink-0 bg-slate-50 dark:bg-slate-800/70 p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
-          <div class="flex items-center justify-between sm:justify-start gap-2">
+        <div class="shrink-0 bg-slate-50 dark:bg-slate-800/70 p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               <button type="button" id="prevHolidayYearBtn" aria-label="Ano anterior" class="sh-touch-44 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center" title="Ano anterior">
                 <i data-lucide="chevron-left" class="w-4 h-4"></i>
@@ -1454,7 +1454,7 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-2 min-w-0 sm:flex-1 sm:max-w-xs">
+          <div class="flex items-center gap-2 min-w-0">
             <label for="holidayUfSelect" class="sr-only">Estado (UF)</label>
             <select id="holidayUfSelect" class="sh-touch-h44 flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-semibold outline-none"></select>
 
@@ -1797,10 +1797,10 @@
           <h4 class="text-xs font-bold text-slate-900 dark:text-white">Aparelhos conectados e seus dados</h4>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="profileRevokeOthersBtn" class="sh-touch-h44 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-xs font-semibold transition">
-              Desconectar outros dispositivos
+              Desconectar os outros aparelhos
             </button>
             <button type="button" id="profileLogoutGlobalBtn" class="sh-touch-h44 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/70 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition">
-              Sair de todos os dispositivos
+              Sair de todos os aparelhos
             </button>
             <button type="button" id="profileExportJsonBtn" class="sh-touch-h44 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium transition">
               Baixar meus dados (JSON)
@@ -1814,7 +1814,7 @@
       <div class="sh-sheet-footer pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2.5">
         <button type="button" id="profileLogoutLocalBtn" class="sh-touch-h44 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/70 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-          Sair deste navegador
+          Sair da conta
         </button>
         <button type="button" id="closeProfileFooterBtn" class="sh-touch-h44 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
           Fechar
@@ -1862,7 +1862,7 @@
             <strong id="entryDetailCategory" class="font-semibold text-slate-900 dark:text-white">—</strong>
           </div>
           <div id="entryDetailCalcRow" class="py-2.5 flex items-center justify-between gap-3">
-            <span class="text-slate-500 dark:text-slate-400">Cálculo detalhado</span>
+            <span class="text-slate-500 dark:text-slate-400">Conta</span>
             <strong id="entryDetailCalcText" class="font-mono font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums text-right">—</strong>
           </div>
           <div id="entryDetailExpiryRow" class="hidden py-2.5 flex items-center justify-between gap-3">
@@ -2570,7 +2570,7 @@
               <span class="t-acc-chevron shrink-0" aria-hidden="true"><svg class="w-4 h-4 text-slate-400" viewBox="0 0 16 16" fill="none"><path d="M4 6.5L8 10.5L12 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span>
             </button>
             <div id="faqAccBody2" class="t-acc-panel"><div class="t-acc-panel-inner">
-              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Sua conta é individual e protegida para que somente você acesse seus registros. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
+              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Outros usuários não veem nada seu. Para manter o app, registramos em que dia a conta foi usada, o tipo de aparelho, a versão e os erros do app. Quem administra vê isso, seu e-mail e quantos lançamentos você tem, sem abrir lançamentos, horas ou observações. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
             </div></div>
           </div>
 
@@ -2643,6 +2643,39 @@
           </button>
         </form>
       </div>
+    </div>
+  </div>
+
+  <!-- Segundo código, para quem ativou a verificação em duas etapas -->
+  <div id="twoStepModal" role="dialog" aria-modal="true" aria-labelledby="twoStepTitle" class="sh-modal-backdrop t-modal hidden fixed inset-0 z-[60] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="twoStepForm" novalidate class="sh-modal-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+      <div class="space-y-1">
+        <h3 id="twoStepTitle" class="text-sm font-bold text-slate-900 dark:text-white">Digite o segundo código</h3>
+        <p id="twoStepReason" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      </div>
+      <div id="twoStepCodeWrap" class="t-input-wrap">
+        <label for="twoStepCode" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Código do aplicativo autenticador</label>
+        <input id="twoStepCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" class="t-input sh-pn-code" />
+        <p class="t-error-msg" aria-live="polite"></p>
+      </div>
+      <div class="pt-2 flex items-center justify-end gap-2.5">
+        <button type="button" id="twoStepCancelBtn" class="sh-touch-h44 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancelar</button>
+        <button type="submit" id="twoStepSubmitBtn" class="sh-touch-h44 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Confirmar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Painel de quem administra: só a moldura; o conteúdo vem de painel/painel.js -->
+  <div id="adminPanelModal" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle" class="sh-modal-backdrop sh-sheet-backdrop t-modal hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="sh-modal-panel sh-sheet-panel sh-pn bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full p-6 my-auto">
+      <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
+      <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h2 id="adminPanelTitle" class="text-base font-bold text-slate-900 dark:text-white">Painel</h2>
+        <button type="button" id="closeAdminPanelBtn" aria-label="Fechar painel" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="adminPanelBody" class="sh-sheet-body sh-pn-body py-4"></div>
     </div>
   </div>
 

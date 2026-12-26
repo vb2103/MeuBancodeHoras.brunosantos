@@ -11,6 +11,7 @@ import {
   wirePasswordVisibilityToggle
 } from './security.js';
 import { formatHHMM } from './time.js';
+import { passSecondStep } from './two-step.js';
 import { runWithButtonLoading } from './modals.js';
 import {
   clearAllInlineErrors,
@@ -255,8 +256,8 @@ export function createProfileManager(ctx) {
         ctx.setUser(data.user);
       }
       syncProfileHeaderSummary();
-      showProfileAlert('Nome do perfil atualizado com sucesso!', 'success');
-      ctx.showToast('Perfil atualizado!');
+      showProfileAlert('Nome atualizado.', 'success');
+      ctx.showToast('Perfil atualizado');
     });
   });
 
@@ -300,6 +301,11 @@ export function createProfileManager(ctx) {
           return;
         }
 
+        if (!(await passSecondStep('Sua conta tem segundo código. Ele é pedido para trocar o e-mail.'))) {
+          showProfileAlert('O e-mail não foi alterado: faltou o segundo código.', 'warning');
+          return;
+        }
+
         const redirectTo = getAppRedirectUrl();
         const { error: updateErr } = await supabaseClient.auth.updateUser(
           { email: nextEmail },
@@ -317,7 +323,7 @@ export function createProfileManager(ctx) {
           `Solicitação enviada! Confirme no(s) e-mail(s) enviado(s) para concluir a troca para ${nextEmail}.`,
           'success'
         );
-        ctx.showToast('Link de confirmação enviado!');
+        ctx.showToast('Link de confirmação enviado');
       } catch {
         showProfileAlert('Falha de conexão ao solicitar alteração de e-mail.', 'error');
       } finally {
@@ -375,6 +381,11 @@ export function createProfileManager(ctx) {
           return;
         }
 
+        if (!(await passSecondStep('Sua conta tem segundo código. Ele é pedido para trocar a senha.'))) {
+          showProfileAlert('A senha não foi alterada: faltou o segundo código.', 'warning');
+          return;
+        }
+
         // 2. Atualização segura da senha no Supabase Auth
         const { data, error: updateErr } = await supabaseClient.auth.updateUser({
           password: newPwd
@@ -392,13 +403,13 @@ export function createProfileManager(ctx) {
         if (revokeOthers) {
           const { error: revokeErr } = await supabaseClient.auth.signOut({ scope: 'others' });
           sessionMsg = revokeErr
-            ? ' (aviso: não foi possível encerrar sessões remotas)'
-            : ' Outras sessões foram desconectadas.';
+            ? '. Os outros aparelhos continuam conectados.'
+            : '. Os outros aparelhos saíram da conta.';
         }
 
         clearSensitiveInputs();
-        showProfileAlert(`Senha alterada com segurança!${sessionMsg}`, 'success');
-        ctx.showToast('Senha alterada com segurança!');
+        showProfileAlert(`Senha alterada${sessionMsg}`, 'success');
+        ctx.showToast('Senha alterada');
       } catch {
         showProfileAlert('Erro de rede ao alterar a senha. Tente novamente.', 'error');
       }
@@ -424,7 +435,7 @@ export function createProfileManager(ctx) {
         showProfileAlert(mapAuthErrorMessage(error), 'error');
       } else {
         showProfileAlert(`Link de recuperação enviado para ${user.email}.`, 'success');
-        ctx.showToast('E-mail de recuperação enviado!');
+        ctx.showToast('E-mail de recuperação enviado');
       }
     } catch {
       showProfileAlert('Falha de conexão ao enviar e-mail de recuperação.', 'error');
@@ -433,9 +444,9 @@ export function createProfileManager(ctx) {
 
   document.getElementById('profileRevokeOthersBtn').addEventListener('click', async () => {
     const ok = await ctx.confirmDialog({
-      title: 'Desconectar outros dispositivos?',
-      message: 'Todos os outros navegadores e celulares conectados serão desconectados, mantendo apenas esta sessão atual.',
-      confirmText: 'Desconectar outros',
+      title: 'Desconectar os outros aparelhos?',
+      message: 'Sua conta sai de todos os outros celulares e navegadores. Neste aparelho você continua conectado.',
+      confirmText: 'Desconectar',
       cancelText: 'Cancelar',
       variant: 'warning'
     });
@@ -446,18 +457,18 @@ export function createProfileManager(ctx) {
       if (error) {
         showProfileAlert(mapAuthErrorMessage(error), 'error');
       } else {
-        showProfileAlert('Todas as outras sessões foram encerradas com sucesso.', 'success');
-        ctx.showToast('Outras sessões encerradas!');
+        showProfileAlert('Os outros aparelhos saíram da conta.', 'success');
+        ctx.showToast('Os outros aparelhos saíram da conta');
       }
     } catch {
-      showProfileAlert('Erro de conexão ao encerrar sessões remotas.', 'error');
+      showProfileAlert('Sem conexão. Os outros aparelhos continuam conectados.', 'error');
     }
   });
 
   document.getElementById('profileLogoutGlobalBtn').addEventListener('click', async () => {
     const ok = await ctx.confirmDialog({
-      title: 'Sair de todos os dispositivos?',
-      message: `Sua sessão será encerrada aqui (${getLocalDateISO()}) e em qualquer outro navegador ou celular logado na sua conta.`,
+      title: 'Sair de todos os aparelhos?',
+      message: `Sua sessão será encerrada aqui e em qualquer outro navegador ou celular logado na sua conta.`,
       confirmText: 'Sair de tudo',
       cancelText: 'Cancelar',
       variant: 'danger'
@@ -474,7 +485,7 @@ export function createProfileManager(ctx) {
 
   document.getElementById('profileExportJsonBtn').addEventListener('click', () => {
     exportJSONBackup(ctx.getSettings(), ctx.getEntries());
-    ctx.showToast('Backup JSON baixado!');
+    ctx.showToast('Backup baixado');
   });
 
   return {

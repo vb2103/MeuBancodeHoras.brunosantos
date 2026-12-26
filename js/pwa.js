@@ -488,7 +488,7 @@ export function initServiceWorkerUpdates({
     try {
       const reg = swRegistration || (await navigator.serviceWorker.getRegistration?.(scope));
       if (!reg) {
-        onToast?.('Service Worker ainda não registrado nesta aba.');
+        onToast?.('Não deu para verificar agora. Feche e abra o app.');
         return { status: 'unregistered' };
       }
       swRegistration = reg;

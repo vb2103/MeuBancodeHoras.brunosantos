@@ -96,3 +96,33 @@ test('capturas do app: existem, têm texto alternativo e não impedem a instala�
   }
   for (const [img] of html.matchAll(/<img[^>]*assets\/shots\/[^>]*>/g)) assert.match(img, /alt="[^"]{20,}"/);
 });
+
+test('painel: só entra na conta de administrador e não vai para todos os aparelhos', () => {
+  const main = ler('js/main.js');
+  assert.ok(!sw.includes('painel/'), 'painel/ não entra na lista do sw.js');
+  assert.match(main, /import\(`\.\.\/painel\/painel\.js\?v=\$\{APP_VERSION\}`\)/);
+  assert.ok(!ler('app.html').includes('openAdminPanelBtn'), 'o item do menu só existe depois da resposta do banco');
+  const sql = ler('supabase/migrations/008_painel_admin.sql');
+  for (const f of ['usuarios', 'resumo', 'sugestoes', 'resolver']) {
+    const corpo = sql.split(`FUNCTION public.bh_painel_${f}(`)[1].split('$$;')[0];
+    assert.match(corpo, /PERFORM bh_private\.exigir_admin\(\);/, `bh_painel_${f} confere o administrador`);
+  }
+});
+
+test('registro de erros não leva o texto da pessoa', async () => {
+  const { describeError, describePlace } = await import('../js/usage.js');
+  assert.equal(describeError(`Unexpected token 'x', "folga da Ana" is not valid JSON`), `Unexpected token 'x', "…" is not valid JSON`);
+  assert.equal(describeError("não achou 'folga da Ana' de ana@x.com"), "não achou '…' de [e-mail]");
+  assert.equal(describePlace('at f (https://site/pasta/js/main.js?v=1:77:3)'), 'main.js:77');
+  assert.equal(describePlace('sem arquivo'), '');
+});
+
+test('todo ícone usado no app está no arquivo de ícones', () => {
+  const janela = {};
+  new Function('window', `${ler('vendor/lucide/1.81.0/lucide-app.js')}\nwindow.lucide = lucide;`)(janela);
+  const { icons } = janela.lucide;
+  const fontes = ['app.html', 'painel/painel.js', ...fs.readdirSync(new URL('js/', raiz)).map((f) => `js/${f}`)].map(ler).join('\n');
+  const usados = new Set([...fontes.matchAll(/data-lucide=\\?["']([a-z0-9-]+)/g)].map((m) => m[1]).concat('filter', 'alert-triangle'));
+  const faltam = [...usados].filter((n) => !icons[n.split('-').map((p) => p[0].toUpperCase() + p.slice(1)).join('')]);
+  assert.deepEqual(faltam, []);
+});
