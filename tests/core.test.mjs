@@ -1193,3 +1193,12 @@ test('Sair da conta preserva o que foi criado sem conta e a troca de conta limpa
   assert.equal(shared.getItem(`${STORAGE_KEYS.CACHE_PREFIX}user-c`), '{}'); // tem envio pendente
   assert.equal(shared.getItem(STORAGE_KEYS.GUEST_STATE), guest);
 });
+
+test('Página inicial e app informam ícone, nome e manifesto para o atalho na tela de início', () => {
+  for (const file of ['../index.html', '../app.html']) {
+    const html = fs.readFileSync(new URL(file, import.meta.url), 'utf8');
+    assert.match(html, /<link rel="apple-touch-icon" href="\.\/assets\/icons\/icon-192\.png"/);
+    assert.match(html, /<meta name="apple-mobile-web-app-title" content="SaldoHoras"/);
+    assert.match(html, /<link rel="manifest" href="\.\/manifest\.json"/);
+  }
+});
