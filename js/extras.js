@@ -211,12 +211,14 @@ export function formatGoalDays(days) {
 }
 
 /**
- * Quanto falta para a meta. Só conta hora já feita, e desconta as folgas já marcadas.
+ * Quanto falta para a meta. Só conta hora já feita, e desconta as folgas já marcadas
+ * até o dia da meta (todas, se ela não tem dia ou se o dia já passou).
  * As horas da folga saem na ordem de sempre (a que vence antes primeiro): é delas que vem o aviso.
  */
 export function computeGoalProgress(entries, goal, dailyMinutes, todayISO) {
   const needed = Math.round(goal.dias * Math.max(60, Math.round(Number(dailyMinutes) || 480)));
-  const counted = (entries || []).filter((entry) => entry.type === 'debit' || entry.status !== 'planned');
+  const limit = goal.quando && goal.quando >= todayISO ? goal.quando : '9999-12-31';
+  const counted = (entries || []).filter((entry) => entry.status !== 'planned' || (entry.type === 'debit' && entry.date <= limit));
   const { chrono, carryRemainingMap, summary } = computeChronologicalAndFIFO(counted, todayISO);
   const available = summary.projectedMinutes;
   const plannedCredits = (entries || [])

@@ -193,6 +193,10 @@ test('Meta: folga já marcada desconta, e saldo negativo aumenta o que falta', (
   assert.equal(negative.missing, 600);
   assert.equal(negative.done, false);
   assert.equal(formatGoalLine(goal(0.5), negative), 'Faltam 10:00 para seu meio dia de folga');
+  const later = [entry('2026-12-01', 960), entry('2027-01-05', -480, { status: 'planned' })];
+  assert.equal(progress(later, goal(2, { quando: '2027-01-04' })).missing, 0, 'folga marcada para depois da meta não desconta');
+  assert.equal(progress(later, goal(2, { quando: '2027-01-05' })).missing, 480, 'folga até o dia da meta desconta');
+  assert.equal(progress(later, goal(2, { quando: '2026-12-02' })).missing, 480, 'meta com data vencida desconta todas');
 });
 
 test('Meta: avisa só das horas da folga que vencem antes da data, e das já vencidas', () => {
