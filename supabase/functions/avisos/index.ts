@@ -1,11 +1,14 @@
-// Aviso diário de horas perto de vencer. Chamada pela agenda do banco (migração 012).
-// Recebe do banco só o endereço dos aparelhos e a data do vencimento; não lê lançamentos.
+// Aviso diário de horas perto de vencer (migração 012) e lembrete para anotar as horas
+// (migração 015, com {"tipo": "lembrete"}). Chamada pela agenda do banco.
+// Recebe do banco só o endereço dos aparelhos e a data do vencimento ou o período do lembrete.
 import { createKeys, send, type Device, type Keys } from './webpush.ts';
 
-type Row = Device & { user_id: string; aparelho: string; vence: string };
+type Row = Device & { user_id: string; aparelho: string; vence?: string; periodo?: string };
 
 const SITE = 'https://vb2103.github.io/MeuBancodeHoras.brunosantos/';
 const AT_ONCE = 20;
+// Lembrete velho não serve: depois disso o serviço de aviso o descarta
+const REMINDER_TTL = 4 * 3600;
 
 function getApiKey(): string {
   try {
@@ -44,23 +47,25 @@ export async function handle(request: Request): Promise<Response> {
   const secret = request.headers.get('x-aviso-segredo') ?? '';
   if (request.method !== 'POST' || !/^[0-9a-f]{64}$/.test(secret)) return new Response(null, { status: 403 });
   try {
+    const reminder = (await request.json().catch(() => null))?.tipo === 'lembrete';
     const keys = await getKeys(secret);
-    const rows: Row[] = await rpc('bh_aviso_lote', { p_segredo: secret });
+    const rows: Row[] = await rpc(reminder ? 'bh_lembrete_lote' : 'bh_aviso_lote', { p_segredo: secret });
     const dead: string[] = [];
     const reached = new Set<string>();
     const failed = new Set<string>();
 
     for (let i = 0; i < rows.length; i += AT_ONCE) {
       await Promise.all(rows.slice(i, i + AT_ONCE).map(async (row) => {
-        const result = await send(JSON.stringify({ vence: row.vence }), row, keys, SITE);
+        const message = reminder ? { lembrete: row.periodo } : { vence: row.vence };
+        const result = await send(JSON.stringify(message), row, keys, SITE, reminder ? REMINDER_TTL : undefined);
         if (result === 'ok') reached.add(row.user_id);
         else if (result === 'morto') dead.push(row.aparelho);
         else failed.add(row.user_id);
       }));
     }
 
-    // Quem recebeu em pelo menos um aparelho não é avisado de novo
-    const again = [...failed].filter((user) => !reached.has(user));
+    // Quem recebeu em pelo menos um aparelho não é avisado de novo; lembrete perdido não se repete
+    const again = reminder ? [] : [...failed].filter((user) => !reached.has(user));
     if (dead.length || again.length) await rpc('bh_aviso_resultado', { p_segredo: secret, p_mortos: dead, p_repetir: again });
     return Response.json({ avisados: reached.size, removidos: dead.length, repetir: again.length });
   } catch (error) {

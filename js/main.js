@@ -44,6 +44,8 @@ import { createModalManager } from './modals.js';
 import { createPastPlannedCard } from './past-planned.js';
 import { createProfileManager } from './profile.js';
 import { createPushNotices, getExpiryDates } from './push.js';
+import { createReminderPanel } from './lembrete.js';
+import { createTrash } from './lixeira.js';
 import { cancelSecondStep } from './two-step.js';
 import { reportUsage, watchErrors } from './usage.js';
 import { getHolidayNameForDate } from './holidays.js';
@@ -889,7 +891,9 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
 // ==================== MODAIS PRÓPRIOS & TRANSAÇÕES ====================
 /** Folga sugerida pelo aviso de vencimento, ou null. */
 let suggestedLeave = null;
-let pushNotices = null; // criado mais abaixo, antes de a conta abrir
+let pushNotices = null; // criados mais abaixo, antes de a conta abrir
+let reminderPanel = null;
+let trash = null;
 
 const getAccountKey = () => currentUser?.id || 'guest';
 
@@ -3930,6 +3934,7 @@ authController = setupAuth({
     profile.resetForSignOut();
     removeAdminMenuItem();
     syncPushNoticesUI();
+    trash.reset();
     modals.closeAllModals();
     destroyCharts();
     closeUserMenu();
@@ -3952,6 +3957,7 @@ authController = setupAuth({
   async onSessionReady(user, meta = {}) {
     currentUser = user;
     removeAdminMenuItem();
+    void trash.start().catch(() => null);
     const storedGuest = loadGuestState();
     // Vale mesmo para quem saiu do modo teste por "Voltar para tela de login"
     const wasGuest = isGuestMode || isGuestModeActive() || storedGuest.entries.some((item) => !item.isDemo)
@@ -4151,6 +4157,7 @@ function syncPushNoticesUI() {
   btn.classList.toggle('hidden', !pushNotices?.isAvailable());
   btn.setAttribute('aria-checked', String(on));
   document.getElementById('pushNoticesBadge').textContent = on ? 'Ligado' : 'Desligado';
+  reminderPanel?.syncMenu();
 }
 
 document.getElementById('pushNoticesMenuBtn')?.addEventListener('click', async () => {
@@ -4163,6 +4170,41 @@ document.getElementById('pushNoticesMenuBtn')?.addEventListener('click', async (
   } else if (PUSH_NOTICE_TOASTS[result]) {
     showToast(PUSH_NOTICE_TOASTS[result]);
   }
+});
+
+reminderPanel = createReminderPanel({ push: pushNotices, modals, showToast, openInstallGuide: openIosInstallModal });
+document.getElementById('reminderMenuBtn')?.addEventListener('click', () => {
+  closeUserMenu();
+  reminderPanel.open();
+});
+
+// Toque na notificação com o app já aberto: vai para o lançamento, sem atropelar uma janela em uso
+navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+  if (data?.type !== 'ATALHO' || modals.hasOpenModal()) return;
+  pendingUrlShortcut = data.shortcut;
+  if (hasActiveWorkspace()) consumePendingUrlShortcut();
+});
+
+// ==================== LIXEIRA ====================
+trash = createTrash({
+  client: cloud.supabaseClient,
+  modals,
+  showToast,
+  getUserId: () => currentUser?.id || null,
+  getEntries: () => entries,
+  getKnownEntries: () => [...entries, ...archivedCycles.flatMap((cycle) => cycle.entries || [])],
+  isArchivedId: isArchivedEntryId,
+  isNetworkError: isLikelyNetworkError,
+  refresh: () => refreshFromCloud({ force: true }),
+  describe: (entry) => describeEntry({ ...entry, title: '' }),
+  formatHours: (minutes) => formatVisibleHHMM(minutes),
+  confirm: modals.confirmDialog,
+  recreate: restoreDeletedEntry,
+  saveEdit: modalContext.saveEntry
+});
+document.getElementById('openTrashBtn')?.addEventListener('click', () => {
+  closeUserMenu();
+  trash.open();
 });
 
 window.addEventListener('online', async () => {

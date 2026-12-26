@@ -363,6 +363,11 @@
                 <i data-lucide="history" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
                 <span class="truncate">Ciclos</span>
               </button>
+
+              <button type="button" id="openTrashBtn" role="menuitem" class="hidden sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
+                <i data-lucide="trash-2" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                <span class="truncate">Lixeira</span>
+              </button>
             </div>
 
             <!-- Grupo: Aplicativo -->
@@ -386,6 +391,12 @@
                 <i data-lucide="bell" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
                 <span class="truncate">Avisar antes de vencer</span>
                 <span id="pushNoticesBadge" class="ml-auto px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Desligado</span>
+              </button>
+
+              <button type="button" id="reminderMenuBtn" role="menuitem" class="hidden sh-touch-h44 w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
+                <i data-lucide="clock" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                <span class="truncate">Lembrete</span>
+                <span id="reminderBadge" class="ml-auto px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Desligado</span>
               </button>
 
               <button type="button" id="openShortcutsBtn" role="menuitem" class="sh-mobile-hide w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 transition">
@@ -2495,6 +2506,69 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: LEMBRETE PARA ANOTAR AS HORAS ==================== -->
+  <div id="reminderModal" role="dialog" aria-modal="true" aria-labelledby="reminderModalTitle" class="sh-modal-backdrop sh-sheet-backdrop t-modal hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 my-auto">
+      <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
+      <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 id="reminderModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Lembrete para anotar</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Para não esquecer de lançar as horas</p>
+        </div>
+        <button type="button" id="closeReminderBtn" aria-label="Fechar lembrete" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="sh-sheet-body py-4 space-y-4">
+        <div id="reminderDaysWrap" class="t-input-wrap">
+          <p id="reminderDaysLabel" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Em quais dias?</p>
+          <div class="sh-fc-days" role="group" aria-labelledby="reminderDaysLabel">
+            <button type="button" data-reminder-day="0" aria-pressed="false" aria-label="Domingo">Dom</button>
+            <button type="button" data-reminder-day="1" aria-pressed="false" aria-label="Segunda-feira">Seg</button>
+            <button type="button" data-reminder-day="2" aria-pressed="false" aria-label="Terça-feira">Ter</button>
+            <button type="button" data-reminder-day="3" aria-pressed="false" aria-label="Quarta-feira">Qua</button>
+            <button type="button" data-reminder-day="4" aria-pressed="false" aria-label="Quinta-feira">Qui</button>
+            <button type="button" data-reminder-day="5" aria-pressed="false" aria-label="Sexta-feira">Sex</button>
+            <button type="button" data-reminder-day="6" aria-pressed="false" aria-label="Sábado">Sáb</button>
+          </div>
+          <p class="t-error-msg" role="alert"></p>
+        </div>
+        <div>
+          <label for="reminderHour" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">A que horas? (horário de Brasília)</label>
+          <select id="reminderHour" class="sh-touch-h44 w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+        <p id="reminderQuestion" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">No máximo uma por dia. Se você já tiver lançado algo no dia, ela não aparece.</p>
+      </div>
+
+      <div class="sh-sheet-footer sh-fc-footer pt-3 border-t border-slate-100 dark:border-slate-800">
+        <button type="button" id="reminderOffBtn" class="hidden sh-touch-h44 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">Desligar</button>
+        <button type="button" id="reminderSaveBtn" class="sh-touch-h44 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Ligar lembrete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LIXEIRA ==================== -->
+  <div id="trashModal" role="dialog" aria-modal="true" aria-labelledby="trashModalTitle" class="sh-modal-backdrop sh-sheet-backdrop t-modal hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-xl p-6 my-auto">
+      <div aria-hidden="true" class="sh-mobile-only w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0"></div>
+      <div class="sh-sheet-header flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 id="trashModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Lixeira</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">O que foi excluído ou alterado nos últimos 90 dias</p>
+        </div>
+        <button type="button" id="closeTrashBtn" aria-label="Fechar lixeira" class="sh-sheet-close-btn sh-touch-44 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="sh-sheet-body py-4">
+        <div id="trashList" role="status"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: INSTALAR NO CELULAR (iOS / GUIA 2 PASSOS) ==================== -->
   <div id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle" class="sh-modal-backdrop sh-sheet-backdrop t-modal hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="sh-modal-panel sh-sheet-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 my-auto">
@@ -2584,7 +2658,7 @@
               <span class="t-acc-chevron shrink-0" aria-hidden="true"><svg class="w-4 h-4 text-slate-400" viewBox="0 0 16 16" fill="none"><path d="M4 6.5L8 10.5L12 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span>
             </button>
             <div id="faqAccBody2" class="t-acc-panel"><div class="t-acc-panel-inner">
-              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Outros usuários não veem nada seu. Para manter o app, registramos em que dia a conta foi usada, o tipo de aparelho, a versão e os erros do app. Quem administra vê isso, seu e-mail e quantos lançamentos você tem, sem abrir lançamentos, horas ou observações. Se você ligar o aviso de vencimento, guardamos o endereço de aviso do aparelho e as datas em que há horas para vencer, até você desligar. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
+              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Outros usuários não veem nada seu. Para manter o app, registramos em que dia a conta foi usada, o tipo de aparelho, a versão e os erros do app. Quem administra vê isso, seu e-mail e quantos lançamentos você tem, sem abrir lançamentos, horas ou observações. Se você ligar o aviso de vencimento, guardamos o endereço de aviso do aparelho e as datas em que há horas para vencer; se ligar o lembrete, o endereço, os dias e a hora escolhidos, até você desligar. O que você exclui ou altera fica 90 dias na sua lixeira, que só você vê no app. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
             </div></div>
           </div>
 

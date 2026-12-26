@@ -17,9 +17,11 @@
 - `js/charts.js`: Gráficos Chart.js em `HH:MM` adaptados ao tema.
 - `js/export.js` e `js/export-modal.js`: Exportação PDF, CSV, Excel, JSON com validação rigorosa. Só são baixados quando a pessoa exporta ou importa.
 - `js/messages.js`: Textos de e-mail e WhatsApp para o RH e cópia para a área de transferência.
-- `js/push.js`: Aviso no celular antes de as horas vencerem (liga, desliga e reenvia as datas quando mudam). Só vão para a nuvem o endereço do aparelho e as datas.
 - `js/quick-entry.js`: Último ponto usado (guardado só no aparelho, por conta) e "Repetir o último".
 - `js/past-planned.js`: Cartão "Você tirou essa folga?", para previstos cuja data já passou. Só a pessoa confirma, muda ou exclui.
+- `js/push.js`: Aviso no celular antes de as horas vencerem (liga, desliga e reenvia as datas quando mudam) e cadastro do lembrete. Só vão para a nuvem o endereço do aparelho, as datas e os dias e a hora do lembrete.
+- `js/lembrete.js`: Janela do lembrete para anotar as horas (dias da semana e hora cheia).
+- `js/lixeira.js`: Lixeira de 90 dias. Recuperar usa a gravação normal do app (`restoreDeletedEntry` e `saveEntry`), nunca grava direto.
 - `js/usage.js`: Registro mínimo de manutenção (dia de uso e erros do app), sem lançamentos, horas nem texto da pessoa.
 - `js/two-step.js`: Segundo código (aplicativo autenticador), pedido no painel e ao trocar senha ou e-mail de quem o ativou.
 - `painel/painel.js`: Painel de quem administra. Fica fora de `js/` e da lista do `sw.js` de propósito: só é baixado na conta de administrador. O acesso é decidido no banco (migração 008), nunca na tela.
@@ -39,6 +41,11 @@
 - **Chaves e segredo:** nascem no próprio banco (`bh_private.aviso_config`) e nunca saem dele. Trocar as chaves desliga o aviso de todo mundo até cada um abrir o app.
 - **Regra de privacidade:** a notificação leva só a data; horas, títulos e saldo nunca entram.
 - **Parar:** `SELECT cron.unschedule('avisos-vencimento')`.
+- **Lembrete para anotar (migração 015):** usa o mesmo aparelho e a mesma função, com `{"tipo": "lembrete"}`. A agenda roda de hora em hora e só chama a função se houver alguém para lembrar. Vencimento e lembrete são escolhas separadas no mesmo aparelho: quem desligar um não pode apagar o outro. Parar: `SELECT cron.unschedule('lembretes')`.
+
+## Lixeira (migração 016)
+- Um gatilho em `bh_entries` guarda em `bh_lixeira` como o lançamento estava antes de ser excluído ou alterado: 90 dias, no máximo 300 por conta, cada um lê só o seu e ninguém escreve direto.
+- **Encerrar ciclo não pode ir para a lixeira**, senão recuperar contaria as horas em dobro. `bh_virar_ciclo` avisa o gatilho com `bh.virando_ciclo`; quem recriar essa função precisa manter a marca. A tela também esconde o que já está num ciclo encerrado.
 
 ## Regras de Ouro
 1. **Precisão em Minutos (`HH:MM`) & Tudo Vira Banco de Horas:** Realizar todos os cálculos em minutos inteiros (sem valores financeiros/monetários) e enviar `minutes` (`NOT NULL`) e `daily_minutes` (`NOT NULL`) em todos os upserts no Supabase. Para **SINDPD-SP** e perfis vinculados, feriado trabalhado vale **`1.4x` (`+40%` em horas)**: `01:00` = `01:24` e `08:00` = `11:12`.

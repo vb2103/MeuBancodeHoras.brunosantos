@@ -19,7 +19,8 @@ export const STORAGE_KEYS = {
   GUEST_ACTIVE: 'saldohoras_guest_active_v1',
   GUEST_BANNER_DISMISSED: 'saldohoras_guest_banner_dismissed_v1',
   PENDING_PRESET: 'saldohoras_pending_preset_v1',
-  PUSH_NOTICES: 'saldohoras_avisos_v1'
+  PUSH_NOTICES: 'saldohoras_avisos_v1',
+  REMINDER: 'saldohoras_lembrete_v1'
 };
 
 /**

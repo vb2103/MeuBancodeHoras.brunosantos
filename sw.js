@@ -40,6 +40,8 @@ const APP_SHELL_ASSETS = [
   './js/profile.js',
   './js/push.js',
   './js/quick-entry.js',
+  './js/lembrete.js',
+  './js/lixeira.js',
   './js/two-step.js',
   './js/usage.js',
   './js/app.js',
@@ -148,14 +150,18 @@ function describeExpiry(dateISO, now = new Date()) {
 }
 
 self.addEventListener('push', (event) => {
-  let dateISO = '';
+  let data = null;
   try {
-    dateISO = event.data?.json()?.vence;
+    data = event.data?.json();
   } catch { /* mostra o texto geral */ }
-  event.waitUntil(self.registration.showNotification('Horas perto de vencer', {
-    body: describeExpiry(dateISO),
+  const reminder = data?.lembrete;
+  const title = reminder
+    ? (reminder === 'semana' ? 'Fez hora extra nesta semana?' : 'Fez hora extra hoje?')
+    : 'Horas perto de vencer';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: reminder ? 'Toque para anotar.' : describeExpiry(data?.vence),
     lang: 'pt-BR',
-    tag: 'vencimento',
+    tag: reminder ? 'lembrete' : 'vencimento',
     icon: './assets/icons/icon-192.png',
     badge: './assets/icons/aviso-96.png'
   }));
@@ -163,11 +169,16 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const shortcut = event.notification.tag === 'lembrete' ? 'ganho' : '';
   event.waitUntil((async () => {
     const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const app = open.find((client) => /\/app\.html$/.test(new URL(client.url).pathname));
-    if (app) return app.focus();
-    return self.clients.openWindow('./app.html');
+    if (app) {
+      // App já aberto: ele mesmo abre o lançamento, sem recarregar e perder o que estiver na tela
+      if (shortcut) app.postMessage({ type: 'ATALHO', shortcut });
+      return app.focus();
+    }
+    return self.clients.openWindow(shortcut ? `./app.html?atalho=${shortcut}` : './app.html');
   })());
 });
 

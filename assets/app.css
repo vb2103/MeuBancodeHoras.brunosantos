@@ -2515,3 +2515,42 @@ html.dark .sh-fa-answers button { border-color: #334155; color: #cbd5e1; }
 html.dark .sh-fa-answers button:hover { background: #1e293b; }
 html.dark .sh-fa-answers button:first-child { border-color: #4f46e5; color: #ffffff; }
 html.dark .sh-fa-answers button:first-child:hover { background: #4338ca; }
+
+/* ==================== Lembrete e lixeira ==================== */
+.sh-fc-days { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 2px; }
+.sh-fc-days button, .sh-fc-btn {
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+}
+.sh-fc-days button[aria-pressed='true'] { border-color: #4f46e5; background: #eef2ff; color: #4338ca; }
+.sh-fc-footer { display: flex; gap: 0.625rem; }
+.sh-fc-footer button { flex: 1; }
+
+.sh-fc-btn { flex-shrink: 0; padding: 0 0.875rem; border-color: #c7d2fe; color: #4338ca; }
+.sh-fc-btn:hover { background: #eef2ff; }
+.sh-fc-empty { display: grid; justify-items: center; gap: 0.75rem; padding: 2rem 1rem; text-align: center; font-size: 0.8125rem; color: #475569; }
+.sh-fc-day + .sh-fc-day { margin-top: 1.25rem; }
+.sh-fc-day h3 { font-size: 0.8125rem; font-weight: 700; color: #0f172a; }
+.sh-fc-day li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0; }
+.sh-fc-day li + li { border-top: 1px solid #e2e8f0; }
+.sh-fc-day li > div { min-width: 0; font-size: 0.75rem; color: #475569; }
+.sh-fc-day .sh-fc-title { font-size: 0.8125rem; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; }
+.sh-fc-meta { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#trashModal[aria-busy='true'] .sh-fc-btn { opacity: 0.6; }
+#confirmMessage { white-space: pre-line; overflow-wrap: anywhere; }
+
+html.dark .sh-fc-days button { border-color: #334155; color: #cbd5e1; }
+html.dark .sh-fc-days button[aria-pressed='true'] { border-color: #818cf8; background: rgba(79, 70, 229, 0.25); color: #c7d2fe; }
+html.dark .sh-fc-btn { border-color: #4338ca; color: #c7d2fe; }
+html.dark .sh-fc-btn:hover { background: rgba(79, 70, 229, 0.25); }
+html.dark .sh-fc-empty, html.dark .sh-fc-day li > div { color: #94a3b8; }
+html.dark .sh-fc-day h3, html.dark .sh-fc-day .sh-fc-title { color: #f8fafc; }
+html.dark .sh-fc-day li + li { border-color: #1e293b; }
+
+@media (max-width: 351px) {
+  .sh-fc-days { grid-template-columns: repeat(4, 1fr); }
+}
