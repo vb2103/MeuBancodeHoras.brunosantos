@@ -115,15 +115,16 @@ self.addEventListener('message', (event) => {
 });
 
 // Aviso de vencimento: chega só a data; o texto é montado aqui para valer mesmo se chegar atrasado
+// O aviso junta todas as datas próximas da conta e cita a primeira
 function describeExpiry(dateISO, now = new Date()) {
   const [year, month, day] = String(dateISO).split('-').map(Number);
   const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
   if (!Number.isFinite(days)) return 'Você tem horas perto de vencer. Abra para ver.';
   if (days < 0) return 'Você tem horas que passaram do prazo. Elas continuam no seu saldo.';
-  if (days === 0) return 'Você tem horas que vencem hoje. Abra para agendar a folga.';
-  if (days === 1) return 'Você tem horas que vencem amanhã. Abra para agendar a folga.';
+  if (days === 0) return 'Você tem horas que começam a vencer hoje. Abra para agendar a folga.';
+  if (days === 1) return 'Você tem horas que começam a vencer amanhã. Abra para agendar a folga.';
   const label = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
-  return `Você tem horas que vencem em ${days} dias, no dia ${label}. Abra para agendar a folga.`;
+  return `Você tem horas que começam a vencer em ${days} dias, no dia ${label}. Abra para agendar a folga.`;
 }
 
 self.addEventListener('push', (event) => {

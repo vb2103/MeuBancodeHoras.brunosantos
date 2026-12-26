@@ -1,0 +1,3 @@
+# A agenda do banco chama esta função com um segredo próprio, sem conta de usuário
+[functions.avisos]
+verify_jwt = false
