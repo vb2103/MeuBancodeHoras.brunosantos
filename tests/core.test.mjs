@@ -1186,8 +1186,9 @@ test('Sair da conta preserva o que foi criado sem conta e a troca de conta limpa
     [`${STORAGE_KEYS.CACHE_PREFIX}user-c`]: '{}',
     [`${STORAGE_KEYS.QUEUE_PREFIX}user-c`]: '[{"type":"delete","id":"x"}]'
   });
-  assert.equal(removeOtherAccountsData('user-b', shared), 2);
+  assert.equal(removeOtherAccountsData('user-b', shared), 1);
   assert.equal(shared.getItem(`${STORAGE_KEYS.CACHE_PREFIX}user-a`), null);
+  assert.equal(shared.getItem(`${STORAGE_KEYS.CYCLES_PREFIX}user-a`), cycles); // pode ser a única cópia
   assert.equal(shared.getItem(`${STORAGE_KEYS.CACHE_PREFIX}user-b`), '{}');
   assert.equal(shared.getItem(`${STORAGE_KEYS.CACHE_PREFIX}user-c`), '{}'); // tem envio pendente
   assert.equal(shared.getItem(STORAGE_KEYS.GUEST_STATE), guest);

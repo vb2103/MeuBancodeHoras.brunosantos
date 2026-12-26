@@ -3055,8 +3055,11 @@ document.getElementById('guestMigrationPrimaryBtn')?.addEventListener('click', a
     if (guestCycles.length > 0) {
       archivedCycles = mergeArchivedCycles(guestCycles, archivedCycles);
       saveArchivedCycles(user.id, archivedCycles);
-      await saveArchivedCyclesToCloud(user.id, archivedCycles);
-      saveArchivedCycles('guest', []);
+      // Garante que a linha da conta existe, senão a atualização não grava nada
+      await saveSettingsToCloud(user.id, settings, setSyncStatus);
+      const { cloudSynced } = await saveArchivedCyclesToCloud(user.id, archivedCycles);
+      // Sem confirmação da nuvem, a cópia do aparelho fica
+      if (cloudSynced) saveArchivedCycles('guest', []);
     }
     clearGuestState();
     isGuestMode = false;

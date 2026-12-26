@@ -247,16 +247,15 @@ function collectGuestKeysToKeep(storage) {
 }
 
 /**
- * Ao entrar numa conta, remove as cópias locais de OUTRAS contas. Quem tem alteração
- * ainda não enviada fica intacto.
+ * Ao entrar numa conta, remove a cópia dos lançamentos de OUTRAS contas (o original está na nuvem).
+ * Ciclos arquivados ficam, pois podem existir só no aparelho; quem tem envio pendente fica intacto.
  */
 export function removeOtherAccountsData(userId, storage = globalThis.localStorage) {
   if (!userId || !storage) return 0;
-  const prefixes = [STORAGE_KEYS.CACHE_PREFIX, STORAGE_KEYS.CYCLES_PREFIX];
+  const prefix = STORAGE_KEYS.CACHE_PREFIX;
   try {
     const toRemove = collectUserStorageKeysToClear(storage).filter((key) => {
-      const prefix = prefixes.find((item) => key.startsWith(item));
-      if (!prefix) return false;
+      if (!key.startsWith(prefix)) return false;
       const owner = key.slice(prefix.length);
       return owner !== userId && owner !== 'guest' && !storage.getItem(`${STORAGE_KEYS.QUEUE_PREFIX}${owner}`);
     });
