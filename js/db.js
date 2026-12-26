@@ -50,7 +50,7 @@ export function createDefaultSettings(userName = '') {
   return {
     userName,
     dailyMinutes: 480,
-    expiryDays: 180,
+    expiryDays: 120,
     managerEmail: '',
     managerPhone: '',
     unionMode: 'sector',
