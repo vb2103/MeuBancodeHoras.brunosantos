@@ -455,7 +455,7 @@ export function createModalManager(ctx) {
 
   function setDurationParts(totalMinutes) {
     const safeMins = Math.max(0, Math.round(Number(totalMinutes) || 0));
-    const hh = Math.min(300, Math.floor(safeMins / 60));
+    const hh = Math.min(999, Math.floor(safeMins / 60));
     const mm = safeMins % 60;
     document.getElementById('entryHoursPart').value = String(hh).padStart(2, '0');
     document.getElementById('entryMinutesPart').value = String(mm).padStart(2, '0');
@@ -526,7 +526,7 @@ export function createModalManager(ctx) {
     customBox.classList.toggle('hidden', type !== 'credit' || preset !== 'custom');
     customBox.classList.toggle('flex', type === 'credit' && preset === 'custom');
 
-    const hh = Math.min(300, Math.max(0, parseInt(document.getElementById('entryHoursPart').value, 10) || 0));
+    const hh = Math.min(999, Math.max(0, parseInt(document.getElementById('entryHoursPart').value, 10) || 0));
     const mm = Math.min(59, Math.max(0, parseInt(document.getElementById('entryMinutesPart').value, 10) || 0));
     const baseMins = hh * 60 + mm;
     syncDurationQuickChipsSelection(baseMins);
@@ -650,12 +650,14 @@ export function createModalManager(ctx) {
     const presetSel = document.getElementById('entryRulePreset');
     if (isEditing && data?.multiplier) {
       const mult = Number(data.multiplier);
+      // Compara como número: o valor "2.0" da lista não é igual ao texto "2"
+      const fixedOption = Array.from(presetSel.options).find((opt) => Number.parseFloat(opt.value) === mult);
       if (data.category === 'holiday' && mult === Number(settings.holidayMultiplier)) {
         presetSel.value = 'union_holiday';
       } else if (data.category === 'overtime' && mult === Number(settings.overtimeMultiplier)) {
         presetSel.value = 'union_overtime';
-      } else if ([1, 1.4, 1.5, 2].includes(mult)) {
-        presetSel.value = String(mult);
+      } else if (fixedOption) {
+        presetSel.value = fixedOption.value;
       } else {
         presetSel.value = 'custom';
         document.getElementById('entryCustomMultiplier').value = mult;
@@ -792,7 +794,7 @@ export function createModalManager(ctx) {
     });
     input.addEventListener('blur', () => {
       const val = parseInt(input.value, 10) || 0;
-      const clamped = id === 'entryHoursPart' ? Math.min(300, Math.max(0, val)) : Math.min(59, Math.max(0, val));
+      const clamped = id === 'entryHoursPart' ? Math.min(999, Math.max(0, val)) : Math.min(59, Math.max(0, val));
       input.value = String(clamped).padStart(2, '0');
       updateEntryComputedPreview();
     });

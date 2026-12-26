@@ -170,6 +170,8 @@ export function createProfileManager(ctx) {
   }
 
   function openProfileModal(defaultTab = 'perfil') {
+    // Sem conta não há perfil: o "Sair" desta tela apagaria dados do aparelho
+    if (!ctx.getUser()) return;
     ctx.captureLastFocus();
     clearAllInlineErrors(modal);
     syncProfileHeaderSummary();

@@ -9,6 +9,7 @@ import {
   formatPendingLogoutWarning,
   loadPendingRulePreset,
   parseAndCleanAppLaunchUrl,
+  removeOtherAccountsData,
   parseAndCleanShortcutUrl,
   savePendingRulePreset
 } from '../js/pwa.js';
@@ -1161,4 +1162,34 @@ test('sessão que cai sozinha preserva a fila não enviada; sair por vontade pr�
   await clearClientUserStorage({ local: loggedOut, session: null, idb: null });
   assert.equal(loggedOut.length, 0);
   assert.equal(countStoredPendingOps(loggedOut), 0);
+});
+
+test('Sair da conta preserva o que foi criado sem conta e a troca de conta limpa só a conta anterior', async () => {
+  const guest = JSON.stringify({ entries: [{ id: 'g1', minutes: 60 }] });
+  const cycles = JSON.stringify([{ id: 'c1' }]);
+  const local = createMemoryStorage({
+    [STORAGE_KEYS.GUEST_STATE]: guest,
+    [STORAGE_KEYS.GUEST_ACTIVE]: '1',
+    [`${STORAGE_KEYS.CYCLES_PREFIX}guest`]: cycles,
+    [`${STORAGE_KEYS.CACHE_PREFIX}user-a`]: '{}'
+  });
+  await clearClientUserStorage({ local, session: null, idb: null });
+  assert.equal(local.getItem(STORAGE_KEYS.GUEST_STATE), guest);
+  assert.equal(local.getItem(`${STORAGE_KEYS.CYCLES_PREFIX}guest`), cycles);
+  assert.equal(local.length, 2);
+
+  const shared = createMemoryStorage({
+    [STORAGE_KEYS.GUEST_STATE]: guest,
+    [`${STORAGE_KEYS.CACHE_PREFIX}user-a`]: '{}',
+    [`${STORAGE_KEYS.CYCLES_PREFIX}user-a`]: cycles,
+    [`${STORAGE_KEYS.CACHE_PREFIX}user-b`]: '{}',
+    [`${STORAGE_KEYS.CACHE_PREFIX}user-c`]: '{}',
+    [`${STORAGE_KEYS.QUEUE_PREFIX}user-c`]: '[{"type":"delete","id":"x"}]'
+  });
+  assert.equal(removeOtherAccountsData('user-b', shared), 1);
+  assert.equal(shared.getItem(`${STORAGE_KEYS.CACHE_PREFIX}user-a`), null);
+  assert.equal(shared.getItem(`${STORAGE_KEYS.CYCLES_PREFIX}user-a`), cycles); // pode ser a única cópia
+  assert.equal(shared.getItem(`${STORAGE_KEYS.CACHE_PREFIX}user-b`), '{}');
+  assert.equal(shared.getItem(`${STORAGE_KEYS.CACHE_PREFIX}user-c`), '{}'); // tem envio pendente
+  assert.equal(shared.getItem(STORAGE_KEYS.GUEST_STATE), guest);
 });

@@ -1,4 +1,5 @@
 import { setupAuth } from './auth.js';
+import * as pwa from './pwa.js';
 import { destroyCharts, renderCharts } from './charts.js';
 import { APP_PUBLIC_URL, APP_VERSION, ENTRY_CATEGORIES, STORAGE_KEYS, escapeHtml, formatDateBR, getLocalDateISO } from './config.js';
 import { commitCycleRollover, computeCycleCarryOver, loadArchivedCycles, mergeArchivedCycles, saveArchivedCycles } from './cycles.js';
@@ -2630,7 +2631,7 @@ function renderCyclesModal() {
             </div>
             <div class="shrink-0 text-right">
               <span class="font-mono text-xs sm:text-sm font-extrabold tabular-nums ${balCls}">${formatVisibleHHMM(bal, true)}</span>
-              <span class="block text-[11px] text-slate-400">${c.entriesCount || 0} reg.</span>
+              <span class="block text-[11px] text-slate-400">${Number(c.entriesCount) || 0} reg.</span>
             </div>
           </button>
         `;
@@ -3050,6 +3051,16 @@ document.getElementById('guestMigrationPrimaryBtn')?.addEventListener('click', a
       await upsertEntriesBatchToCloud(user.id, toInsert, setSyncStatus);
       entries = [...entries, ...toInsert];
     }
+    const guestCycles = loadArchivedCycles('guest');
+    if (guestCycles.length > 0) {
+      archivedCycles = mergeArchivedCycles(guestCycles, archivedCycles);
+      saveArchivedCycles(user.id, archivedCycles);
+      // Garante que a linha da conta existe, senão a atualização não grava nada
+      await saveSettingsToCloud(user.id, settings, setSyncStatus);
+      const { cloudSynced } = await saveArchivedCyclesToCloud(user.id, archivedCycles);
+      // Sem confirmação da nuvem, a cópia do aparelho fica
+      if (cloudSynced) saveArchivedCycles('guest', []);
+    }
     clearGuestState();
     isGuestMode = false;
     syncGuestModeUI();
@@ -3067,6 +3078,7 @@ document.getElementById('guestMigrationPrimaryBtn')?.addEventListener('click', a
 
 document.getElementById('guestMigrationSecondaryBtn')?.addEventListener('click', () => {
   clearGuestState();
+  saveArchivedCycles('guest', []);
   isGuestMode = false;
   syncGuestModeUI();
   closeGuestMigrationModal();
@@ -3112,6 +3124,13 @@ authController = setupAuth({
   onAuthModalOpen: (info) => syncAuthPresetNoticeUI(info),
   shouldRestoreGuest: () => isGuestModeActive(),
   onEnterGuestMode: () => enterGuestMode(),
+  onConfirmLinkAccount: (email) => modals.confirmDialog({
+    title: 'Entrar nesta conta?',
+    message: `Este link abre a conta ${email}. Continue somente se essa conta for sua e se foi você que pediu o link.`,
+    confirmText: 'Entrar nesta conta',
+    cancelText: 'Cancelar',
+    variant: 'warning'
+  }),
   onUserUpdated(user) {
     currentUser = user;
     updateHeaderUserInfo();
@@ -3179,8 +3198,12 @@ authController = setupAuth({
   },
   async onSessionReady(user, meta = {}) {
     currentUser = user;
-    const wasGuest = isGuestMode || isGuestModeActive();
-    const guestStateSnapshot = wasGuest ? loadGuestState() : null;
+    const storedGuest = loadGuestState();
+    // Vale mesmo para quem saiu do modo teste por "Voltar para tela de login"
+    const wasGuest = isGuestMode || isGuestModeActive() || storedGuest.entries.some((item) => !item.isDemo);
+    const guestStateSnapshot = wasGuest ? storedGuest : null;
+    // Via namespace: um pwa.js antigo ainda em cache não impede o app de abrir
+    pwa.removeOtherAccountsData?.(user.id);
     isGuestMode = false;
     setSyncStatus('saving');
     let loadedSuccessfully = false;

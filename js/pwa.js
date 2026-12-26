@@ -229,11 +229,49 @@ export function collectUserStorageKeysToClear(storage) {
   return keys;
 }
 
+// Lançamentos e ciclos criados sem conta nunca foram para a nuvem: sair da conta não pode apagá-los
+function collectGuestKeysToKeep(storage) {
+  const kept = new Set();
+  const read = (key) => {
+    try {
+      return JSON.parse(storage.getItem(key) || 'null');
+    } catch {
+      return null;
+    }
+  };
+  const state = read(STORAGE_KEYS.GUEST_STATE);
+  if (state?.entries?.some((item) => item && !item.isDemo)) kept.add(STORAGE_KEYS.GUEST_STATE);
+  const cyclesKey = `${STORAGE_KEYS.CYCLES_PREFIX}guest`;
+  if (read(cyclesKey)?.length > 0) kept.add(cyclesKey);
+  return kept;
+}
+
+/**
+ * Ao entrar numa conta, remove a cópia dos lançamentos de OUTRAS contas (o original está na nuvem).
+ * Ciclos arquivados ficam, pois podem existir só no aparelho; quem tem envio pendente fica intacto.
+ */
+export function removeOtherAccountsData(userId, storage = globalThis.localStorage) {
+  if (!userId || !storage) return 0;
+  const prefix = STORAGE_KEYS.CACHE_PREFIX;
+  try {
+    const toRemove = collectUserStorageKeysToClear(storage).filter((key) => {
+      if (!key.startsWith(prefix)) return false;
+      const owner = key.slice(prefix.length);
+      return owner !== userId && owner !== 'guest' && !storage.getItem(`${STORAGE_KEYS.QUEUE_PREFIX}${owner}`);
+    });
+    toRemove.forEach((key) => storage.removeItem(key));
+    return toRemove.length;
+  } catch {
+    return 0;
+  }
+}
+
 function removeKeysFromStorage(storage, { keepPendingSync = false } = {}) {
   if (!storage) return 0;
   try {
+    const guestKeys = collectGuestKeysToKeep(storage);
     const toRemove = collectUserStorageKeysToClear(storage)
-      .filter((key) => !(keepPendingSync && key.startsWith(STORAGE_KEYS.QUEUE_PREFIX)));
+      .filter((key) => !guestKeys.has(key) && !(keepPendingSync && key.startsWith(STORAGE_KEYS.QUEUE_PREFIX)));
     for (const key of toRemove) {
       storage.removeItem(key);
     }
