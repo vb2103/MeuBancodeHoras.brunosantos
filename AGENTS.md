@@ -24,6 +24,13 @@
 - `js/inicio.js`: Entrada (o `js/app.js` só aponta para ele, por causa de páginas antigas): confere se página e arquivos são da mesma versão e abre o `main.js`.
 - `js/main.js`: Orquestração da UI, filtros, abas e estado da aplicação.
 
+## Manuais (`manuais/index.html`)
+- **Onde fica:** o texto dos passos está no HTML e aparece sem JavaScript. `js/manuais.js` só monta a imagem que avança e o cabeçalho; os estilos (também os cartões da página inicial) ficam em `assets/manuais.css`.
+- **Telas:** `manuais/img/<guia>-<passo>.webp` (780 × 1688, tema claro, dados de exemplo) e `<guia>-mini.webp` para a página inicial. Vídeo e capa em `manuais/video/`.
+- **Alvo:** `--x`, `--y`, `--w` e `--h` são o centro e o tamanho do botão, em porcentagem da tela. A seta escolhe o lado com espaço; `data-seta` (cima, baixo, esquerda, direita) indica o lado que tapa menos texto.
+- **Mudou um botão ou uma tela do app?** Refaça a imagem e o texto do passo. `node --test tests/manuais.test.mjs` confere arquivos, alvos e links.
+- **Fora da cópia instalada:** telas e vídeos não entram na lista do `sw.js`; sem conexão, o endereço dos manuais abre a página inicial.
+
 ## Aviso de vencimento no celular
 - **Onde fica:** `supabase/functions/avisos` (função do Supabase, sem verificação de JWT: ela confere o segredo `x-aviso-segredo`), chamada uma vez por dia pela agenda do banco (migração 012). Tudo no plano gratuito.
 - **Ordem para instalar:** migração 011, publicar a função, migração 012 e chamar uma vez `SELECT bh_private.chamar_avisos()` para criar as chaves. Sem as chaves, a opção não aparece no app.
