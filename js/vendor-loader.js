@@ -7,7 +7,7 @@
 export const PINNED_VENDORS = Object.freeze({
   lucide: {
     url: './vendor/lucide/1.81.0/lucide-app.js',
-    integrity: 'sha384-YpxZccldfEeRNZGRqgA/hJMGmK7jkkFUUKFdt0YtiTEBlnDZRahUxLyEVZA9urB9'
+    integrity: 'sha384-1fHj04W+wCGlV0SkdQZgL2da4JT6web00LuzH8Msc/to8m8G51IpVBoUf8aYo/Xs'
   },
   supabase: {
     url: './vendor/supabase-js/2.119.2/supabase.js',

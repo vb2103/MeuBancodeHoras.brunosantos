@@ -15,12 +15,21 @@
 - `js/auth.js`: Fluxos Supabase Auth com filtro de eventos (`onAuthStateChange`).
 - `js/modals.js`: Modais próprios acessíveis (confirmação sem `window.confirm`, lançamento, parâmetros), suporte a `ESC`, backdrop e tema claro/escuro.
 - `js/charts.js`: Gráficos Chart.js em `HH:MM` adaptados ao tema.
-- `js/export.js`: Exportação PDF, CSV, JSON com validação rigorosa e templates E-mail/WhatsApp.
+- `js/export.js` e `js/export-modal.js`: Exportação PDF, CSV, Excel, JSON com validação rigorosa. Só são baixados quando a pessoa exporta ou importa.
+- `js/messages.js`: Textos de e-mail e WhatsApp para o RH e cópia para a área de transferência.
+- `js/push.js`: Aviso no celular antes de as horas vencerem (liga, desliga e reenvia as datas quando mudam). Só vão para a nuvem o endereço do aparelho e as datas.
 - `js/usage.js`: Registro mínimo de manutenção (dia de uso e erros do app), sem lançamentos, horas nem texto da pessoa.
 - `js/two-step.js`: Segundo código (aplicativo autenticador), pedido no painel e ao trocar senha ou e-mail de quem o ativou.
 - `painel/painel.js`: Painel de quem administra. Fica fora de `js/` e da lista do `sw.js` de propósito: só é baixado na conta de administrador. O acesso é decidido no banco (migração 008), nunca na tela.
 - `js/inicio.js`: Entrada (o `js/app.js` só aponta para ele, por causa de páginas antigas): confere se página e arquivos são da mesma versão e abre o `main.js`.
 - `js/main.js`: Orquestração da UI, filtros, abas e estado da aplicação.
+
+## Aviso de vencimento no celular
+- **Onde fica:** `supabase/functions/avisos` (função do Supabase, sem verificação de JWT: ela confere o segredo `x-aviso-segredo`), chamada uma vez por dia pela agenda do banco (migração 012). Tudo no plano gratuito.
+- **Ordem para instalar:** migração 011, publicar a função, migração 012 e chamar uma vez `SELECT bh_private.chamar_avisos()` para criar as chaves. Sem as chaves, a opção não aparece no app.
+- **Chaves e segredo:** nascem no próprio banco (`bh_private.aviso_config`) e nunca saem dele. Trocar as chaves desliga o aviso de todo mundo até cada um abrir o app.
+- **Regra de privacidade:** a notificação leva só a data; horas, títulos e saldo nunca entram.
+- **Parar:** `SELECT cron.unschedule('avisos-vencimento')`.
 
 ## Regras de Ouro
 1. **Precisão em Minutos (`HH:MM`) & Tudo Vira Banco de Horas:** Realizar todos os cálculos em minutos inteiros (sem valores financeiros/monetários) e enviar `minutes` (`NOT NULL`) e `daily_minutes` (`NOT NULL`) em todos os upserts no Supabase. Para **SINDPD-SP** e perfis vinculados, feriado trabalhado vale **`1.4x` (`+40%` em horas)**: `01:00` = `01:24` e `08:00` = `11:12`.

@@ -51,7 +51,7 @@ export function createExportModalManager(ctx) {
     const { chrono, remainingMap, filtered, hasActiveFilters } = ctx.getExportContext();
     const scope = getActiveScope();
     let rows = chrono;
-    let scopeLabel = `Extrato completo (${chrono.length} registros)`;
+    let scopeLabel = `Extrato completo (${chrono.length} lançamentos)`;
     // Sem os previstos, o acumulado precisa ser refeito
     let running = 0;
     const realizedOnly = chrono
@@ -61,11 +61,11 @@ export function createExportModalManager(ctx) {
     if (scope === 'screen') {
       rows = filtered;
       scopeLabel = hasActiveFilters
-        ? `Filtros ativos da tela (${rows.length} de ${chrono.length} registros)`
-        : `Extrato completo (${rows.length} registros)`;
+        ? `Filtros ativos da tela (${rows.length} de ${chrono.length} lançamentos)`
+        : `Extrato completo (${rows.length} lançamentos)`;
     } else if (scope === 'realized') {
       rows = realizedOnly;
-      scopeLabel = `Só realizados (${rows.length} de ${chrono.length} registros)`;
+      scopeLabel = `Só realizados (${rows.length} de ${chrono.length} lançamentos)`;
     } else if (scope === 'custom') {
       const from = dateFromEl?.value || '';
       const to = dateToEl?.value || '';
@@ -105,11 +105,11 @@ export function createExportModalManager(ctx) {
 
     if (countEl) {
       if (!rows.length) {
-        countEl.textContent = '0 registros encontrados neste recorte';
+        countEl.textContent = 'Nenhum lançamento nesta seleção';
       } else {
         const countText = rows.length === chrono.length
-          ? `${rows.length} ${rows.length === 1 ? 'registro' : 'registros'}`
-          : `${rows.length} de ${chrono.length} registros`;
+          ? `${rows.length} ${rows.length === 1 ? 'lançamento' : 'lançamentos'}`
+          : `${rows.length} de ${chrono.length} lançamentos`;
         const breakdown = `${recSum.creditsCount} ${recSum.creditsCount === 1 ? 'crédito' : 'créditos'} • ${recSum.debitsCount} ${recSum.debitsCount === 1 ? 'folga' : 'folgas'}`;
         countEl.textContent = balancesDiffer
           ? `${countText} (${breakdown})`
@@ -185,7 +185,7 @@ export function createExportModalManager(ctx) {
   document.getElementById('modalDownloadPdfBtn')?.addEventListener('click', async () => {
     const data = resolveScopedData();
     if (!data.rows.length) {
-      ctx.showToast('Nenhum lançamento encontrado no recorte selecionado para exportar PDF.');
+      ctx.showToast('Nenhum lançamento encontrado selecionado para exportar PDF.');
       return;
     }
     const opts = await buildExportOptions(data);
@@ -206,7 +206,7 @@ export function createExportModalManager(ctx) {
   document.getElementById('modalPrintReportBtn')?.addEventListener('click', async () => {
     const data = resolveScopedData();
     if (!data.rows.length) {
-      ctx.showToast('Nenhum lançamento encontrado no recorte para imprimir.');
+      ctx.showToast('Nenhum lançamento encontrado para imprimir.');
       return;
     }
     const opts = await buildExportOptions(data);

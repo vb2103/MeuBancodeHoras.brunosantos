@@ -1,4 +1,4 @@
-import { formatDateBR, getLocalDateISO, isValidISODate } from './config.js';
+import { addDaysToISO, formatDateBR, getLocalDateISO, isValidISODate, isWeekendISO } from './config.js';
 
 const MAX_DURATION_MINUTES = 300 * 60;
 
@@ -223,6 +223,27 @@ export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring =
     actionLabel: 'Ver ›',
     text
   };
+}
+
+/**
+ * Folga sugerida para usar as horas do alerta: até 1 dia, no último dia útil livre antes do prazo.
+ * Se só há horas já vencidas (que continuam no saldo), sugere o próximo dia útil livre.
+ */
+export function suggestLeaveForUrgentHours(urgentItems = [], entries = [], { dailyMinutes = 480, todayISO = getLocalDateISO(), isHoliday = () => false } = {}) {
+  const open = (urgentItems || []).filter((item) => (Number(item?.remainingMinutes) || 0) > 0);
+  if (!open.length) return null;
+
+  const busy = new Set((entries || []).filter((entry) => entry.type === 'debit').map((entry) => entry.date));
+  const isFree = (iso) => !isWeekendISO(iso) && !busy.has(iso) && !isHoliday(iso);
+  const deadline = open.map((item) => item.expiry).filter((iso) => iso >= todayISO).sort()[0];
+  const tomorrow = addDaysToISO(todayISO, 1);
+
+  let date = '';
+  for (let day = deadline; day && day >= tomorrow && !date; day = addDaysToISO(day, -1)) if (isFree(day)) date = day;
+  for (let i = 0, day = tomorrow; i < 60 && !date && !deadline; i += 1, day = addDaysToISO(day, 1)) if (isFree(day)) date = day;
+
+  const total = open.reduce((sum, item) => sum + Math.round(Number(item.remainingMinutes)), 0);
+  return { date: date || deadline || tomorrow, minutes: Math.min(total, Number(dailyMinutes) || 480) };
 }
 
 /**

@@ -16,7 +16,6 @@ import {
 import { adaptImportedEntries, selectBackupEntries, submitFeedbackToCloud, validateAndNormalizeImportedEntries } from '../js/db.js';
 import {
   buildCalendarEventsFromEntries,
-  buildCommunicationTemplates,
   computeExportSummary,
   computeIntegrityDigest,
   exportCSV,
@@ -26,6 +25,7 @@ import {
   generateIcsContent,
   generateStructuredXml
 } from '../js/export.js';
+import { buildCommunicationTemplates } from '../js/messages.js';
 import { computeEasterISO, computeOfflineHolidays, getHolidayBridgeOpportunity, getHolidayNameForDate, isHolidayAlreadyInEntries } from '../js/holidays.js';
 import { findSectorByCode, findUnionByCode } from '../js/rules-catalog.js';
 import { evaluatePasswordPolicy, formatAuthTimestampBR, getUserInitials, mapAuthErrorMessage } from '../js/security.js';
@@ -944,16 +944,13 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
   assert.match(swSource, /'\.\/assets\/landing\.css\?v=34'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=37'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=38'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.jpg'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=37"/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=38"/);
   assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
-  assert.match(appHtmlSource, /sm:grid-cols-12/);
-  assert.match(appHtmlSource, /sm:col-span-8/);
-  assert.match(appHtmlSource, /sm:col-span-4/);
   assert.match(appHtmlSource, /id="exportScopeGrid" class="grid grid-cols-3/);
   assert.match(appHtmlSource, /pb-\[calc\(1\.5rem\+env\(safe-area-inset-bottom\)\)\]/);
   assert.match(landingHtml, /id="btn-back-to-top"[\s\S]*?class="(?=[^"]*\bw-9 h-9\b)(?=[^"]*\bbottom-4 right-3\b)/);

@@ -1,9 +1,11 @@
 import {
   ENTRY_CATEGORIES,
+  LEAVE_STAGES,
   SUPABASE_ANON_KEY,
   SUPABASE_URL,
   deriveUUID,
   generateUUID,
+  getLeaveStage,
   isValidISODate,
   isValidUUID
 } from './config.js';
@@ -106,6 +108,8 @@ export function normalizeEntryRow(row) {
     expiry: row.expiry || '',
     notes: row.notes || '',
     createdAt: row.created_at || '',
+    // Andamento da folga (migração 010); sem a coluna, o campo não existe e não é enviado
+    ...('leave_stage' in row ? { leaveStage: Object.hasOwn(LEAVE_STAGES, row.leave_stage || '') ? row.leave_stage : '' } : {}),
     // Versão definida pelo servidor (migração 009); sem a coluna, o campo não existe
     ...(row.updated_at ? { updatedAt: row.updated_at } : {})
   };
@@ -146,7 +150,8 @@ export function buildEntryPayload(entry, userId) {
     category: ENTRY_CATEGORIES[entry.category] ? entry.category : 'manual',
     status: entry.status === 'planned' ? 'planned' : 'realized',
     expiry: entry.type === 'credit' && isValidISODate(entry.expiry) ? entry.expiry : null,
-    notes: String(entry.notes || '').trim()
+    notes: String(entry.notes || '').trim(),
+    ...(entry.leaveStage === undefined ? {} : { leave_stage: getLeaveStage(entry) || null })
   };
 }
 
@@ -199,6 +204,7 @@ export function validateAndNormalizeImportedEntries(rawList) {
       status,
       expiry,
       notes: typeof raw.notes === 'string' ? raw.notes : '',
+      ...(Object.hasOwn(LEAVE_STAGES, String(raw.leaveStage || '')) ? { leave_stage: raw.leaveStage } : {}),
       created_at: typeof raw.createdAt === 'string' ? raw.createdAt : (typeof raw.created_at === 'string' ? raw.created_at : new Date().toISOString())
     }));
   }
@@ -556,7 +562,7 @@ export const deleteEntriesFromCloud = tracked(deleteEntriesFromCloudUntracked);
 
 /** O que um lançamento grava no banco, para comparar duas versões. */
 export function entryContentKey(entry) {
-  return JSON.stringify(buildEntryPayload(entry, ''));
+  return JSON.stringify({ ...buildEntryPayload(entry, ''), leave_stage: getLeaveStage(entry) || null });
 }
 
 /** Grava só se a linha existir e, quando a versão é conhecida, ainda for aquela. */

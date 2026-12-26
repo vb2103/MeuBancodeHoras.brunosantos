@@ -411,8 +411,11 @@ export function initServiceWorkerUpdates({
   onToast,
   swUrl = './sw.js',
   scope = './',
-  version = APP_VERSION
+  version = APP_VERSION,
+  // App instalado, parado e sem nada aberto: pode trocar de versão sem pedir
+  isIdle = () => false
 } = {}) {
+  let shownAt = Date.now();
   let swRegistration = null;
   let waitingWorker = null;
   let allowControlledReload = false;
@@ -429,6 +432,11 @@ export function initServiceWorkerUpdates({
   function notifyUpdateAvailable(worker) {
     if (!worker || !navigator.serviceWorker?.controller) return;
     waitingWorker = worker;
+    // Logo ao abrir ou voltar ao app, atualiza sozinho; no meio do uso, só avisa
+    if (Date.now() - shownAt < 10000 && isIdle()) {
+      applyWaitingUpdate(worker);
+      return;
+    }
     onToast?.('Nova versão disponível', {
       actionLabel: 'Atualizar',
       duration: 0,
@@ -481,7 +489,7 @@ export function initServiceWorkerUpdates({
       return { status: 'unsupported' };
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      onToast?.('Sem conexão — utilizando versão offline salva no aparelho.');
+      onToast?.('Sem internet. O app segue com a versão guardada no aparelho.');
       return { status: 'offline' };
     }
 
@@ -546,6 +554,7 @@ export function initServiceWorkerUpdates({
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
+        shownAt = Date.now();
         void safeAutoUpdate();
       }
     });
