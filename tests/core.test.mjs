@@ -944,12 +944,12 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
   assert.match(swSource, /'\.\/assets\/landing\.css\?v=34'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=39'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=40'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.jpg'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=39"/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=40"/);
   assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
   assert.match(appHtmlSource, /id="exportScopeGrid" class="grid grid-cols-3/);
   assert.match(appHtmlSource, /pb-\[calc\(1\.5rem\+env\(safe-area-inset-bottom\)\)\]/);
