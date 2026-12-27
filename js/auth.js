@@ -594,7 +594,7 @@ export function setupAuth({
         );
       } else if (event === 'SIGNED_OUT') {
         // Sessão encerrada por outro aparelho ou vencida: o servidor não diz qual foi o motivo
-        showAuthAlert('Você saiu desta conta. Para continuar, entre de novo. Se ela foi excluída em outro aparelho, não precisa fazer nada.', 'warning');
+        showAuthAlert('Você saiu desta conta. Para continuar, entre de novo.', 'warning');
       }
       return;
     }
