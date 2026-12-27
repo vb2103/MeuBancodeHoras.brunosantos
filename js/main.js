@@ -49,6 +49,7 @@ import { createExtrasPanel } from './extras-ui.js';
 import { createProfileManager } from './profile.js';
 import { createPushNotices, getExpiryDates } from './push.js';
 import { createReminderPanel } from './lembrete.js';
+import { createAccountDeletion, checkAccount, ACCOUNT_DELETED_ELSEWHERE } from './excluir-conta.js';
 import { createTrash } from './lixeira.js';
 import { cancelSecondStep } from './two-step.js';
 import { reportUsage, watchErrors } from './usage.js';
@@ -60,6 +61,7 @@ import {
   applyQueueToState,
   clearConflicts,
   countStoredPendingOps,
+  discardStoredPendingOps,
   drainSyncQueue,
   enqueueSyncOp,
   hasCompletedOnboarding,
@@ -915,6 +917,7 @@ let suggestedLeave = null;
 let pushNotices = null; // criados mais abaixo, antes de a conta abrir
 let reminderPanel = null;
 let trash = null;
+let accountDeletion = null;
 
 const getAccountKey = () => currentUser?.id || 'guest';
 let extrasPanel = null; // idem
@@ -4006,8 +4009,23 @@ authController = setupAuth({
     if (confirmed) await pushNotices.stopForSignOut();
     return confirmed;
   },
-  async onSignedOut({ clearStorage = true, keepPendingSync = false } = {}) {
-    if (clearStorage) {
+  async onDiscardPending() {
+    const count = countStoredPendingOps();
+    const confirmed = await modals.confirmDialog({
+      title: count === 1 ? 'Descartar 1 alteração?' : `Descartar ${count} alterações?`,
+      message: 'Isso nunca chegou à conta e não dá para recuperar. Descarte só se a conta não existe mais.',
+      confirmText: 'Descartar',
+      cancelText: 'Voltar',
+      variant: 'danger'
+    });
+    if (confirmed) discardStoredPendingOps();
+    return confirmed;
+  },
+  async onSignedOut({ clearStorage = true, keepPendingSync = false, deletedUserId = '' } = {}) {
+    if (deletedUserId) {
+      hideToast();
+      pwa.clearDeletedAccount(deletedUserId);
+    } else if (clearStorage) {
       clearPendingRulePreset();
       // Sessão que venceu sozinha não descarta a regra ou as horas que acabaram de chegar por link
       if (!keepPendingSync) {
@@ -4043,6 +4061,7 @@ authController = setupAuth({
     removeAdminMenuItem();
     syncPushNoticesUI();
     trash.reset();
+    accountDeletion.reset();
     modals.closeAllModals();
     destroyCharts();
     closeUserMenu();
@@ -4066,6 +4085,7 @@ authController = setupAuth({
     currentUser = user;
     removeAdminMenuItem();
     void trash.start().catch(() => null);
+    void accountDeletion.start().catch(() => null);
     const storedGuest = loadGuestState();
     // Vale mesmo para quem saiu do modo teste por "Voltar para tela de login"
     const wasGuest = isGuestMode || isGuestModeActive() || storedGuest.entries.some((item) => !item.isDemo)
@@ -4321,6 +4341,39 @@ trash = createTrash({
 document.getElementById('openTrashBtn')?.addEventListener('click', () => {
   closeUserMenu();
   trash.open();
+});
+
+// ==================== EXCLUIR A CONTA ====================
+async function leaveDeletedAccount(userId, message) {
+  if (currentUser?.id !== userId) return;
+  await pushNotices.stopForSignOut();
+  await authController.leaveDeletedAccount(userId, message);
+}
+
+accountDeletion = createAccountDeletion({
+  client: cloud.supabaseClient,
+  registerExternalModal: modals.registerExternalModal,
+  getUser: () => currentUser,
+  isNetworkError: isLikelyNetworkError,
+  onDeleted: leaveDeletedAccount,
+  async downloadCopy() {
+    try {
+      (await loadExporter()).exportJSONBackup(settings, entries);
+      showToast('Cópia baixada');
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+});
+
+// Conta excluída em outro aparelho: o banco recusa a gravação, e só o serviço de login confirma o motivo
+let accountCheck = null;
+cloud.watchMissingOwner(() => {
+  const userId = currentUser?.id;
+  if (!userId || accountCheck || accountDeletion.isBusy()) return;
+  accountCheck = checkAccount(cloud.supabaseClient, userId)
+    .then((answer) => (answer === 'gone' ? leaveDeletedAccount(userId, ACCOUNT_DELETED_ELSEWHERE) : null))
+    .finally(() => { accountCheck = null; });
 });
 
 window.addEventListener('online', async () => {

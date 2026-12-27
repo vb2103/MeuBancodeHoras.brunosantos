@@ -312,6 +312,23 @@ function removeKeysFromStorage(storage, { keepPendingSync = false } = {}) {
   }
 }
 
+/**
+ * Conta excluída: tira deste aparelho tudo o que é dela, inclusive o que não tinha sido enviado.
+ * O que foi anotado sem conta e o que é de outra conta ficam como estão.
+ */
+export function clearDeletedAccount(userId, storages = [globalThis.localStorage, globalThis.sessionStorage]) {
+  if (!userId) return;
+  const guestKeys = [STORAGE_KEYS.GUEST_STATE, STORAGE_KEYS.GUEST_ACTIVE, STORAGE_KEYS.GUEST_BANNER_DISMISSED, `${STORAGE_KEYS.CYCLES_PREFIX}guest`];
+  for (const storage of storages) {
+    try {
+      const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
+      keys.filter((key) => !guestKeys.includes(key) && (key === STORAGE_KEYS.PRIVACY || key === STORAGE_KEYS.HOLIDAY_UF
+        || key.includes(userId) || String(storage.getItem(key)).includes(userId)))
+        .forEach((key) => storage.removeItem(key));
+    } catch { /* navegador sem armazenamento */ }
+  }
+}
+
 function deleteIdbDatabaseSafe(idb, dbName) {
   return new Promise((resolve) => {
     if (!idb || typeof idb.deleteDatabase !== 'function' || !dbName) {

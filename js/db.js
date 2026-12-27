@@ -332,6 +332,16 @@ function assertAuthenticatedUserId(userId) {
 }
 
 let pendingWrites = 0;
+let onOwnerMissing = null;
+
+/** Avisa quando o banco recusa gravar porque o dono da linha não existe (23503). É só um indício: quem ouve confere. */
+export function watchMissingOwner(listener) {
+  onOwnerMissing = listener;
+}
+
+function noticeMissingOwner(error) {
+  if (error?.code === '23503') onOwnerMissing?.();
+}
 
 /** Gravações em andamento: enquanto houver, o que vier da nuvem pode estar atrasado. */
 export function getPendingWrites() {
@@ -343,6 +353,9 @@ function tracked(write) {
     pendingWrites += 1;
     try {
       return await write(...args);
+    } catch (error) {
+      noticeMissingOwner(error);
+      throw error;
     } finally {
       pendingWrites -= 1;
     }
@@ -418,7 +431,10 @@ export async function loadUserDataFromCloud(user) {
     const { error: insertParamErr } = await supabaseClient
       .from('bh_params')
       .upsert(buildParamsPayload(settings, userId));
-    if (insertParamErr) throw insertParamErr;
+    if (insertParamErr) {
+      noticeMissingOwner(insertParamErr);
+      throw insertParamErr;
+    }
   }
 
   const entries = (await fetchAllEntryRows(userId)).map(normalizeEntryRow);

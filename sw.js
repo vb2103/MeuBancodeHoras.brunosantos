@@ -1,4 +1,4 @@
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.6.0';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 // Cada versão instalada é um conjunto fechado: os arquivos são baixados juntos na
@@ -12,7 +12,7 @@ const APP_SHELL_ASSETS = [
   './app.html',
   './manifest.json',
   './assets/landing.css?v=34',
-  './assets/app.css?v=40',
+  './assets/app.css?v=41',
   './assets/manuais.css?v=2',
   './assets/tailwind.css?v=31',
   './vendor/fonts/fonts.css?v=1',
@@ -34,6 +34,7 @@ const APP_SHELL_ASSETS = [
   './js/ui-motion.js',
   './js/auth.js',
   './js/charts.js',
+  './js/excluir-conta.js',
   './js/export.js',
   './js/export-modal.js',
   './js/extras.js',

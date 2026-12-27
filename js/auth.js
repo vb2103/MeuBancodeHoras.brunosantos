@@ -52,7 +52,8 @@ export function setupAuth({
   canOpenOffline,
   onSessionRestored,
   initialMode = null,
-  onAuthModalOpen
+  onAuthModalOpen,
+  onDiscardPending
 }) {
   const requestedInitialMode = initialMode === 'signup' || initialMode === 'login' || initialMode === 'guest'
     ? initialMode
@@ -450,22 +451,43 @@ export function setupAuth({
     try {
       if (signOutFailed) await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => null);
     } finally {
-      loadedUserId = null;
-      offlineSession = false;
-      emailInput.value = '';
-      const authNameEl = document.getElementById('authName');
-      if (authNameEl) authNameEl.value = '';
-      pwdInput.value = '';
-      if (confirmInput) confirmInput.value = '';
-      switchAuthMode('login');
-      await onSignedOut({ clearStorage: true });
-      openAnimatedModal(authScreen);
-      requestAnimationFrame(() => syncSlidingTabs(authTabs, tabLogin, { animate: false }));
+      await returnToLogin({ clearStorage: true });
       onToast(scope === 'global' ? 'Todas as sessões foram encerradas' : 'Sessão encerrada');
       explicitLogoutInFlight = false;
     }
     return true;
   }
+
+  async function returnToLogin(signedOutOptions) {
+    loadedUserId = null;
+    offlineSession = false;
+    emailInput.value = '';
+    const authNameEl = document.getElementById('authName');
+    if (authNameEl) authNameEl.value = '';
+    pwdInput.value = '';
+    if (confirmInput) confirmInput.value = '';
+    switchAuthMode('login');
+    await onSignedOut(signedOutOptions);
+    openAnimatedModal(authScreen);
+    requestAnimationFrame(() => syncSlidingTabs(authTabs, tabLogin, { animate: false }));
+  }
+
+  /** A conta não existe mais (já conferido): sai sem perguntar nada e explica na tela de entrada. */
+  async function leaveDeletedAccount(userId, message) {
+    if (explicitLogoutInFlight || loadedUserId !== userId) return;
+    explicitLogoutInFlight = true;
+    try {
+      await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => null);
+      await returnToLogin({ deletedUserId: userId });
+      showAuthAlert(escapeHtml(message), 'success');
+    } finally {
+      explicitLogoutInFlight = false;
+    }
+  }
+
+  authAlert.addEventListener('click', async (event) => {
+    if (event.target.closest('[data-discard-pending]') && await onDiscardPending?.()) authAlert.classList.add('hidden');
+  });
 
   document.getElementById('logoutBtn')?.addEventListener('click', () => performLogout('local'));
   document.getElementById('startGuestModeBtn')?.addEventListener('click', () => {
@@ -564,11 +586,15 @@ export function setupAuth({
         showAuthAlert('Não foi possível confirmar sua sessão agora. Verifique a internet e abra o app de novo.', 'warning');
       } else if (pendingCount > 0) {
         showAuthAlert(
-          pendingCount === 1
-            ? 'Há <strong>1 alteração não enviada</strong> guardada neste aparelho. Entre com a mesma conta para sincronizar.'
-            : `Há <strong>${pendingCount} alterações não enviadas</strong> guardadas neste aparelho. Entre com a mesma conta para sincronizar.`,
+          `${pendingCount === 1
+            ? 'Há <strong>1 alteração não enviada</strong> guardada neste aparelho.'
+            : `Há <strong>${pendingCount} alterações não enviadas</strong> guardadas neste aparelho.`
+          } Entre com a mesma conta para sincronizar. Se essa conta foi excluída, <button type="button" data-discard-pending class="sh-touch-h44 font-semibold hover:underline">toque aqui para descartar</button>.`,
           'warning'
         );
+      } else if (event === 'SIGNED_OUT') {
+        // Sessão encerrada por outro aparelho ou vencida: o servidor não diz qual foi o motivo
+        showAuthAlert('Você saiu desta conta. Para continuar, entre de novo.', 'warning');
       }
       return;
     }
@@ -652,5 +678,5 @@ export function setupAuth({
 
   if (db.linkSession) void consumeLinkSession();
 
-  return { switchAuthMode, openAuthModal, performLogout, showLoadingOverlay, revealLoadingOverlay, isOfflineSession: () => offlineSession };
+  return { switchAuthMode, openAuthModal, performLogout, leaveDeletedAccount, showLoadingOverlay, revealLoadingOverlay, isOfflineSession: () => offlineSession };
 }
