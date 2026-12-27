@@ -304,6 +304,15 @@ export function countStoredPendingOps(storageOverride) {
   return total;
 }
 
+/** Descarta o que não foi enviado, de qualquer conta. Só depois de a pessoa confirmar. */
+export function discardStoredPendingOps(storageOverride) {
+  const storage = getSafeStorage(storageOverride);
+  if (!storage) return;
+  const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
+  keys.filter((key) => key.startsWith(STORAGE_KEYS.QUEUE_PREFIX) || key.startsWith(STORAGE_KEYS.CONFLICTS_PREFIX))
+    .forEach((key) => storage.removeItem(key));
+}
+
 export function hasCompletedOnboarding(userId, storageOverride) {
   const storage = getSafeStorage(storageOverride);
   if (!storage || !userId) return false;

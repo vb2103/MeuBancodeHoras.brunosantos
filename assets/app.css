@@ -2294,7 +2294,9 @@ html.dark .is-holiday { background: #6366f1; }
 }
 
 /* Baixa: o botão só libera depois de escolher o motivo */
-#confirmWriteOffBtn:disabled { opacity: .5; cursor: not-allowed; }
+#confirmWriteOffBtn:disabled,
+#deleteAccountSubmitBtn:disabled { opacity: .5; cursor: not-allowed; }
+.sh-delete-list { list-style: disc; padding-left: 1.25rem; }
 
 /* Aviso de alterações não aplicadas: a lista rola quando é longa */
 .sh-conflict-list { max-height: 40vh; overflow-y: auto; }
