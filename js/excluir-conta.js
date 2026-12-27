@@ -27,7 +27,9 @@ export async function checkAccount(client, userId) {
     if (!userId || session?.user?.id !== userId) return 'unknown';
     const { data: found, error } = await client.auth.getUser(session.access_token);
     if (!error) return found?.user?.id === userId ? 'exists' : 'unknown';
-    return error.code === 'user_not_found' && (error.status === 403 || error.status === 404) ? 'gone' : 'unknown';
+    // O código só chega se o cabeçalho de versão não se perder no caminho; o texto diz a mesma coisa
+    const says = error.code === 'user_not_found' || /user from sub claim in jwt does not exist/i.test(error.message || '');
+    return error.status === 403 && says ? 'gone' : 'unknown';
   } catch {
     return 'unknown';
   }
