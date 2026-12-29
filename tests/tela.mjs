@@ -1,4 +1,4 @@
-// Apoio dos testes das telas: roda no Node trechos reais de js/main.js e js/modals.js, com o resto simulado.
+// Apoio dos testes das telas: roda no Node trechos reais de js/main.js, js/modals.js e js/telas*.js, com o resto simulado.
 import fs from 'node:fs';
 import { addDaysToISO, generateUUID, getLeaveStage, isValidISODate } from '../js/config.js';
 import { applyMultiplierToMinutes } from '../js/time.js';
@@ -81,11 +81,11 @@ export function fakePage(values = {}) {
   };
 }
 
-/** Registra o ouvinte do modals.js que começa em `document.getElementById('id')...addEventListener('type'`. */
+/** Registra o ouvinte (das janelas ou das telas de dentro) que começa em `document.getElementById('id')...addEventListener('type'`. */
 export function listener(id, type, scope) {
-  const source = read('modals.js');
-  const start = [`  document.getElementById('${id}').addEventListener('${type}'`, `  document.getElementById('${id}')?.addEventListener('${type}'`].find((text) => source.includes(text));
-  run(slice('modals.js', start, '\n  });\n'), scope);
+  const starts = [`  document.getElementById('${id}').addEventListener('${type}'`, `  document.getElementById('${id}')?.addEventListener('${type}'`];
+  const [file, start] = ['modals.js', 'telas1.js', 'telas2.js'].flatMap((name) => starts.map((text) => [name, text])).find(([name, text]) => read(name).includes(text));
+  run(slice(file, start, '\n  });\n'), scope);
 }
 
 const SETTINGS = { dailyMinutes: 480, expiryDays: 180, overtimeMultiplier: 1.5, holidayMultiplier: 1.4 };

@@ -109,7 +109,7 @@ export function compareEntriesChrono(a, b) {
 export function getExpiryBadge(expiryIso, remainingMinutes = null, todayIso = getLocalDateISO(), totalMinutes = null) {
   if (!expiryIso || !isValidISODate(expiryIso)) {
     return {
-      label: 'Sem vencimento',
+      label: 'Sem prazo',
       badgeClass: 'text-slate-400',
       isAlert: false,
       isExpired: false,
@@ -119,7 +119,7 @@ export function getExpiryBadge(expiryIso, remainingMinutes = null, todayIso = ge
 
   if (remainingMinutes !== null && remainingMinutes <= 0) {
     return {
-      label: `${formatDateBR(expiryIso)} (Compensado)`,
+      label: `${formatDateBR(expiryIso)} (já usadas)`,
       badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70',
       isAlert: false,
       isExpired: false,
@@ -132,7 +132,7 @@ export function getExpiryBadge(expiryIso, remainingMinutes = null, todayIso = ge
     totalMinutes !== null &&
     remainingMinutes > 0 &&
     remainingMinutes < totalMinutes
-  ) ? ` • resta ${formatHHMM(remainingMinutes)}` : '';
+  ) ? `, restam ${formatHHMM(remainingMinutes)}` : '';
 
   const [ty, tm, td] = todayIso.split('-').map(Number);
   const [ey, em, ed] = expiryIso.split('-').map(Number);
@@ -140,7 +140,7 @@ export function getExpiryBadge(expiryIso, remainingMinutes = null, todayIso = ge
 
   if (diffDays < 0) {
     return {
-      label: `${formatDateBR(expiryIso)} (Vencido${partialSuffix})`,
+      label: `${formatDateBR(expiryIso)} (venceram${partialSuffix})`,
       badgeClass: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
       isAlert: true,
       isExpired: true,
@@ -150,7 +150,7 @@ export function getExpiryBadge(expiryIso, remainingMinutes = null, todayIso = ge
 
   if (diffDays <= 60) {
     return {
-      label: `${formatDateBR(expiryIso)} (${diffDays}d${partialSuffix})`,
+      label: `${formatDateBR(expiryIso)} (${diffDays === 0 ? 'hoje' : diffDays === 1 ? 'amanhã' : `em ${diffDays} dias`}${partialSuffix})`,
       badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
       isAlert: true,
       isExpired: false,
@@ -159,7 +159,7 @@ export function getExpiryBadge(expiryIso, remainingMinutes = null, todayIso = ge
   }
 
   return {
-    label: partialSuffix ? `${formatDateBR(expiryIso)} (resta ${formatHHMM(remainingMinutes)})` : formatDateBR(expiryIso),
+    label: partialSuffix ? `${formatDateBR(expiryIso)} (restam ${formatHHMM(remainingMinutes)})` : formatDateBR(expiryIso),
     badgeClass: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
     isAlert: false,
     isExpired: false,
@@ -193,14 +193,14 @@ export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring =
       hasExpired,
       hasUpcoming,
       tone: 'filtered',
-      actionLabel: 'Mostrar todos ×',
-      text: `${validItems.length === 1 ? '1 item pendente' : `${validItems.length} itens pendentes`} (${formatHHMM(totalUrgentMinutes)})`
+      actionLabel: 'Mostrar tudo',
+      text: `Só as horas que venceram ou vencem em breve (${formatHHMM(totalUrgentMinutes)})`
     };
   }
 
   let text = '';
   if (hasExpired && !hasUpcoming) {
-    text = `${formatHHMM(totalUrgentMinutes)} vencidas • use primeiro`;
+    text = `${formatHHMM(totalUrgentMinutes)} já venceram, mas continuam no seu saldo`;
   } else if (!hasExpired && hasUpcoming) {
     if (upcomingItems.length === 1) {
       const days = upcomingItems[0].expiryBadge?.daysRemaining ?? 0;
@@ -208,10 +208,10 @@ export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring =
       else if (days === 1) text = `${formatHHMM(totalUrgentMinutes)} vencem amanhã`;
       else text = `${formatHHMM(totalUrgentMinutes)} vencem em ${days} dias`;
     } else {
-      text = `${formatHHMM(totalUrgentMinutes)} vencendo em breve`;
+      text = `${formatHHMM(totalUrgentMinutes)} vencem em breve`;
     }
   } else {
-    text = `${formatHHMM(totalUrgentMinutes)} vencidas ou vencendo`;
+    text = `${formatHHMM(totalUrgentMinutes)} já venceram ou vencem em breve`;
   }
 
   return {
@@ -220,7 +220,7 @@ export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring =
     hasExpired,
     hasUpcoming,
     tone: hasExpired ? 'expired' : 'warning',
-    actionLabel: 'Ver ›',
+    actionLabel: 'Ver',
     text
   };
 }
@@ -263,7 +263,7 @@ export function formatUrgentExpiryCardNote(item, remainingMinutes, todayIso = ge
   const dateText = formatDateBR(item.expiry);
   const statusPhrase = badge.isExpired ? `Venceu em ${dateText}` : `Vence em ${dateText}`;
   const text = remMins < totalMins
-    ? `Restam ${formatHHMM(remMins)} • ${statusPhrase}`
+    ? `Restam ${formatHHMM(remMins)}. ${statusPhrase}`
     : statusPhrase;
 
   return {
@@ -633,7 +633,7 @@ export function isWriteOffEntry(entry) {
 
 /** Nome da soma de saídas: baixa não é folga, mas também sai do saldo. */
 export function getDebitsLabel(list = []) {
-  return list.some((entry) => entry.type === 'debit' && entry.status !== 'planned' && isWriteOffEntry(entry)) ? 'Folgas e baixas' : 'Folgas tiradas';
+  return list.some((entry) => entry.type === 'debit' && entry.status !== 'planned' && isWriteOffEntry(entry)) ? 'Folgas e horas encerradas' : 'Folgas tiradas';
 }
 
 /**
@@ -671,10 +671,10 @@ export function maskPrivacyTemplateText(text) {
  */
 export function formatExpiringQuickPillLabel(alertSummary) {
   const count = Number(alertSummary?.count) || 0;
-  if (count <= 0) return 'Vencendo';
+  if (count <= 0) return 'Vencem logo';
   const hasExpired = Boolean(alertSummary?.hasExpired);
   const hasUpcoming = Boolean(alertSummary?.hasUpcoming);
-  if (hasExpired && hasUpcoming) return `Prazos (${count})`;
-  if (hasExpired) return `Vencidos (${count})`;
-  return `Vencendo (${count})`;
+  if (hasExpired && hasUpcoming) return `Venceram ou vencem logo (${count})`;
+  if (hasExpired) return `Vencidas (${count})`;
+  return `Vencem logo (${count})`;
 }

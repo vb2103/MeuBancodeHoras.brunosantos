@@ -1,7 +1,7 @@
 {
-  "name": "SaldoHoras — Banco de Horas & Folgas",
+  "name": "SaldoHoras: banco de horas e folgas",
   "short_name": "SaldoHoras",
-  "description": "Controle de banco de horas em HH:MM, feriados, regras por sindicato ou área e folgas sincronizadas na nuvem.",
+  "description": "Anote hora extra, feriado e folga. Veja seu saldo e o que vence primeiro.",
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
@@ -11,9 +11,9 @@
   "lang": "pt-BR",
   "shortcuts": [
     {
-      "name": "Ganhei horas",
+      "name": "Ganhei horas extras",
       "short_name": "Ganhei horas",
-      "description": "Registrar horas extras ou feriado trabalhado",
+      "description": "Anotar hora extra",
       "url": "./app.html?atalho=ganho",
       "icons": [
         {
@@ -24,9 +24,9 @@
       ]
     },
     {
-      "name": "Tirei folga",
-      "short_name": "Tirei folga",
-      "description": "Registrar folga ou saída compensatória",
+      "name": "Folga",
+      "short_name": "Folga",
+      "description": "Anotar folga que tirei ou vou tirar",
       "url": "./app.html?atalho=folga",
       "icons": [
         {

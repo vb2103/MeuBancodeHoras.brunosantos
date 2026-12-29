@@ -27,7 +27,7 @@ export function createReminderPanel({ push, modals, showToast, openInstallGuide 
 
   function syncQuestion() {
     const text = readDays().length === 1 ? 'Fez hora extra nesta semana?' : 'Fez hora extra hoje?';
-    byId('reminderQuestion').textContent = `A notificação pergunta: “${text}”. O toque abre o lançamento.`;
+    byId('reminderQuestion').textContent = `O aviso pergunta: “${text}”. Tocar nele já abre para anotar.`;
   }
 
   function syncMenu() {
@@ -40,7 +40,7 @@ export function createReminderPanel({ push, modals, showToast, openInstallGuide 
   function open() {
     if (needsInstallForPush()) {
       openInstallGuide();
-      showToast('No iPhone, o lembrete só funciona com o app instalado. Instale e ligue por lá.');
+      showToast('No iPhone, o lembrete só chega com o app instalado. Instale primeiro e ligue por lá.');
       return;
     }
     const current = push.getReminder();
@@ -71,9 +71,9 @@ export function createReminderPanel({ push, modals, showToast, openInstallGuide 
     showToast({
       on: doneMessage,
       off: doneMessage,
-      blocked: 'Os avisos deste app estão bloqueados no aparelho. Libere nas configurações e tente de novo.',
-      dismissed: 'O lembrete continua desligado.'
-    }[result] || 'Não foi possível mudar o lembrete agora. Verifique a internet e tente de novo.');
+      blocked: 'Os avisos deste app estão bloqueados no aparelho. Libere nas configurações do celular e tente de novo.',
+      dismissed: 'O lembrete continua desligado'
+    }[result] || 'Não deu para mudar agora. Confira a internet e tente de novo.');
   }
 
   byId('reminderHour').innerHTML = Array.from({ length: 24 }, (_, hour) => `<option value="${hour}">${formatHour(hour)}</option>`).join('');
@@ -94,9 +94,9 @@ export function createReminderPanel({ push, modals, showToast, openInstallGuide 
       return;
     }
     // Chamado direto no toque: o pedido de permissão do navegador exige isso
-    void apply(push.setReminder(choice), `Lembrete ligado neste aparelho: ${describeReminder(choice)}.`);
+    void apply(push.setReminder(choice), `Lembrete ligado: ${describeReminder(choice)}`);
   });
-  byId('reminderOffBtn').addEventListener('click', () => void apply(push.clearReminder(), 'Lembrete desligado neste aparelho.'));
+  byId('reminderOffBtn').addEventListener('click', () => void apply(push.clearReminder(), 'Lembrete desligado neste aparelho'));
 
   return { open, syncMenu };
 }

@@ -46,7 +46,7 @@ export function savePostponed(accountKey, todayISO, ids, storage = globalThis.lo
 }
 
 export function createPastPlannedCard({
-  getEntries, getAccountKey, isHoliday, formatHours, confirmRealized, deleteEntry, restoreEntry, openEdit, confirmDialog, showToast
+  getEntries, getAccountKey, getTitle, isHoliday, formatHours, confirmRealized, deleteEntry, restoreEntry, openEdit, confirmDialog, showToast, onRender
 }) {
   const card = document.getElementById('pastPlannedCard');
   const byId = (id) => document.getElementById(id);
@@ -57,6 +57,11 @@ export function createPastPlannedCard({
 
   function render() {
     if (busy) return;
+    update();
+    onRender();
+  }
+
+  function update() {
     const today = getLocalDateISO();
     const questions = getPastPlannedQuestions(getEntries(), today, {
       postponed: loadPostponed(getAccountKey(), today), separate, isHoliday
@@ -76,16 +81,16 @@ export function createPastPlannedCard({
     const isPeriod = current.length > 1;
     const total = current.reduce((sum, e) => sum + e.minutes, 0);
     byId('pastPlannedTitle').textContent = !isLeave ? 'Você fez essas horas?' : (isPeriod ? 'Você tirou essas folgas?' : 'Você tirou essa folga?');
-    byId('pastPlannedName').textContent = first.title;
+    byId('pastPlannedName').textContent = getTitle(first);
     byId('pastPlannedWhen').textContent = isPeriod
       ? `${current.length} dias, de ${formatDateBR(first.date).slice(0, 5)} a ${formatDateBR(last.date)}`
-      : `${getWeekdayShortBR(first.date)}, ${formatDateBR(first.date)}`;
+      : `${getWeekdayShortBR(first.date).toLowerCase()}, ${formatDateBR(first.date)}`;
     byId('pastPlannedHours').textContent = formatHours(isLeave ? -total : total, true);
     const more = questions.length - 1;
     byId('pastPlannedMore').textContent = more ? `Depois desta, mais ${more}.` : '';
     byId('pastPlannedYesBtn').textContent = isLeave ? (isPeriod ? 'Tirei todas' : 'Tirei') : 'Fiz';
     byId('pastPlannedMovedBtn').textContent = isPeriod ? 'Ver dia a dia' : 'Mudou a data';
-    byId('pastPlannedNoBtn').textContent = isLeave ? (isPeriod ? 'Nenhuma' : 'Não tirei') : 'Não fiz';
+    byId('pastPlannedNoBtn').textContent = isLeave ? (isPeriod ? 'Não tirei nenhuma' : 'Não tirei') : 'Não fiz';
     card.classList.remove('hidden');
   }
 
@@ -95,15 +100,15 @@ export function createPastPlannedCard({
     for (const entry of list) await confirmRealized(entry.id, { dataset: {} });
     if (list.length === 1) return;
     const left = countLeft(list, (e) => e.status === 'planned');
-    showToast(left ? `Não deu para confirmar ${left} de ${list.length}. Tente de novo.` : `${list.length} folgas marcadas como realizadas`);
+    showToast(left ? `Não deu para confirmar ${left} de ${list.length}. Tente de novo.` : `${list.length} folgas confirmadas`);
   }
 
   async function deleteAll(list) {
     if (list.length === 1) return void await deleteEntry(list[0].id);
     const proceed = await confirmDialog({
       title: `Excluir ${list.length} folgas?`,
-      message: `"${list[0].title}", de ${formatDateBR(list[0].date)} a ${formatDateBR(list.at(-1).date)}.`,
-      confirmText: 'Sim, excluir',
+      message: `“${getTitle(list[0])}”, de ${formatDateBR(list[0].date)} a ${formatDateBR(list.at(-1).date)}.`,
+      confirmText: 'Excluir',
       cancelText: 'Cancelar',
       variant: 'danger'
     });
@@ -129,6 +134,7 @@ export function createPastPlannedCard({
     if (button.id === 'pastPlannedLaterBtn') {
       const today = getLocalDateISO();
       savePostponed(getAccountKey(), today, [...loadPostponed(getAccountKey(), today), ...list.map((e) => e.id)]);
+      showToast('O app pergunta de novo amanhã');
       return render();
     }
     if (button.id === 'pastPlannedMovedBtn') {

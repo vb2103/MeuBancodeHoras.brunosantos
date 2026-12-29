@@ -173,7 +173,7 @@ export function createAccountDeletion(ctx) {
       setBusy(false);
       password.value = '';
       syncButton();
-      triggerInlineFieldError('deleteAccountPwdWrap', password, 'Senha incorreta. Nada foi excluído.');
+      triggerInlineFieldError('deleteAccountPwdWrap', password, 'Senha errada. Nada foi excluído.');
     } else {
       showAlert(FAILED_TEXT);
     }
@@ -187,7 +187,7 @@ export function createAccountDeletion(ctx) {
     if (!factors.length) return true;
     const problem = code.value.trim()
       ? await checkCode(factors.map((factor) => factor.id), code.value)
-      : 'Sua conta tem verificação em duas etapas. Digite o código.';
+      : 'Sua conta pede um segundo código. Digite o código.';
     if (!problem) return true;
     setBusy(false);
     code.value = '';

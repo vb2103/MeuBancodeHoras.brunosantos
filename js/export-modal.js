@@ -14,15 +14,21 @@ import { formatHHMM } from './time.js';
 import { closeAnimatedModal, openAnimatedModal, renderLucideIcons } from './ui-motion.js';
 import { ensureJsPdf } from './vendor-loader.js';
 
+const SCOPE_TEXT = {
+  all: { name: 'Tudo', hint: 'Tudo o que você anotou.' },
+  realized: { name: 'Só para o RH', hint: 'Só o que já aconteceu.' },
+  screen: { name: 'Só o que está na lista', hint: 'A busca que você fez no Início.' },
+  custom: { name: 'Por período', hint: '' }
+};
+const AGAIN = 'Tente de novo.';
+
 export function createExportModalManager(ctx) {
   const modal = document.getElementById('exportModal');
   const customBox = document.getElementById('exportCustomDatesBox');
   const dateFromEl = document.getElementById('exportDateFrom');
   const dateToEl = document.getElementById('exportDateTo');
   const customRealizedOnlyEl = document.getElementById('exportCustomRealizedOnly');
-  const scopeGridEl = document.getElementById('exportScopeGrid');
   const screenScopeLabelEl = document.getElementById('exportScopeScreenLabel');
-  const customScopeLabelEl = document.getElementById('exportScopeCustomLabel');
 
   function getActiveScope() {
     return document.querySelector('input[name="exportScope"]:checked')?.value || 'all';
@@ -31,15 +37,6 @@ export function createExportModalManager(ctx) {
   function syncScopeOptionsVisibility(hasActiveFilters) {
     if (screenScopeLabelEl) {
       screenScopeLabelEl.classList.toggle('hidden', !hasActiveFilters);
-    }
-    if (scopeGridEl) {
-      scopeGridEl.classList.toggle('grid-cols-2', Boolean(hasActiveFilters));
-      scopeGridEl.classList.toggle('grid-cols-3', !hasActiveFilters);
-      scopeGridEl.classList.toggle('sm:grid-cols-4', Boolean(hasActiveFilters));
-      scopeGridEl.classList.toggle('sm:grid-cols-3', !hasActiveFilters);
-    }
-    if (customScopeLabelEl) {
-      customScopeLabelEl.classList.remove('col-span-2');
     }
     if (!hasActiveFilters && getActiveScope() === 'screen') {
       const allRadio = document.querySelector('input[name="exportScope"][value="all"]');
@@ -82,10 +79,13 @@ export function createExportModalManager(ctx) {
     return { chrono, remainingMap, rows, scopeLabel, hasActiveFilters };
   }
 
-  // Quando há lançamentos marcados, o número não é o saldo de hoje e o nome diz isso
+  // Quando há algo marcado para depois, o número não é o saldo de hoje e o nome diz isso
   function balanceName(sum, base) {
-    return sum.projectedMinutes !== sum.realizedMinutes ? base.replace('Saldo', 'Saldo previsto') : base;
+    if (sum.projectedMinutes === sum.realizedMinutes) return base;
+    return base === 'Saldo' ? 'Contando o que está marcado' : `${base}, contando o que está marcado`;
   }
+
+  const countNotes = (n) => (n === 1 ? '1 anotação' : `${n} anotações`);
 
   function refreshExportPreview() {
     const scope = getActiveScope();
@@ -93,6 +93,9 @@ export function createExportModalManager(ctx) {
 
     const { chrono, rows, hasActiveFilters } = resolveScopedData();
     syncScopeOptionsVisibility(hasActiveFilters);
+    const chosen = SCOPE_TEXT[getActiveScope()];
+    document.getElementById('exportScopeSummary').textContent = chosen.name;
+    document.getElementById('exportScopeHint').textContent = chosen.hint;
 
     const recSum = computeExportSummary(rows);
     const globSum = computeExportSummary(chrono);
@@ -104,28 +107,24 @@ export function createExportModalManager(ctx) {
     const globSaldoEl = document.getElementById('exportPreviewGlobalSaldo');
 
     if (countEl) {
-      if (!rows.length) {
-        countEl.textContent = 'Nenhum lançamento nesta seleção';
-      } else {
-        const countText = rows.length === chrono.length
-          ? `${rows.length} ${rows.length === 1 ? 'lançamento' : 'lançamentos'}`
-          : `${rows.length} de ${chrono.length} lançamentos`;
-        const breakdown = `${recSum.creditsCount} ${recSum.creditsCount === 1 ? 'crédito' : 'créditos'} • ${recSum.debitsCount} ${recSum.debitsCount === 1 ? 'folga' : 'folgas'}`;
-        countEl.textContent = balancesDiffer
-          ? `${countText} (${breakdown})`
-          : `${countText} (${breakdown}) • ${balanceName(recSum, 'Saldo')}: ${formatHHMM(recSum.projectedMinutes, true)}${recSum.projectedMinutes !== recSum.realizedMinutes ? ' (conta o que está marcado)' : ''}`;
-      }
+      const kindsEl = document.getElementById('exportPreviewKinds');
+      const balanceEl = document.getElementById('exportPreviewBalance');
+      if (!rows.length) countEl.textContent = 'Nada anotado nesse período';
+      else countEl.textContent = rows.length === chrono.length ? countNotes(rows.length) : `${rows.length} de ${countNotes(chrono.length)}`;
+      kindsEl.textContent = rows.length ? `${recSum.creditsCount} de horas ganhas e ${recSum.debitsCount} de folga` : '';
+      balanceEl.classList.toggle('hidden', balancesDiffer || !rows.length);
+      balanceEl.firstElementChild.textContent = balanceName(recSum, 'Saldo');
+      balanceEl.lastElementChild.textContent = formatHHMM(recSum.projectedMinutes, true);
     }
 
     balancesRowEl?.classList.toggle('hidden', !balancesDiffer);
     if (recSaldoEl) recSaldoEl.textContent = formatHHMM(recSum.projectedMinutes, true);
     if (globSaldoEl) globSaldoEl.textContent = formatHHMM(globSum.projectedMinutes, true);
-    if (recSaldoEl) recSaldoEl.previousElementSibling.textContent = balanceName(recSum, 'Saldo selecionado');
-    if (globSaldoEl) globSaldoEl.previousElementSibling.textContent = balanceName(globSum, 'Saldo total na conta');
+    if (recSaldoEl) recSaldoEl.previousElementSibling.textContent = balanceName(recSum, 'Saldo do que você escolheu');
+    if (globSaldoEl) globSaldoEl.previousElementSibling.textContent = balanceName(globSum, 'Seu saldo');
   }
 
   function openExportModal() {
-    ctx.captureLastFocus();
     const { hasActiveFilters } = ctx.getExportContext();
     syncScopeOptionsVisibility(hasActiveFilters);
     const preferredScope = hasActiveFilters ? 'screen' : 'all';
@@ -135,20 +134,15 @@ export function createExportModalManager(ctx) {
     refreshExportPreview();
     openAnimatedModal(modal);
     renderLucideIcons(modal);
-    document.getElementById('closeExportModalBtn')?.focus();
   }
 
   function closeExportModal() {
     closeAnimatedModal(modal);
-    ctx.restoreLastFocus();
   }
 
   ctx.registerExternalModal('exportModal', closeExportModal);
 
   document.getElementById('closeExportModalBtn')?.addEventListener('click', closeExportModal);
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeExportModal();
-  });
 
   document.querySelectorAll('input[name="exportScope"]').forEach((el) => {
     el.addEventListener('change', refreshExportPreview);
@@ -185,20 +179,20 @@ export function createExportModalManager(ctx) {
   document.getElementById('modalDownloadPdfBtn')?.addEventListener('click', async () => {
     const data = resolveScopedData();
     if (!data.rows.length) {
-      ctx.showToast('Nenhum lançamento encontrado selecionado para exportar PDF.');
+      ctx.showToast('Nada anotado para pôr no PDF');
       return;
     }
     const opts = await buildExportOptions(data);
     try {
       await ensureJsPdf();
       exportPDF(data.rows, ctx.getSettings(), opts);
-      ctx.showToast('Relatório PDF baixado');
+      ctx.showToast('PDF baixado');
     } catch (err) {
       if (err?.code === 'JSPDF_UNAVAILABLE' || String(err?.message || '').includes('Falha ao carregar')) {
-        ctx.showToast('PDF offline indisponível — abrindo impressão...');
+        ctx.showToast('O PDF não abriu sem internet. Abrindo a impressão...');
         triggerNativePrint(data.rows, opts);
       } else {
-        ctx.showToast(err.message || 'Erro ao gerar PDF');
+        ctx.showToast(`Não deu para fazer o PDF. ${AGAIN}`);
       }
     }
   });
@@ -206,42 +200,51 @@ export function createExportModalManager(ctx) {
   document.getElementById('modalPrintReportBtn')?.addEventListener('click', async () => {
     const data = resolveScopedData();
     if (!data.rows.length) {
-      ctx.showToast('Nenhum lançamento encontrado para imprimir.');
+      ctx.showToast('Nada anotado para imprimir');
       return;
     }
     const opts = await buildExportOptions(data);
     triggerNativePrint(data.rows, opts);
   });
 
+  // Sem nada para baixar, avisa e para
+  function warnIfEmpty(rows) {
+    if (!rows.length) ctx.showToast('Nada anotado nesse período para baixar');
+    return !rows.length;
+  }
+
   document.getElementById('modalDownloadStructuredXmlBtn')?.addEventListener('click', async () => {
     const data = resolveScopedData();
+    if (warnIfEmpty(data.rows)) return;
     const opts = await buildExportOptions(data);
     try {
       exportStructuredXML(data.rows, data.remainingMap, ctx.getSettings(), opts);
-      ctx.showToast('Arquivo XML baixado');
-    } catch (err) {
-      ctx.showToast(err.message || 'Erro ao gerar XML');
+      ctx.showToast('XML baixado');
+    } catch {
+      ctx.showToast(`Não deu para fazer o XML. ${AGAIN}`);
     }
   });
 
   document.getElementById('modalDownloadExcelXmlBtn')?.addEventListener('click', async () => {
     const data = resolveScopedData();
+    if (warnIfEmpty(data.rows)) return;
     const opts = await buildExportOptions(data);
     try {
       exportExcelXLSX(data.rows, data.remainingMap, ctx.getSettings(), opts);
-      ctx.showToast('Planilha Excel (.xlsx) baixada');
-    } catch (err) {
-      ctx.showToast(err.message || 'Erro ao gerar planilha Excel');
+      ctx.showToast('Excel baixado');
+    } catch {
+      ctx.showToast(`Não deu para fazer o Excel. ${AGAIN}`);
     }
   });
 
   document.getElementById('modalDownloadCsvBtn')?.addEventListener('click', () => {
     const data = resolveScopedData();
+    if (warnIfEmpty(data.rows)) return;
     try {
       exportCSV(data.rows, { includeSummary: true });
-      ctx.showToast('Planilha CSV baixada');
-    } catch (err) {
-      ctx.showToast(err.message || 'Erro ao exportar CSV');
+      ctx.showToast('CSV baixado');
+    } catch {
+      ctx.showToast(`Não deu para fazer o CSV. ${AGAIN}`);
     }
   });
 
@@ -250,9 +253,9 @@ export function createExportModalManager(ctx) {
     try {
       const events = buildCalendarEventsFromEntries(data.rows, data.remainingMap, ctx.getSettings());
       downloadIcsEvents(events);
-      ctx.showToast(`${events.length} eventos prontos para a agenda`);
-    } catch (err) {
-      ctx.showToast(err.message || 'Nenhum evento agendado ou vencimento para agenda.');
+      ctx.showToast(events.length === 1 ? '1 data pronta para a agenda' : `${events.length} datas prontas para a agenda`);
+    } catch {
+      ctx.showToast('Não há folga marcada nem prazo para pôr na agenda');
     }
   });
 
@@ -260,7 +263,7 @@ export function createExportModalManager(ctx) {
     const { chrono } = ctx.getExportContext();
     const code = await computeIntegrityDigest(chrono, ctx.getSettings(), 'Cópia de segurança completa');
     exportJSONBackup(ctx.getSettings(), ctx.getEntries(), code);
-    ctx.showToast('Backup salvo');
+    ctx.showToast('Cópia salva neste aparelho');
   });
 
   document.getElementById('exportModalImportJsonInput')?.addEventListener('change', (e) => {

@@ -184,10 +184,6 @@ html.dark input[type='time'] {
   display: none !important;
 }
 
-.sh-hero-card {
-  display: none !important;
-}
-
 .sh-desktop-nav {
   display: none;
 }
@@ -202,9 +198,6 @@ html.dark input[type='time'] {
 }
 
 @media (max-width: 767px) {
-  .sh-hero-card {
-    display: block !important;
-  }
   html,
   body {
     overflow-x: clip;
@@ -247,7 +240,7 @@ html.dark input[type='time'] {
   input,
   select,
   textarea {
-    font-size: 16px !important;
+    font-size: max(16px, 1rem) !important;
   }
 
   input[type='date'],
@@ -424,130 +417,8 @@ html.dark input[type='time'] {
   }
 
   /* Grelha 2x2 compacta nos 4 KPIs mobile */
-  .sh-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 0.625rem !important;
-    min-width: 0;
-  }
-
-  .sh-kpi-card {
-    padding: 0.75rem 0.875rem !important;
-    min-width: 0;
-  }
-
-  .sh-kpi-head {
-    margin-bottom: 0.375rem !important;
-    gap: 0.375rem !important;
-    min-width: 0;
-  }
-
-  .sh-kpi-title {
-    font-size: 0.6875rem !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .sh-kpi-icon {
-    width: 1.625rem !important;
-    height: 1.625rem !important;
-    flex-shrink: 0;
-  }
-
-  .sh-kpi-value {
-    font-size: 1.25rem !important;
-    line-height: 1.55rem !important;
-  }
-
-  .sh-kpi-badge {
-    font-size: 0.6875rem !important;
-    padding: 0.125rem 0.375rem !important;
-  }
-
-  .sh-kpi-sub {
-    margin-top: 0.25rem !important;
-    font-size: 0.6875rem !important;
-  }
-
-  .sh-kpi-desc {
-    display: none !important;
-  }
 
   /* Busca & Filtros enxutos no mobile (sem card pesado, busca recolhível e chips livres) */
-  .sh-filters-card {
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    border-radius: 0 !important;
-  }
-
-  .sh-filters-card > * + * {
-    margin-top: 0 !important;
-  }
-
-  .sh-filter-row {
-    gap: 0 !important;
-  }
-
-  .sh-search-row:not(.is-open) {
-    display: none !important;
-  }
-
-  .sh-search-row.is-open {
-    margin-bottom: 0.625rem !important;
-  }
-
-  .sh-filter-selects {
-    display: none;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
-    margin-bottom: 0.625rem;
-  }
-
-  .sh-filter-selects.is-open {
-    display: grid;
-  }
-
-  .sh-filter-select {
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-
-  .sh-quick-pills-wrap {
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 0 !important;
-    padding-top: 0 !important;
-  }
-
-  .sh-quick-pills-scroll {
-    flex: 1 1 0% !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .sh-quick-pills-scroll::-webkit-scrollbar {
-    display: none;
-  }
-
-  .sh-quick-pills-scroll > .quick-pill,
-  .sh-quick-pills-scroll > #clearFiltersBtn {
-    flex-shrink: 0 !important;
-    white-space: nowrap !important;
-  }
-
-  .sh-icon-action-btn {
-    min-width: 44px !important;
-    min-height: 44px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
 
   /* Área de toque confortável (>= 44px) nos botões de ação mobile */
   .sh-mobile-card-actions button {
@@ -657,10 +528,6 @@ html.dark input[type='time'] {
     justify-content: center !important;
   }
 
-  .sh-entry-adv:not(.is-open) {
-    display: none !important;
-  }
-
   .sh-comm-textarea {
     resize: none !important;
     font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
@@ -674,22 +541,9 @@ html.dark input[type='time'] {
     display: none !important;
   }
 
-  .sh-rule-preset {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-  }
-
   /* Barra inferior fixa com safe area */
   .sh-bottom-nav {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-  }
-
-  .sh-toast {
-    bottom: calc(82px + env(safe-area-inset-bottom)) !important;
-    left: 0.875rem !important;
-    right: 0.875rem !important;
-    max-width: calc(100vw - 1.75rem) !important;
   }
 }
 
@@ -698,14 +552,13 @@ html.dark input[type='time'] {
   input,
   select,
   textarea {
-    font-size: 16px !important;
+    font-size: max(16px, 1rem) !important;
   }
 }
 
 /* Celular: com janela ou menu aberto, a página de trás fica parada */
 @media (max-width: 767px), (pointer: coarse) {
-  html:has(.t-modal.is-open),
-  html:has(#userDropdown.is-open) {
+  html:has(.t-modal.is-open:not(.s-tela)) {
     overflow: hidden;
   }
 }
@@ -896,15 +749,6 @@ html.dark input[type='time'] {
 
 /* ==================== TABLET E DESKTOP: NAVEGAÇÃO TOPO E LISTA POR MÊS (>= 768px) ==================== */
 @media (min-width: 768px) {
-  .sh-header-inner {
-    padding-left: max(1.5rem, env(safe-area-inset-left)) !important;
-    padding-right: max(1.5rem, env(safe-area-inset-right)) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 1rem !important;
-  }
-
   .sh-desktop-nav {
     display: inline-flex;
     align-items: center;
@@ -966,12 +810,10 @@ html.dark input[type='time'] {
   }
 
   .sh-desktop-hide,
-  #mainTabsBar,
-  .sh-kpi-grid,
-  #mobileBottomNav,
-  .sh-desktop-table-wrap,
-  #headerSubtitle,
-  #syncText {
+#mainTabsBar,
+#mobileBottomNav,
+#headerSubtitle,
+#syncText {
     display: none !important;
   }
 
@@ -991,73 +833,12 @@ html.dark input[type='time'] {
     padding-left: max(1.5rem, env(safe-area-inset-left)) !important;
     padding-right: max(1.5rem, env(safe-area-inset-right)) !important;
   }
-
-  .sh-extrato-cards {
-    display: grid !important;
-  }
-
-  .sh-hero-card {
-    display: block !important;
-    padding: 1.25rem !important;
-  }
 }
 
 /* ==================== DESKTOP LARGO: GRADE 2 COLUNAS (>= 1024px) ==================== */
 @media (min-width: 1024px) {
-  .sh-header-inner,
   .sh-main {
     max-width: 1120px !important;
-  }
-
-  .sh-extrato-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
-    gap: 1.5rem;
-    align-items: start;
-  }
-
-  .sh-extrato-grid > * + * {
-    margin-top: 0 !important;
-  }
-
-  .sh-extrato-aside {
-    position: sticky;
-    top: 5.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
-  }
-
-  .sh-extrato-aside > * + * {
-    margin-top: 0 !important;
-  }
-
-  .sh-extrato-main {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .sh-extrato-main > * + * {
-    margin-top: 0 !important;
-  }
-
-  .sh-extrato-main .sh-filter-row {
-    flex-wrap: nowrap !important;
-    gap: 0.5rem !important;
-  }
-
-  .sh-extrato-main .sh-search-row {
-    flex: 1 1 0% !important;
-  }
-
-  .sh-extrato-main .sh-filter-select {
-    flex: 0 0 auto !important;
-    padding-left: 0.75rem !important;
-    padding-right: 1.25rem !important;
-    font-size: 0.8125rem !important;
   }
 
   .sh-analytics-pairs {
@@ -1073,28 +854,6 @@ html.dark input[type='time'] {
 }
 
 /* Cards de lançamento mobile: indicador interno sem cortar cantos arredondados */
-.mobile-entry-card {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 60px;
-  padding: 0.625rem 0.875rem;
-  text-align: left;
-  transition: background-color var(--duration-quick) ease-out;
-}
-
-.sh-entry-indicator {
-  width: 4px;
-  align-self: stretch;
-  border-radius: 9999px;
-  flex-shrink: 0;
-}
-
-.sh-cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
 
 /* ==================== ÁREA DE TOQUE (44 px) ==================== */
 /* "Hoje" e "Ontem" continuam pequenos, mas respondem ao toque em 44 px de altura */
@@ -1111,8 +870,6 @@ html.dark input[type='time'] {
 }
 
 @media (max-width: 1023px) {
-  #entrySingleDayBtn,
-  #entryMultiDayBtn,
   .quick-add-holiday-btn,
   #multiDayCalendarGrid [data-cal-iso],
   #holidayBridgesBanner .schedule-bridge-btn,
@@ -1625,122 +1382,12 @@ html.dark .t-error-msg {
 }
 
 /* Extrato sem lançamentos: oculta busca e filtros e aproxima as opções para começar */
-.sh-no-entries .sh-list-toolbar,
-.sh-no-entries #asideDeadlines,
-.sh-no-entries .sh-filters-card,
-.sh-no-entries #mobileCardsContainer {
-  display: none !important;
-}
-.sh-no-entries #emptyState {
-  margin-top: 0 !important;
-}
-@media (max-width: 767px) {
-  .sh-no-entries #emptyState {
-    padding: 0.25rem 1.25rem;
-  }
-  .sh-no-entries #emptyOnboarding {
-    padding-top: 0.25rem;
-  }
-  .sh-no-entries #emptyOnboarding > :first-child {
-    display: none;
-  }
-  .sh-no-entries #emptyOnboarding > :nth-child(2) {
-    margin-top: 0;
-  }
-}
 
 /* ==================== EXTRATO ==================== */
-.sh-hero-value {
-  font-size: 2.5rem;
-  line-height: 1.1;
-}
-
-.sh-planned-value {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-weight: 700;
-  color: #b45309;
-}
-
-.sh-hero-alert {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.75rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-align: left;
-}
-
-.sh-hero-alert.is-expired { background: #ffe4e6; color: #9f1239; }
-.sh-hero-alert.is-warning { background: #fef3c7; color: #92400e; }
-.sh-hero-alert.is-filtered { background: #f1f5f9; color: #334155; }
 
 /* Título da lista e ações */
-.sh-list-toolbar {
-  display: flex;
-}
-
-.sh-list-toolbar h2 {
-  font-size: 1rem;
-}
-
-.sh-list-actions {
-  margin: -0.5rem -0.75rem -0.5rem 0;
-}
 
 /* Meses */
-.sh-extrato-cards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-}
-
-.sh-entry-month h3 {
-  margin-bottom: 0.375rem;
-  padding-left: 0.125rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.sh-entry-group {
-  overflow: hidden;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 1rem;
-}
-
-.sh-entry-group .mobile-entry-card + .mobile-entry-card,
-.sh-deadline-list li + li {
-  border-top: 1px solid #f1f5f9;
-}
-
-.mobile-entry-card:hover { background: #f8fafc; }
-.mobile-entry-card:focus-visible { outline-offset: -2px; }
-
-.sh-entry-day {
-  flex: 0 0 1.75rem;
-  font-size: 0.6875rem;
-  line-height: 1.2;
-  text-align: center;
-  color: #64748b;
-}
-
-.sh-entry-day strong {
-  display: block;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.9375rem;
-  color: #0f172a;
-}
-
-.sh-entry-body {
-  flex: 1 1 0%;
-  min-width: 0;
-}
 
 .sh-entry-title {
   display: block;
@@ -1751,27 +1398,6 @@ html.dark .t-error-msg {
   font-weight: 600;
   color: #0f172a;
 }
-
-.sh-entry-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 0;
-  margin-top: 0.125rem;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-.sh-entry-expiry {
-  display: block;
-  margin-top: 0.125rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #b45309;
-}
-
-.sh-entry-expiry.is-expired { color: #be123c; }
-.sh-entry-expiry.is-neutral { color: #64748b; font-weight: 400; }
 
 .sh-entry-amount {
   flex-shrink: 0;
@@ -1795,100 +1421,17 @@ html.dark .t-error-msg {
 .sh-tag.is-planned { background: #fef3c7; color: #92400e; }
 /* Selo cheio: hora vencida não se confunde com folga tirada, que é só o número em vermelho */
 .sh-tag.is-expired { background: #be123c; color: #ffffff; }
-
-.sh-aside-deadlines {
-  display: none;
-}
-
-.sh-deadline-list {
-  margin-top: 0.5rem;
-}
-
-.sh-deadline-list li {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 0;
-}
-
-.sh-deadline-list li:last-child { padding-bottom: 0; }
-
-html.dark .sh-planned-value,
-html.dark .sh-entry-expiry { color: #fbbf24; }
-html.dark .sh-hero-alert.is-expired { background: rgba(136, 19, 55, 0.35); color: #fecdd3; }
-html.dark .sh-hero-alert.is-warning { background: rgba(120, 53, 15, 0.35); color: #fde68a; }
-html.dark .sh-hero-alert.is-filtered { background: #1e293b; color: #e2e8f0; }
-html.dark .sh-entry-group { background: #0f172a; border-color: #1e293b; }
-html.dark .sh-entry-group .mobile-entry-card + .mobile-entry-card,
-html.dark .sh-deadline-list li + li { border-top-color: #1e293b; }
-html.dark .mobile-entry-card:hover { background: rgba(30, 41, 59, 0.6); }
-html.dark .sh-entry-month h3,
-html.dark .sh-entry-day,
-html.dark .sh-entry-meta,
-html.dark .sh-entry-expiry.is-neutral { color: #94a3b8; }
-html.dark .sh-entry-day strong,
 html.dark .sh-entry-title { color: #ffffff; }
-html.dark .sh-entry-expiry.is-expired { color: #fda4af; }
 html.dark .sh-tag { background: #1e293b; color: #cbd5e1; }
 html.dark .sh-tag.is-planned { background: rgba(120, 53, 15, 0.45); color: #fcd34d; }
 html.dark .sh-tag.is-expired { background: #be123c; color: #ffffff; }
 
 /* Filtros com 32px visíveis e 44px de área de toque */
-#tabPanel-extrato .quick-pill,
-#tabPanel-extrato #clearFiltersBtn {
-  padding: 0 0.75rem;
-  border: 6px solid transparent;
-  border-radius: 22px;
-  background-clip: padding-box;
-}
-
-#tabPanel-extrato .sh-quick-pills-scroll {
-  gap: 0;
-  margin: -6px;
-}
 
 /* Celular: cartão compacto para a lista aparecer já na primeira tela */
 @media (max-width: 767px) {
-  #tabPanel-extrato .sh-extrato-grid > * + *,
-  #tabPanel-extrato .sh-extrato-main > :not(.hidden) ~ :not(.hidden) {
-    margin-top: 0.875rem;
-  }
-
-  .sh-hero-card {
-    padding: 0.875rem 1rem !important;
-  }
-
-  .sh-hero-value {
-    font-size: 2.25rem;
-  }
-
-  .sh-hero-card > * + * {
-    margin-top: 0.625rem !important;
-  }
-
-  .sh-hero-totals {
-    display: flex !important;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.375rem 0.75rem !important;
-    padding-top: 0 !important;
-    border-top: 0 !important;
-  }
 
   /* A regra continua em Perfil > Sindicato & Jornada */
-  .sh-hero-rule {
-    display: none !important;
-  }
-
-  .sh-extrato-cards {
-    gap: 0.75rem;
-  }
-}
-
-@media (max-width: 359px) {
-  .sh-hero-alert {
-    font-size: 0.75rem;
-  }
 }
 
 /* Tablet: mesma lista do celular em coluna única; navegação em uma segunda linha do topo */
@@ -1920,53 +1463,11 @@ html.dark .sh-tag.is-expired { background: #be123c; color: #ffffff; }
   .sh-app-header .sh-header-actions .sh-user-menu-btn {
     height: 2.75rem;
   }
-
-  .sh-extrato-main .sh-filter-row {
-    flex-wrap: wrap;
-  }
-
-  .sh-extrato-main .sh-search-row {
-    flex: 1 1 100%;
-  }
-
-  #tabPanel-extrato .sh-quick-pills-scroll {
-    flex-wrap: wrap;
-  }
 }
 
 /* Tablet e desktop: filtros sem cartão em volta e sem o que já está nos botões */
 @media (min-width: 768px) {
   /* Tipo já está nos botões Créditos e Folgas */
-  .sh-extrato-main .sh-filter-type {
-    display: none;
-  }
-
-  .sh-extrato-main .sh-filters-card {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .sh-extrato-main .sh-filter-counter,
-  .sh-extrato-main .sh-quick-pills-scroll > span:first-child {
-    display: none;
-  }
-}
-
-@media (min-width: 1024px) {
-  .sh-aside-deadlines:not(.hidden) {
-    display: block;
-    padding: 1.25rem;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 1rem;
-  }
-
-  html.dark .sh-aside-deadlines {
-    background: #0f172a;
-    border-color: #1e293b;
-  }
 }
 
 /* ==================== GRÁFICOS ==================== */
@@ -2212,16 +1713,9 @@ html.dark .is-holiday { background: #6366f1; }
 
 /* ==================== LETRA GRANDE ==================== */
 /* Com a fonte do aparelho aumentada, os textos quebram linha em vez de cortar ou sair da tela */
-.sh-hero-alert {
-  flex-wrap: wrap;
-}
 
 #expiryAlertBanner > span:first-child {
   flex: 1 1 10rem;
-}
-
-.sh-hero-totals strong {
-  white-space: nowrap;
 }
 
 #heroPlannedRow {
@@ -2288,9 +1782,6 @@ html.dark .is-holiday { background: #6366f1; }
 }
 
 @media (max-width: 767px) {
-  .sh-hero-card .sh-hero-value {
-    font-size: min(2.25rem, 14vw);
-  }
 
   .sh-app-header .sh-brand-title {
     font-size: min(1rem, 21px);
@@ -2446,35 +1937,8 @@ html.dark .sh-pn-bars small { border-color: #334155; }
 }
 
 /* Aviso de vencimento: marcar a folga dali mesmo */
-.sh-hero-alert-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 0.5rem !important;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.75rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.sh-hero-alert-action:hover { background: #f8fafc; }
 
 /* Folga prevista: não pedi, já pedi, aprovada */
-.sh-stage-btn {
-  min-height: 44px;
-  padding: 0 0.25rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #475569;
-}
-
-.sh-stage-btn[aria-pressed='true'] { border-color: #4f46e5; background: #eef2ff; color: #4338ca; }
 
 /* Feriados que acabaram de passar */
 /* A janela de feriados rola inteira: em tela baixa, a lista encolhia até sumir */
@@ -2486,62 +1950,12 @@ html.dark .sh-pn-bars small { border-color: #334155; }
 #recentHolidaysBox strong { font-weight: 600; color: #0f172a; }
 #recentHolidaysBox button { flex-shrink: 0; min-height: 44px; padding: 0 0.875rem; border: 1px solid #c7d2fe; border-radius: 0.625rem; font-weight: 600; color: #4338ca; }
 #recentHolidaysBox button:hover { background: #eef2ff; }
-
-html.dark .sh-hero-alert-action, html.dark .sh-stage-btn { border-color: #334155; color: #cbd5e1; }
-html.dark .sh-hero-alert-action:hover { background: #1e293b; }
-html.dark .sh-stage-btn[aria-pressed='true'] { border-color: #818cf8; background: rgba(79, 70, 229, 0.25); color: #c7d2fe; }
 html.dark #recentHolidaysBox { border-color: #334155; color: #94a3b8; }
 html.dark #recentHolidaysBox h3, html.dark #recentHolidaysBox strong { color: #f8fafc; }
 html.dark #recentHolidaysBox button { border-color: #4338ca; color: #c7d2fe; }
 html.dark #recentHolidaysBox button:hover { background: rgba(79, 70, 229, 0.25); }
 
 /* ==================== LANÇAR MAIS RÁPIDO E CONFIRMAR O QUE PASSOU ==================== */
-.sh-fa-repeat { margin-top: 0 !important; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 44px; padding: 0 0.875rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; font-size: 0.75rem; color: #475569; }
-.sh-fa-repeat strong { flex-shrink: 0; font-weight: 600; color: #4338ca; }
-.sh-fa-repeat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.sh-fa-repeat:hover { background: #f8fafc; }
-
-.sh-fa-choice { display: flex; align-items: flex-start; gap: 0.5rem; min-height: 44px; padding: 0.625rem; border: 1px solid #cbd5e1; border-radius: 0.75rem; background: #ffffff; font-size: 0.75rem; line-height: 1.35; color: #475569; cursor: pointer; }
-.sh-fa-choice input { flex-shrink: 0; width: 1rem; height: 1rem; accent-color: #4f46e5; }
-.sh-fa-choice strong { display: block; font-weight: 600; color: #0f172a; }
-.sh-fa-choice:has(:checked) { border-color: #4f46e5; background: #eef2ff; }
-.sh-fa-error { margin-top: 0.375rem; font-size: 0.75rem; font-weight: 500; color: #e11d48; }
-.sh-fa-error:empty { display: none; }
-
-.sh-fa-card { padding: 1rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #ffffff; font-size: 0.8125rem; line-height: 1.5; color: #475569; }
-.sh-fa-card.hidden { display: none; }
-.sh-fa-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
-.sh-fa-card-head > div { min-width: 0; }
-.sh-fa-card h2 { margin-bottom: 0.125rem; font-size: 0.875rem; font-weight: 700; color: #0f172a; }
-.sh-fa-card p { overflow-wrap: anywhere; }
-.sh-fa-card p strong { font-weight: 600; color: #0f172a; }
-.sh-fa-card #pastPlannedHours { margin-left: 0.375rem; white-space: nowrap; }
-.sh-fa-later { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin: -0.625rem -0.625rem 0 0; border-radius: 0.75rem; color: #64748b; }
-.sh-fa-later:hover { background: #f1f5f9; }
-.sh-fa-answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
-.sh-fa-answers button { min-height: 44px; padding: 0.25rem; border: 1px solid #cbd5e1; border-radius: 0.75rem; font-size: 0.75rem; line-height: 1.25; font-weight: 600; color: #334155; }
-.sh-fa-answers button:hover { background: #f8fafc; }
-.sh-fa-answers button:first-child { border-color: #4f46e5; background: #4f46e5; color: #ffffff; }
-.sh-fa-answers button:first-child:hover { background: #4338ca; }
-.sh-fa-card[aria-busy='true'] button { opacity: 0.6; cursor: default; }
-
-@media (min-width: 1024px) { .sh-fa-card { padding: 1.25rem; } }
-
-html.dark .sh-fa-repeat { border-color: #334155; color: #94a3b8; }
-html.dark .sh-fa-repeat strong { color: #a5b4fc; }
-html.dark .sh-fa-repeat:hover { background: #1e293b; }
-html.dark .sh-fa-choice { border-color: #334155; background: #0f172a; color: #94a3b8; }
-html.dark .sh-fa-choice strong { color: #f8fafc; }
-html.dark .sh-fa-choice:has(:checked) { border-color: #818cf8; background: rgba(79, 70, 229, 0.25); color: #cbd5e1; }
-html.dark .sh-fa-error { color: #fb7185; }
-html.dark .sh-fa-card { border-color: #1e293b; background: #0f172a; color: #94a3b8; }
-html.dark .sh-fa-card h2, html.dark .sh-fa-card p strong { color: #f8fafc; }
-html.dark .sh-fa-later { color: #94a3b8; }
-html.dark .sh-fa-later:hover { background: #1e293b; }
-html.dark .sh-fa-answers button { border-color: #334155; color: #cbd5e1; }
-html.dark .sh-fa-answers button:hover { background: #1e293b; }
-html.dark .sh-fa-answers button:first-child { border-color: #4f46e5; color: #ffffff; }
-html.dark .sh-fa-answers button:first-child:hover { background: #4338ca; }
 
 /* ==================== Lembrete e lixeira ==================== */
 .sh-fc-days { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 2px; }
@@ -2676,22 +2090,7 @@ button.sh-fb-entry:hover .sh-fb-entry-title { text-decoration: underline; }
 .sh-fb-goal-status.is-done { color: #047857; }
 .sh-fb-warning { margin-top: 0.375rem; font-weight: 500; color: #92400e; }
 
-.sh-fb-home-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 44px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-  color: #475569;
-}
-
-.sh-fb-home-line.hidden, .sh-fb-form.hidden { display: none; }
-.sh-fb-home-line > :last-child { font-weight: 600; color: #4f46e5; }
+.sh-fb-form.hidden { display: none; }
 
 @media (min-width: 640px) {
   .sh-fb-card { padding: 0.875rem 1.25rem; }
@@ -2700,7 +2099,8 @@ button.sh-fb-entry:hover .sh-fb-entry-title { text-decoration: underline; }
 }
 
 html.dark .sh-fb-card { background: #0f172a; border-color: #1e293b; }
-html.dark .sh-fb-card, html.dark .sh-fb-entry, html.dark .sh-fb-home-line { color: #94a3b8; }
+html.dark .sh-fb-card,
+html.dark .sh-fb-entry { color: #94a3b8; }
 html.dark .sh-fb-card h3, html.dark .sh-fb-card h4, html.dark .sh-fb-card input, html.dark .sh-fb-result strong,
 html.dark .sh-fb-pair dd, html.dark .sh-fb-entry strong, html.dark .sh-fb-goal-status { color: #f8fafc; }
 html.dark .sh-fb-btn, html.dark .sh-fb-signs button { border-color: #334155; color: #cbd5e1; }
@@ -2710,5 +2110,5 @@ html.dark .sh-fb-btn.is-main { border-color: #4f46e5; background: #4f46e5; color
 html.dark .sh-fb-btn.is-main:hover { background: #4338ca; }
 html.dark #companyCheckResult:not(:empty), html.dark .sh-fb-reasons li + li { border-color: #1e293b; }
 html.dark .sh-fb-result.is-ok strong, html.dark .sh-fb-goal-status.is-done { color: #34d399; }
-html.dark button.sh-fb-entry .sh-fb-entry-title, html.dark .sh-fb-home-line > :last-child { color: #a5b4fc; }
+html.dark button.sh-fb-entry .sh-fb-entry-title { color: #a5b4fc; }
 html.dark .sh-fb-warning { color: #fbbf24; }

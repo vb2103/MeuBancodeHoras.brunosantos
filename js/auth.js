@@ -12,7 +12,6 @@ import {
   openAnimatedModal,
   prefersReducedMotion,
   renderLucideIcons,
-  syncSlidingTabs,
   triggerInlineFieldError
 } from './ui-motion.js';
 import { passSecondStep } from './two-step.js';
@@ -58,7 +57,7 @@ export function setupAuth({
   const requestedInitialMode = initialMode === 'signup' || initialMode === 'login' || initialMode === 'guest'
     ? initialMode
     : null;
-  let authMode = requestedInitialMode === 'signup' ? 'signup' : 'login'; // 'login' | 'signup' | 'reset' | 'update_password'
+  let authMode = requestedInitialMode === 'signup' ? 'signup' : 'login'; // 'escolha' | 'login' | 'signup' | 'reset' | 'update_password'
   let consumedInitialModeRedirect = false;
   let loadedUserId = null;
   let isAuthBusy = false;
@@ -83,6 +82,7 @@ export function setupAuth({
   const submitBtn = document.getElementById('authSubmitBtn');
   const backBtn = document.getElementById('backToLoginBtn');
   const authTabs = document.getElementById('authTabs');
+  const authForm = document.getElementById('authForm');
   const loadingOverlay = document.getElementById('loadingOverlay');
 
   function showLoadingOverlay() {
@@ -110,13 +110,13 @@ export function setupAuth({
 
   function getSubmitHtmlForMode(mode) {
     if (mode === 'signup') {
-      return '<span>Criar conta</span>';
+      return '<span>Criar conta grátis</span>';
     }
     if (mode === 'reset') {
-      return '<span>Enviar link por e-mail</span>';
+      return '<span>Mandar link por e-mail</span>';
     }
     if (mode === 'update_password') {
-      return '<span>Salvar nova senha</span>';
+      return '<span>Salvar senha nova</span>';
     }
     return '<span>Entrar</span>';
   }
@@ -152,104 +152,68 @@ export function setupAuth({
     );
   }
 
+  // 'escolha' é a primeira tela: experimentar, criar conta ou entrar
+  const TITLES = {
+    escolha: 'Anote sua hora extra e saiba quanta folga você tem',
+    login: 'Entrar',
+    signup: 'Criar conta grátis',
+    reset: 'Trocar a senha',
+    update_password: 'Escolha sua senha nova'
+  };
+
   function switchAuthMode(mode) {
     authMode = mode;
+    const isNewPassword = mode === 'signup' || mode === 'update_password';
+    const hasPassword = isNewPassword || mode === 'login';
+    authScreen.dataset.passo = mode;
+    document.getElementById('authSubtitle').textContent = TITLES[mode];
     clearAllInlineErrors(authScreen);
     authAlert.classList.add('hidden');
     resendBtn.classList.add('hidden');
-    emailWrap.classList.remove('hidden');
-    emailInput.required = true;
-    forgotBtn?.classList.toggle('hidden', mode !== 'login');
+    authTabs.classList.toggle('hidden', mode !== 'escolha');
+    authForm.classList.toggle('hidden', mode === 'escolha');
+    backBtn.classList.toggle('hidden', mode === 'update_password');
 
-    if (mode === 'login') {
-      authTabs.classList.remove('hidden');
-      tabLogin.setAttribute('aria-selected', 'true');
-      tabSignup.setAttribute('aria-selected', 'false');
-      tabLogin.className = 't-tab sh-touch-h44 py-2 rounded-lg text-slate-900 dark:text-white font-semibold';
-      tabSignup.className = 't-tab sh-touch-h44 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
-      nameWrap.classList.add('hidden');
-      pwdWrap.classList.remove('hidden');
-      pwdInput.required = true;
-      pwdInput.minLength = 6;
-      pwdInput.autocomplete = 'current-password';
-      pwdInput.placeholder = 'Sua senha de acesso';
-      confirmWrap?.classList.add('hidden');
-      if (confirmInput) confirmInput.required = false;
-      strengthWrap?.classList.add('hidden');
-      backBtn.classList.add('hidden');
-    } else if (mode === 'signup') {
-      authTabs.classList.remove('hidden');
-      tabSignup.setAttribute('aria-selected', 'true');
-      tabLogin.setAttribute('aria-selected', 'false');
-      tabSignup.className = 't-tab sh-touch-h44 py-2 rounded-lg text-slate-900 dark:text-white font-semibold';
-      tabLogin.className = 't-tab sh-touch-h44 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
-      nameWrap.classList.remove('hidden');
-      pwdWrap.classList.remove('hidden');
-      pwdInput.required = true;
-      pwdInput.minLength = 8;
-      pwdInput.autocomplete = 'new-password';
-      pwdInput.placeholder = 'Mínimo 8 caracteres fortes';
-      confirmWrap?.classList.remove('hidden');
-      if (confirmInput) confirmInput.required = true;
-      strengthWrap?.classList.remove('hidden');
-      backBtn.classList.add('hidden');
-    } else if (mode === 'reset') {
-      authTabs.classList.add('hidden');
-      nameWrap.classList.add('hidden');
-      pwdWrap.classList.add('hidden');
-      pwdInput.required = false;
-      confirmWrap?.classList.add('hidden');
-      if (confirmInput) confirmInput.required = false;
-      strengthWrap?.classList.add('hidden');
-      backBtn.classList.remove('hidden');
-    } else if (mode === 'update_password') {
-      authTabs.classList.add('hidden');
-      nameWrap.classList.add('hidden');
-      emailWrap.classList.add('hidden');
-      emailInput.required = false;
-      forgotBtn.classList.add('hidden');
-      pwdWrap.classList.remove('hidden');
-      pwdInput.required = true;
-      pwdInput.minLength = 8;
-      pwdInput.autocomplete = 'new-password';
-      pwdInput.value = '';
-      pwdInput.placeholder = 'Nova senha (mín. 8 caracteres)';
-      confirmWrap?.classList.remove('hidden');
-      if (confirmInput) {
-        confirmInput.required = true;
-        confirmInput.value = '';
-      }
-      strengthWrap?.classList.remove('hidden');
-      backBtn.classList.add('hidden');
+    nameWrap.classList.toggle('hidden', mode !== 'signup');
+    emailWrap.classList.toggle('hidden', mode === 'update_password');
+    emailInput.required = mode !== 'update_password';
+    forgotBtn.classList.toggle('hidden', mode !== 'login');
+
+    pwdWrap.classList.toggle('hidden', !hasPassword);
+    pwdInput.required = hasPassword;
+    if (hasPassword) {
+      pwdInput.minLength = isNewPassword ? 8 : 6;
+      pwdInput.autocomplete = isNewPassword ? 'new-password' : 'current-password';
+      pwdInput.placeholder = isNewPassword ? 'Pelo menos 8 caracteres' : 'Sua senha';
     }
+    if (mode === 'update_password') pwdInput.value = '';
+    confirmWrap.classList.toggle('hidden', !isNewPassword);
+    confirmInput.required = isNewPassword;
+    strengthWrap.classList.toggle('hidden', !isNewPassword);
 
-    if (confirmInput && mode !== 'login') confirmInput.value = '';
+    if (mode !== 'login') confirmInput.value = '';
     resetPwdToggle?.();
     resetConfirmToggle?.();
     updateAuthStrengthFeedback();
     submitBtn.innerHTML = getSubmitHtmlForMode(mode);
     renderLucideIcons(authScreen);
-    if (!authTabs.classList.contains('hidden')) {
-      syncSlidingTabs(authTabs, mode === 'signup' ? tabSignup : tabLogin, {
-        animate: !authScreen.classList.contains('hidden')
-      });
-    }
   }
 
-  window.addEventListener('resize', () => {
-    if (!authScreen.classList.contains('hidden') && !authTabs.classList.contains('hidden')) {
-      syncSlidingTabs(authTabs, authMode === 'signup' ? tabSignup : tabLogin, { animate: false });
-    }
-  });
+  // Troca pedida por toque: o leitor de tela e o teclado vão para o título, sem abrir o teclado do celular
+  function goToAuthMode(mode) {
+    switchAuthMode(mode);
+    authScreen.scrollTop = 0;
+    document.getElementById('authSubtitle').focus({ preventScroll: true });
+  }
 
   pwdInput.addEventListener('input', updateAuthStrengthFeedback);
   emailInput.addEventListener('input', updateAuthStrengthFeedback);
-  tabLogin.addEventListener('click', () => switchAuthMode('login'));
-  tabSignup.addEventListener('click', () => switchAuthMode('signup'));
-  forgotBtn.addEventListener('click', () => switchAuthMode('reset'));
-  backBtn.addEventListener('click', () => switchAuthMode('login'));
+  tabLogin.addEventListener('click', () => goToAuthMode('login'));
+  tabSignup.addEventListener('click', () => goToAuthMode('signup'));
+  forgotBtn.addEventListener('click', () => goToAuthMode('reset'));
+  backBtn.addEventListener('click', () => goToAuthMode(authMode === 'reset' ? 'login' : 'escolha'));
 
-  document.getElementById('authForm').addEventListener('submit', async (e) => {
+  authForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (isAuthBusy) return;
     clearAllInlineErrors(authScreen);
@@ -261,43 +225,43 @@ export function setupAuth({
     const fullName = document.getElementById('authName').value.trim();
 
     if (authMode !== 'update_password' && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-      triggerInlineFieldError(emailWrap, emailInput, 'Informe um e-mail válido (ex.: voce@empresa.com.br).');
+      triggerInlineFieldError(emailWrap, emailInput, 'Confira o e-mail, ex.: voce@empresa.com.br.');
       return;
     }
 
     if (authMode === 'signup') {
       if (!fullName) {
-        triggerInlineFieldError(nameWrap, 'authName', 'Informe seu nome completo para criar a conta.');
+        triggerInlineFieldError(nameWrap, 'authName', 'Escreva seu nome.');
         return;
       }
       const policy = evaluatePasswordPolicy(password, { email });
       if (!policy.valid) {
-        triggerInlineFieldError(pwdWrap, pwdInput, policy.reason || 'A senha precisa atender aos critérios abaixo.');
+        triggerInlineFieldError(pwdWrap, pwdInput, policy.reason || 'A senha ainda está fraca. Veja o que falta abaixo.');
         return;
       }
       if (password !== confirmPwd) {
-        triggerInlineFieldError(confirmWrap, confirmInput, 'As duas senhas precisam ser iguais.');
+        triggerInlineFieldError(confirmWrap, confirmInput, 'As senhas estão diferentes.');
         return;
       }
     } else if (authMode === 'update_password') {
       const policy = evaluatePasswordPolicy(password, { email });
       if (!policy.valid) {
-        triggerInlineFieldError(pwdWrap, pwdInput, policy.reason || 'A senha precisa atender aos critérios abaixo.');
+        triggerInlineFieldError(pwdWrap, pwdInput, policy.reason || 'A senha ainda está fraca. Veja o que falta abaixo.');
         return;
       }
       if (password !== confirmPwd) {
-        triggerInlineFieldError(confirmWrap, confirmInput, 'As duas senhas precisam ser iguais.');
+        triggerInlineFieldError(confirmWrap, confirmInput, 'As senhas estão diferentes.');
         return;
       }
     } else if (authMode === 'login' && !password) {
-      triggerInlineFieldError(pwdWrap, pwdInput, 'Digite sua senha para entrar.');
+      triggerInlineFieldError(pwdWrap, pwdInput, 'Digite sua senha.');
       return;
     }
 
     isAuthBusy = true;
     resendBtn.classList.add('hidden');
     submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Processando...';
+    submitBtn.innerHTML = '<span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Um momento...';
 
     try {
       const redirectTo = getAppRedirectUrl();
@@ -307,11 +271,11 @@ export function setupAuth({
         if (error) {
           const msg = error.message.toLowerCase();
           if (msg.includes('email not confirmed')) {
-            showAuthAlert('<strong>E-mail ainda não confirmado.</strong> Verifique sua caixa de entrada (ou spam) e clique no link enviado antes de entrar.', 'warning');
+            showAuthAlert('<strong>Falta confirmar o e-mail.</strong> Abra o link que mandamos. Veja também o spam.', 'warning');
             resendBtn.classList.remove('hidden');
           } else if (msg.includes('invalid login credentials')) {
-            triggerInlineFieldError(pwdWrap, pwdInput, 'E-mail ou senha incorretos. Confira e tente novamente.');
-            showAuthAlert('E-mail ou senha incorretos. Verifique seus dados ou use "Esqueci a senha".', 'error');
+            triggerInlineFieldError(pwdWrap, pwdInput, 'E-mail ou senha errados.');
+            showAuthAlert('E-mail ou senha errados. Confira ou toque em “Esqueci a senha”.', 'error');
           } else {
             showAuthAlert(mapAuthErrorMessage(error), 'error');
           }
@@ -333,7 +297,7 @@ export function setupAuth({
           switchAuthMode('login');
           // O Supabase responde igual para e-mail já cadastrado; a mensagem vale para os dois casos
           showAuthAlert(
-            `<strong>Confira seu e-mail.</strong> Se <strong>${escapeHtml(email)}</strong> ainda não tinha conta, enviamos um link de confirmação (veja também o spam). Se já tinha, entre abaixo ou use “Esqueci a senha”.`,
+            `<strong>Veja seu e-mail.</strong> Se <strong>${escapeHtml(email)}</strong> ainda não tinha conta, mandamos um link para confirmar. Veja também o spam. Se já tinha, entre abaixo ou toque em “Esqueci a senha”.`,
             'success'
           );
         }
@@ -342,23 +306,23 @@ export function setupAuth({
         if (error) {
           showAuthAlert(mapAuthErrorMessage(error), 'error');
         } else {
-          showAuthAlert(`Enviamos um link de redefinição para <strong>${escapeHtml(email)}</strong>. Confira também a caixa de spam.`, 'success');
+          showAuthAlert(`Se houver conta com <strong>${escapeHtml(email)}</strong>, mandamos um link para trocar a senha. Veja também o spam.`, 'success');
         }
       } else if (authMode === 'update_password') {
         if (!(await passSecondStep('Sua conta tem segundo código. Ele é pedido para trocar a senha.'))) {
-          showAuthAlert('A senha não foi alterada: faltou o segundo código.', 'warning');
+          showAuthAlert('A senha não mudou: faltou o segundo código.', 'warning');
           return;
         }
         const { data, error } = await supabaseClient.auth.updateUser({ password });
         if (error) {
-          showAuthAlert('Erro ao atualizar senha: ' + mapAuthErrorMessage(error), 'error');
+          showAuthAlert('Não deu para trocar a senha: ' + mapAuthErrorMessage(error), 'error');
         } else {
           pwdInput.value = '';
           if (confirmInput) confirmInput.value = '';
           if (window.location.hash || window.location.search.includes('code=')) {
             window.history.replaceState({}, document.title, window.location.pathname);
           }
-          onToast('Senha atualizada');
+          onToast('Senha trocada');
           switchAuthMode('login');
           if (data?.user) {
             showLoadingOverlay();
@@ -371,7 +335,7 @@ export function setupAuth({
         }
       }
     } catch {
-      showAuthAlert('Falha de conexão ao autenticar. Verifique sua internet e tente novamente.', 'error');
+      showAuthAlert('Sem internet. Confira e tente de novo.', 'error');
     } finally {
       isAuthBusy = false;
       submitBtn.disabled = false;
@@ -383,7 +347,7 @@ export function setupAuth({
   resendBtn.addEventListener('click', async () => {
     const email = emailInput.value.trim();
     if (!email) {
-      triggerInlineFieldError(emailWrap, emailInput, 'Digite seu e-mail para reenviarmos o link.');
+      triggerInlineFieldError(emailWrap, emailInput, 'Digite seu e-mail para mandarmos o link.');
       return;
     }
     const redirectTo = getAppRedirectUrl();
@@ -394,13 +358,13 @@ export function setupAuth({
         options: { emailRedirectTo: redirectTo }
       });
       if (error) {
-        showAuthAlert('Erro ao reenviar: ' + mapAuthErrorMessage(error), 'error');
+        showAuthAlert('Não deu para mandar de novo: ' + mapAuthErrorMessage(error), 'error');
       } else {
-        showAuthAlert(`Novo e-mail de confirmação enviado para <strong>${escapeHtml(email)}</strong>.`, 'success');
+        showAuthAlert(`Mandamos outro e-mail de confirmação para <strong>${escapeHtml(email)}</strong>.`, 'success');
         resendBtn.classList.add('hidden');
       }
     } catch {
-      showAuthAlert('Erro de rede ao reenviar confirmação.', 'error');
+      showAuthAlert('Sem internet. O e-mail não foi enviado.', 'error');
     }
   });
 
@@ -445,14 +409,14 @@ export function setupAuth({
     if (signOutFailed && scope === 'global') {
       // Os outros aparelhos continuam conectados: não fingir que deu certo
       explicitLogoutInFlight = false;
-      onToast('Não foi possível sair dos outros aparelhos. Verifique a internet e tente de novo.');
+      onToast('Não deu para sair dos outros aparelhos. Confira a internet e tente de novo.');
       return false;
     }
     try {
       if (signOutFailed) await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => null);
     } finally {
       await returnToLogin({ clearStorage: true });
-      onToast(scope === 'global' ? 'Todas as sessões foram encerradas' : 'Sessão encerrada');
+      onToast(scope === 'global' ? 'Você saiu de todos os aparelhos' : 'Você saiu da conta');
       explicitLogoutInFlight = false;
     }
     return true;
@@ -469,7 +433,6 @@ export function setupAuth({
     switchAuthMode('login');
     await onSignedOut(signedOutOptions);
     openAnimatedModal(authScreen);
-    requestAnimationFrame(() => syncSlidingTabs(authTabs, tabLogin, { animate: false }));
   }
 
   /** A conta não existe mais (já conferido): sai sem perguntar nada e explica na tela de entrada. */
@@ -495,15 +458,12 @@ export function setupAuth({
     onEnterGuestMode?.();
   });
 
-  if (requestedInitialMode === 'signup' || requestedInitialMode === 'login') {
-    switchAuthMode(requestedInitialMode);
-  }
+  switchAuthMode(authMode);
 
   function openAuthModal(targetMode = 'login') {
     switchAuthMode(targetMode);
     onAuthModalOpen?.({ mode: targetMode });
     openAnimatedModal(authScreen);
-    requestAnimationFrame(() => syncSlidingTabs(authTabs, targetMode === 'signup' ? tabSignup : tabLogin, { animate: false }));
   }
 
   let linkErrorShown = false;
@@ -521,7 +481,6 @@ export function setupAuth({
       onAuthModalOpen?.({ mode: 'update_password' });
       openAnimatedModal(authScreen);
       switchAuthMode('update_password');
-      showAuthAlert('Defina sua nova senha forte abaixo para acessar o aplicativo.', 'warning');
       return;
     }
 
@@ -569,27 +528,30 @@ export function setupAuth({
       pwdInput.value = '';
       if (confirmInput) confirmInput.value = '';
       const signedOutInfo = await onSignedOut({ clearStorage: event === 'SIGNED_OUT', keepPendingSync: true });
-      onAuthModalOpen?.({ mode: authMode });
+      const pendingCount = Number(signedOutInfo?.pendingCount) || 0;
+      // Quem abre pela primeira vez escolhe como começar; quem tem algo a resolver na conta cai em Entrar
+      if (event !== 'SIGNED_OUT' && !requestedInitialMode && !hasLinkError && !pendingCount && !readStoredSession()) {
+        switchAuthMode('escolha');
+      }
+      onAuthModalOpen?.({ mode: authMode === 'escolha' ? 'login' : authMode });
       openAnimatedModal(authScreen);
-      requestAnimationFrame(() => syncSlidingTabs(authTabs, authMode === 'signup' ? tabSignup : tabLogin, { animate: false }));
       if (hasLinkError && !linkErrorShown) {
         linkErrorShown = true;
         switchAuthMode('login');
         showAuthAlert(
-          `<strong>${LINK_ERROR_MESSAGE}</strong> Para trocar a senha, toque em “Esqueci a senha” e peça outro. Para confirmar o cadastro, digite seu e-mail e toque em “Reenviar”.`,
+          `<strong>${LINK_ERROR_MESSAGE}</strong> Para trocar a senha, toque em “Esqueci a senha” e peça outro. Para confirmar a conta, digite seu e-mail e toque em “Mandar de novo o e-mail de confirmação”.`,
           'warning'
         );
         resendBtn.classList.remove('hidden');
       }
-      const pendingCount = Number(signedOutInfo?.pendingCount) || 0;
       if (event !== 'SIGNED_OUT' && readStoredSession()) {
-        showAuthAlert('Não foi possível confirmar sua sessão agora. Verifique a internet e abra o app de novo.', 'warning');
+        showAuthAlert('Não deu para abrir sua conta agora. Confira a internet e abra o app de novo.', 'warning');
       } else if (pendingCount > 0) {
         showAuthAlert(
           `${pendingCount === 1
-            ? 'Há <strong>1 alteração não enviada</strong> guardada neste aparelho.'
-            : `Há <strong>${pendingCount} alterações não enviadas</strong> guardadas neste aparelho.`
-          } Entre com a mesma conta para sincronizar. Se essa conta foi excluída, <button type="button" data-discard-pending class="sh-touch-h44 font-semibold hover:underline">toque aqui para descartar</button>.`,
+            ? 'Falta enviar <strong>1 mudança</strong> que ficou neste aparelho.'
+            : `Falta enviar <strong>${pendingCount} mudanças</strong> que ficaram neste aparelho.`
+          } Entre com a mesma conta para enviar. Se essa conta foi excluída, <button type="button" data-discard-pending class="s-lk">toque aqui para apagar</button>.`,
           'warning'
         );
       } else if (event === 'SIGNED_OUT') {
@@ -650,7 +612,7 @@ export function setupAuth({
   async function consumeLinkSession() {
     // Espera a tela inicial se montar, senão ela fecharia a pergunta
     await firstEventHandled;
-    const failMessage = 'Não foi possível usar este link. Ele pode ter vencido, ou você está sem internet.';
+    const failMessage = 'Este link não abriu. Ele pode ter vencido ou você está sem internet.';
     try {
       const { data, error } = await supabaseClient.auth.getUser(db.linkSession.accessToken);
       if (error || !data?.user) {

@@ -20,6 +20,7 @@ export function createExtrasPanel(ctx) {
   let isNegative = false;
   let wasPrivate = false;
   let editingGoal = false;
+  let goalOpen = null; // null: aberta quando há meta; true ou false: a pessoa escolheu
   let scheduling = null; // folga da meta aberta no formulário: { ids: lançamentos que já existiam, until }
 
   const hide = (text) => (ctx.getState().privacyMode ? String(text).replace(/\d{2,}:\d{2}/g, '••:••') : String(text));
@@ -39,7 +40,7 @@ export function createExtrasPanel(ctx) {
   }
 
   function checkStatusText(check) {
-    if (!check) return 'Compare com o saldo que ela mostrou';
+    if (!check) return 'Compare com o saldo que ela mostrou.';
     const date = `Conferido em ${formatDateBR(check.data)}`;
     if (check.matched) return `${date}: bateu`;
     return check.diff ? `${date}: diferença de ${formatHHMM(Math.abs(check.diff))}` : `${date}: agora bate`;
@@ -49,13 +50,13 @@ export function createExtrasPanel(ctx) {
     const { entries } = ctx.getState();
     const open = new Set(entries.map((entry) => entry.id));
     const rows = reason.entries.map((entry) => {
-      const label = `<span class="sh-fb-entry-date">${formatDateBR(entry.date)}</span><span class="sh-fb-entry-title">${escapeHtml(entry.title)}</span><strong>${hide(formatHHMM(entry.type === 'credit' ? entry.minutes : -entry.minutes, true))}</strong>`;
+      const label = `<span class="s-meio"><b>${escapeHtml(entry.title)}</b><small>${formatDateBR(entry.date)}</small></span><strong class="s-h">${hide(formatHHMM(entry.type === 'credit' ? entry.minutes : -entry.minutes, true))}</strong>`;
       // O que está num ciclo encerrado não abre para editar
       return open.has(entry.id)
-        ? `<button type="button" class="sh-fb-entry" data-check-entry="${escapeHtml(entry.id)}">${label}</button>`
-        : `<div class="sh-fb-entry">${label}</div>`;
+        ? `<button type="button" class="s-linha" data-check-entry="${escapeHtml(entry.id)}">${label}</button>`
+        : `<div class="s-linha">${label}</div>`;
     }).join('');
-    return `<li><p>${escapeHtml(hide(reason.text))}</p>${rows}</li>`;
+    return `<li><p>${escapeHtml(hide(reason.text))}</p>${rows ? `<div class="s-cartao s-linhas">${rows}</div>` : ''}</li>`;
   }
 
   function checkResultHtml(check) {
@@ -63,22 +64,24 @@ export function createExtrasPanel(ctx) {
     if (!check) return '';
     const date = formatDateBR(check.data);
     if (!check.diff) {
-      return `<p class="sh-fb-result is-ok"><strong>Bate com o seu</strong><span>${hide(formatHHMM(check.app, true))} nos dois em ${date}</span></p>`;
+      return `<p class="s-vai"><strong class="s-ganho">Bate com o seu</strong><br><span>${hide(formatHHMM(check.app, true))} nos dois em ${date}</span></p>`;
     }
     const reasons = findDifferenceReasons({
       entries, cycles, settings, dateISO: check.data, diff: check.diff, lastMatch: check.boa, todayISO: getLocalDateISO()
     });
     return `
-      <p class="sh-fb-result"><strong>Diferença de ${hide(formatHHMM(Math.abs(check.diff)))}</strong>
-        <span>${check.diff > 0 ? 'O seu saldo é maior que o da empresa' : 'O saldo da empresa é maior que o seu'} em ${date}.${check.matched ? ' Tinha batido quando você conferiu; algo mudou depois.' : ''}</span></p>
-      <dl class="sh-fb-pair">
-        <div><dt>No app</dt><dd>${hide(formatHHMM(check.app, true))}</dd></div>
-        <div><dt>Na empresa</dt><dd>${hide(formatHHMM(check.empresa, true))}</dd></div>
+      <div class="s-vai">
+      <p><strong>Diferença de ${hide(formatHHMM(Math.abs(check.diff)))}</strong><br>
+        ${check.diff > 0 ? 'O seu saldo é maior que o da empresa' : 'O saldo da empresa é maior que o seu'} em ${date}.${check.matched ? ' Tinha batido quando você comparou. Algo mudou depois.' : ''}</p>
+      <dl>
+        <div class="s-fato"><dt>Aqui</dt><dd class="s-h">${hide(formatHHMM(check.app, true))}</dd></div>
+        <div class="s-fato"><dt>Na empresa</dt><dd class="s-h">${hide(formatHHMM(check.empresa, true))}</dd></div>
       </dl>
+      </div>
       ${reasons.length
-    ? `<h4>Possíveis motivos</h4><ul class="sh-fb-reasons">${reasons.map(reasonHtml).join('')}</ul>`
-    : '<p class="sh-fb-note">Nada nos seus lançamentos explica essa diferença. Peça à empresa a lista do período para comparar.</p>'}
-      <button type="button" id="companyCheckCopyBtn" class="sh-fb-btn">Copiar mensagem para a empresa</button>`;
+    ? `<h2 class="s-forte">O que pode ser</h2><ul class="s-pilha">${reasons.map(reasonHtml).join('')}</ul>`
+    : '<p>Nada do que você anotou explica a diferença. Peça à empresa a lista do período para comparar.</p>'}
+      <button type="button" id="companyCheckCopyBtn" class="s-bt s-cheio">Copiar mensagem para a empresa</button>`;
   }
 
   function renderCheck() {
@@ -105,7 +108,6 @@ export function createExtrasPanel(ctx) {
   function setCheckOpen(isOpen) {
     byId('companyCheckBody').classList.toggle('hidden', !isOpen);
     byId('companyCheckToggleBtn').setAttribute('aria-expanded', String(isOpen));
-    byId('companyCheckToggleBtn').textContent = isOpen ? 'Fechar' : 'Conferir';
     clearAllInlineErrors(byId('companyCheckForm'));
     if (!isOpen) return;
     // Reabre com a última conferência; com os valores ocultos, só a data
@@ -130,12 +132,12 @@ export function createExtrasPanel(ctx) {
     clearAllInlineErrors(e.currentTarget);
     const [hours, minutes] = ['companyCheckHours', 'companyCheckMinutes'].map((id) => byId(id).value.trim());
     if ((!hours && !minutes) || !/^\d*$/.test(hours + minutes) || Number(minutes) > 59) {
-      triggerInlineFieldError('companyCheckHoursWrap', 'companyCheckHours', 'Informe horas e minutos, ex.: 10 e 24. Se for zero, 00 e 00.');
+      triggerInlineFieldError('companyCheckHoursWrap', 'companyCheckHours', 'Escreva as horas e os minutos, ex.: 10 e 24. Se for zero, 00 e 00.');
       return;
     }
     const date = byId('companyCheckDate').value;
     if (!isValidISODate(date) || date > getLocalDateISO()) {
-      triggerInlineFieldError('companyCheckDateWrap', 'companyCheckDate', 'Escolha uma data até hoje.');
+      triggerInlineFieldError('companyCheckDateWrap', 'companyCheckDate', 'Escolha um dia até hoje.');
       return;
     }
     const { settings, entries, cycles } = ctx.getState();
@@ -159,7 +161,7 @@ export function createExtrasPanel(ctx) {
     if (!e.target.closest('#companyCheckCopyBtn')) return undefined;
     const check = readCheck();
     const message = buildCheckMessage({ dateISO: check.data, companyMinutes: check.empresa, appMinutes: check.app, settings: ctx.getState().settings });
-    return ctx.showToast((await ctx.copyText(message)) ? 'Mensagem copiada' : 'Não foi possível copiar automaticamente');
+    return ctx.showToast((await ctx.copyText(message)) ? 'Mensagem copiada' : 'Não deu para copiar. Selecione o texto e copie.');
   });
 
   // ==================== META DE FOLGA ====================
@@ -169,31 +171,28 @@ export function createExtrasPanel(ctx) {
     if (!progress.done && progress.plannedCredits > 0) {
       const left = progress.missing - progress.plannedCredits;
       notes.push(left > 0
-        ? `Com as horas previstas, ainda faltam ${formatHHMM(left)}.`
-        : 'Com as horas previstas, você completa a meta.');
+        ? `Contando as horas marcadas, ainda faltam ${formatHHMM(left)}.`
+        : 'Contando as horas marcadas, você completa a meta.');
     }
-    if (progress.expiredMinutes) notes.push(`${formatHHMM(progress.expiredMinutes)} dessas horas já venceram. Confirme com a empresa se ainda valem.`);
+    if (progress.expiredMinutes) notes.push(`${formatHHMM(progress.expiredMinutes)} dessas horas já venceram, mas continuam no seu saldo. Confirme com a empresa se ainda pode usar.`);
     if (progress.expiringMinutes) {
       notes.push(`${formatHHMM(progress.expiringMinutes)} dessas horas vencem antes da folga, a partir de ${formatDateBR(progress.firstExpiry)}.`);
     }
     return notes;
   }
 
+  const describeGoal = (goal) => [formatGoalDays(goal.dias), goal.nome, goal.quando ? `a partir de ${formatDateBR(goal.quando)}` : '']
+    .filter(Boolean).join(', ').replace(/^m/, 'M');
+
   function goalViewHtml(goal, progress) {
-    if (!goal) {
-      return `<div class="sh-fb-head"><p>Diga quantos dias quer tirar e veja quantas horas faltam</p>
-        <button type="button" class="sh-fb-btn is-soft" data-goal-action="edit">Criar meta</button></div>`;
-    }
-    const about = [goal.nome, goal.quando ? `a partir de ${formatDateBR(goal.quando)}` : ''].filter(Boolean).join(', ');
     return `
-      <p class="sh-fb-note">${formatGoalDays(goal.dias)}${about ? `: ${escapeHtml(about)}` : ''}</p>
-      <p class="sh-fb-goal-status${progress.done ? ' is-done' : ''}">${progress.done ? 'Você já tem as horas' : `Faltam ${hide(formatHHMM(progress.missing))}`}</p>
-      <p class="sh-fb-note">A meta pede ${hide(formatHHMM(progress.needed))} e você tem ${hide(formatHHMM(progress.available))}, já sem as folgas marcadas.</p>
-      ${goalNotes(goal, progress).map((note) => `<p class="sh-fb-warning">${escapeHtml(hide(note))}</p>`).join('')}
-      <div class="sh-fb-actions">
-        ${progress.done ? '<button type="button" class="sh-fb-btn is-main" data-goal-action="schedule">Agendar folga</button>' : ''}
-        <button type="button" class="sh-fb-btn" data-goal-action="edit">Editar</button>
-        <button type="button" class="sh-fb-btn" data-goal-action="remove">Remover</button>
+      <p class="t1-falta${progress.done ? ' s-ganho' : ''}">${progress.done ? 'Você já tem as horas' : `Faltam ${hide(formatHHMM(progress.missing))}`}</p>
+      <p>A meta pede ${hide(formatHHMM(progress.needed))}. Você tem ${hide(formatHHMM(progress.available))}, já sem as folgas marcadas.</p>
+      ${goalNotes(goal, progress).map((note) => `<p class="s-marcada">${escapeHtml(hide(note))}</p>`).join('')}
+      <div class="s-fila">
+        ${progress.done ? '<button type="button" class="s-bt s-cresce" data-goal-action="schedule">Agendar folga</button>' : ''}
+        <button type="button" class="s-bt s-cresce" data-goal-action="edit">Alterar</button>
+        <button type="button" class="s-bt s-cresce s-perigo" data-goal-action="remove">Remover meta</button>
       </div>`;
   }
 
@@ -201,10 +200,15 @@ export function createExtrasPanel(ctx) {
     const { settings, entries } = ctx.getState();
     const goal = getGoal(settings);
     const progress = goal ? computeGoalProgress(entries, goal, settings.dailyMinutes, getLocalDateISO()) : null;
-    byId('goalForm').classList.toggle('hidden', !editingGoal);
-    byId('goalView').classList.toggle('hidden', editingGoal);
-    setHtml(byId('goalView'), goalViewHtml(goal, progress));
-    // Sem lançamentos a aba Simular ainda não abre a meta: a linha só aparece quando leva a algum lugar
+    const isOpen = goalOpen ?? Boolean(goal);
+    const showForm = editingGoal || !goal; // sem meta, abrir já mostra os campos
+    byId('goalToggleBtn').setAttribute('aria-expanded', String(isOpen));
+    byId('goalToggleText').textContent = goal ? describeGoal(goal) : 'Veja quantas horas faltam para a folga que você quer.';
+    byId('goalBody').classList.toggle('hidden', !isOpen);
+    byId('goalForm').classList.toggle('hidden', !showForm);
+    byId('goalView').classList.toggle('hidden', showForm);
+    setHtml(byId('goalView'), goal ? goalViewHtml(goal, progress) : '');
+    // Sem nada anotado a tela Simular ainda não abre a meta: a linha só aparece quando leva a algum lugar
     const line = byId('goalHomeLine');
     line.classList.toggle('hidden', !goal || !entries.length);
     if (goal) byId('goalHomeText').textContent = hide(formatGoalLine(goal, progress));
@@ -224,7 +228,7 @@ export function createExtrasPanel(ctx) {
       const remove = await ctx.confirmDialog({
         title: 'Era a folga da sua meta?',
         message: 'A folga foi salva. Se era ela, a meta pode sair da tela.',
-        confirmText: 'Era, remover a meta',
+        confirmText: 'Sim, tirar a meta',
         cancelText: 'Não, manter a meta',
         variant: 'primary'
       });
@@ -235,6 +239,9 @@ export function createExtrasPanel(ctx) {
   async function removeGoal() {
     const goal = getGoal(ctx.getState().settings);
     if (!goal || !(await ctx.save('meta', null))) return;
+    goalOpen = null;
+    renderGoal();
+    if (byId('goalToggleBtn').getClientRects().length) byId('goalToggleBtn').focus();
     const { em: _em, ...content } = goal;
     ctx.showToast('Meta removida', { actionLabel: 'Desfazer', onAction: () => ctx.save('meta', content), duration: 6000 });
   }
@@ -253,6 +260,13 @@ export function createExtrasPanel(ctx) {
     (isEditing ? byId('goalDays') : byId('goalView').querySelector('button'))?.focus();
   }
 
+  byId('goalToggleBtn').addEventListener('click', () => {
+    goalOpen = byId('goalToggleBtn').getAttribute('aria-expanded') !== 'true';
+    editingGoal = false;
+    if (goalOpen && !getGoal(ctx.getState().settings)) setGoalEditing(true);
+    else renderGoal();
+  });
+
   byId('goalView').addEventListener('click', (e) => {
     const action = e.target.closest('[data-goal-action]')?.dataset.goalAction;
     if (action === 'edit') setGoalEditing(true);
@@ -263,28 +277,37 @@ export function createExtrasPanel(ctx) {
       ctx.scheduleGoal(getGoal(settings));
     }
   });
-  byId('goalCancelBtn').addEventListener('click', () => setGoalEditing(false));
-  byId('goalHomeLine').addEventListener('click', () => ctx.showGoal());
+  byId('goalCancelBtn').addEventListener('click', () => {
+    goalOpen = null;
+    setGoalEditing(false);
+    if (!getGoal(ctx.getState().settings)) byId('goalToggleBtn').focus();
+  });
+  byId('goalHomeLine').addEventListener('click', () => {
+    goalOpen = null;
+    renderGoal();
+    ctx.showGoal();
+  });
 
   byId('goalForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     clearAllInlineErrors(e.currentTarget);
     const days = Number(byId('goalDays').value.trim().replace(',', '.'));
     if (!(days >= 0.5 && days <= MAX_GOAL_DAYS) || !Number.isInteger(days * 2)) {
-      triggerInlineFieldError('goalDaysWrap', 'goalDays', `De meio dia (0,5) a ${MAX_GOAL_DAYS} dias.`);
+      triggerInlineFieldError('goalDaysWrap', 'goalDays', `Escolha de meio dia a ${MAX_GOAL_DAYS} dias.`);
       return;
     }
     const date = byId('goalDate').value;
     if (byId('goalDate').validity.badInput || (date && date < getLocalDateISO())) {
-      triggerInlineFieldError('goalDateWrap', 'goalDate', 'Escolha uma data a partir de hoje ou deixe vazio.');
+      triggerInlineFieldError('goalDateWrap', 'goalDate', 'Escolha um dia de hoje em diante ou deixe vazio.');
       return;
     }
     const btn = byId('goalSaveBtn');
     btn.disabled = true;
     try {
       if (!(await ctx.save('meta', { dias: days, quando: date, nome: byId('goalName').value }))) return;
+      goalOpen = null;
       setGoalEditing(false);
-      ctx.showToast('Meta salva');
+      ctx.showToast('Meta salva. Ela aparece no Início.');
     } finally {
       btn.disabled = false;
     }
@@ -296,6 +319,7 @@ export function createExtrasPanel(ctx) {
       if (owner !== current) {
         owner = current;
         editingGoal = false;
+        goalOpen = null;
         scheduling = null;
         setCheckOpen(false);
         setHtml(byId('companyCheckResult'), '');

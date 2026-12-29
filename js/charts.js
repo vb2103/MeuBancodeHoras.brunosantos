@@ -15,99 +15,101 @@ export function destroyCharts() {
   }
 }
 
-// Mesmas cores do Extrato: verde = ganho, vermelho = folga tirada, laranja = previsto
+// Mesmas cores da lista do Início: verde = ganho, vermelho = folga tirada, laranja = marcada
 function getChartColors(isDark) {
   return isDark
     ? { credit: '#10b981', debit: '#f43f5e', planned: '#f59e0b', line: '#818cf8', surface: '#0f172a', zero: 'rgba(148, 163, 184, 0.5)' }
     : { credit: '#059669', debit: '#e11d48', planned: '#d97706', line: '#4f46e5', surface: '#ffffff', zero: 'rgba(100, 116, 139, 0.55)' };
 }
 
-function renderInsightsCards(analytics, _chronoEntries, _dailyMinutes, privacyMode = false) {
-  const fmtH = (mins, plus = false) => {
-    const raw = formatHHMM(mins, plus);
-    return privacyMode ? maskPrivacyHours(raw) : raw;
-  };
-  const expTitle = document.getElementById('analyticsExpiryTitle');
-  const expText = document.getElementById('analyticsExpiryText');
-  if (expTitle && expText) {
-    if (analytics.expiredMinutes > 0) {
-      expTitle.textContent = `${fmtH(analytics.expiredMinutes)} com prazo vencido`;
-      expText.textContent =
-        'Essas horas continuam no seu saldo e são as primeiras a sair na próxima folga. Vale usar logo.';
-    } else if (analytics.expiringSoonMinutes > 0) {
-      expTitle.textContent = `${fmtH(analytics.expiringSoonMinutes)} vencendo em breve`;
-      expText.textContent =
-        'Suas folgas descontam primeiro as horas mais antigas que vencem antes. Vale planejar uma folga antes do prazo.';
-    } else if (analytics.nextCriticalBucket) {
-      expTitle.textContent = 'Prazos em dia';
-      expText.textContent =
-        `Nenhuma hora perto de vencer. O próximo crédito a vencer é ${fmtH(analytics.nextCriticalBucket.remainingMinutes)} em ${formatDateBR(analytics.nextCriticalBucket.expiry)}.`;
-    } else {
-      expTitle.textContent = 'Tudo já compensado';
-      expText.textContent = 'Não há horas antigas pendentes aguardando folga no seu extrato.';
-    }
+/** Resumo dos prazos, no alto de Horas que vencem. `tone`: 'is-vencida', 'is-perto' ou ''. */
+export function describeDeadlines(analytics, formatHours = formatHHMM) {
+  if (analytics.expiredMinutes > 0) {
+    return {
+      tone: 'is-vencida',
+      title: `${formatHours(analytics.expiredMinutes)} já venceram`,
+      text: 'Elas continuam no seu saldo e são as primeiras a sair na próxima folga. Combine logo com a empresa.'
+    };
   }
+  if (analytics.expiringSoonMinutes > 0) {
+    return {
+      tone: 'is-perto',
+      title: `${formatHours(analytics.expiringSoonMinutes)} vencem em breve`,
+      text: 'A folga desconta primeiro das horas que vencem antes. Marque uma folga antes do prazo.'
+    };
+  }
+  const next = analytics.nextCriticalBucket;
+  if (next) {
+    return {
+      tone: '',
+      title: 'Nenhuma hora perto de vencer',
+      text: `As próximas são ${formatHours(next.remainingMinutes)}, em ${formatDateBR(next.expiry)}.`
+    };
+  }
+  let text = '';
+  if (analytics.openBuckets.length) text = 'As horas que você tem estão sem prazo.';
+  else if (analytics.creditedMinutesTotal > 0) text = 'As horas com prazo já foram usadas em folgas.';
+  return { tone: '', title: 'Nenhuma hora para vencer', text };
+}
 
-  const originTitle = document.getElementById('analyticsOriginTitle');
-  const originText = document.getElementById('analyticsOriginText');
-  if (originTitle && originText) {
-    const done = analytics.realized;
-    if (done.credited === 0) {
-      originTitle.textContent = 'Sem créditos registrados';
-      originText.textContent = 'Quando você trabalhar em feriados ou fizer horas extras, o bônus em HH:MM aparecerá aqui.';
-    } else if (done.bonus > 0) {
-      originTitle.textContent = `${fmtH(done.bonus, true)} a mais por causa do bônus`;
-      originText.textContent =
-        `Você trabalhou ${fmtH(done.worked)} e acumulou ${fmtH(done.credited)} no banco graças ao bônus (ex.: feriado 1,4x).`;
-    } else {
-      originTitle.textContent = `${fmtH(done.credited)} acumulados`;
-      originText.textContent =
-        `Feriados somam ${fmtH(done.holiday)} e horas extras somam ${fmtH(done.overtime)} no período.`;
-    }
+function renderDeadlinesSummary(analytics, formatHours) {
+  const { tone, title, text } = describeDeadlines(analytics, formatHours);
+  document.getElementById('analyticsExpiryTitle').textContent = title;
+  document.getElementById('analyticsExpiryText').textContent = text;
+  document.getElementById('deadlinesSummary').className = `t1-situacao ${tone}`.trim();
+}
+
+function renderOriginCard(done, formatHours) {
+  const title = document.getElementById('analyticsOriginTitle');
+  const text = document.getElementById('analyticsOriginText');
+  if (done.credited === 0) {
+    title.textContent = 'Você ainda não anotou horas ganhas';
+    text.textContent = 'Anote uma hora extra ou um feriado e veja aqui de onde vem o seu saldo.';
+  } else if (done.bonus > 0) {
+    title.textContent = `${formatHours(done.bonus, true)} a mais pela sua regra`;
+    text.textContent = `Você trabalhou ${formatHours(done.worked)} e entraram ${formatHours(done.credited)}, pelo valor da hora na sua regra.`;
+  } else {
+    title.textContent = `${formatHours(done.credited)} ganhas`;
+    text.textContent = `Feriados: ${formatHours(done.holiday)}. Horas extras: ${formatHours(done.overtime)}.`;
   }
 }
 
-function renderFifoExpiryTimeline(analytics, privacyMode = false) {
-  const container = document.getElementById('expiryBreakdownContainer');
-  if (!container) return;
-  const fmtH = (mins) => {
-    const raw = formatHHMM(mins);
-    return privacyMode ? maskPrivacyHours(raw) : raw;
-  };
+/** As primeiras horas da lista; o que já venceu ou está perto de vencer nunca fica escondido. */
+export function countVisibleBuckets(buckets, showAll) {
+  if (showAll) return buckets.length;
+  const urgent = buckets.filter(({ badge }) => badge.isExpired || badge.isAlert).length;
+  return Math.min(buckets.length, Math.max(5, urgent));
+}
 
-  if (!analytics.openBuckets.length) {
-    container.innerHTML = `
-      <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2.5">
-        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
-        <span>Ótima notícia: não há créditos em aberto com risco de vencimento no momento.</span>
-      </div>
-    `;
-    return;
-  }
+function renderFifoExpiryTimeline(analytics, formatHours, showAll) {
+  const buckets = analytics.openBuckets;
+  const visible = countVisibleBuckets(buckets, showAll);
+  const hiddenCount = buckets.length - visible;
+  const moreBtn = document.getElementById('deadlinesMoreBtn');
+  document.getElementById('deadlinesSection').classList.toggle('hidden', !buckets.length);
+  moreBtn.classList.toggle('hidden', !hiddenCount);
+  moreBtn.textContent = hiddenCount === 1 ? 'Mostrar mais 1' : `Mostrar as outras ${hiddenCount}`;
 
-  container.innerHTML = analytics.openBuckets.map((bucket) => {
+  document.getElementById('expiryBreakdownContainer').innerHTML = buckets.slice(0, visible).map((bucket) => {
     const { isExpired, isAlert } = bucket.badge;
-    const tone = isExpired ? 'is-expired' : isAlert ? 'is-warning' : '';
+    const tone = isExpired ? 'is-vencida' : isAlert ? 'is-perto' : 's-fraco';
     const deadline = bucket.expiry
       ? `${isExpired ? 'Venceu' : 'Vence'} em ${formatDateBR(bucket.expiry)}`
       : 'Sem prazo';
+    const title = escapeHtml(bucket.title);
 
     return `
-      <div class="sh-bucket ${tone}">
-        <div class="flex items-start justify-between gap-3 min-w-0">
-          <div class="min-w-0 flex-1">
-            <h4 class="sh-entry-title">${escapeHtml(bucket.title)}</h4>
-            <p class="sh-bucket-deadline">${bucket.status === 'planned' ? '<span class="sh-tag is-planned">Previsto</span>' : ''}${isExpired ? '<span class="sh-tag is-expired">Vencida</span>' : ''}${deadline}</p>
+      <div class="t1-hora">
+        <div>
+          <div class="s-meio">
+            <h3>${title}</h3>
+            <p class="${tone}">${bucket.status === 'planned' ? '<span class="s-tag">Marcada</span> ' : ''}${isExpired ? '<span class="s-tag is-vencida">Vencida</span> ' : ''}${deadline}</p>
           </div>
-          <div class="shrink-0 text-right">
-            <strong class="sh-entry-amount text-slate-900 dark:text-white">${fmtH(bucket.remainingMinutes)}</strong>
-            <span class="block text-xs text-slate-500 dark:text-slate-400 tabular-nums">de ${fmtH(bucket.totalMinutes)}</span>
-          </div>
+          <p><strong class="s-h t1-resta">${formatHours(bucket.remainingMinutes)}</strong>${bucket.usedMinutes > 0 ? ` <span class="s-fraco">de ${formatHours(bucket.totalMinutes)}</span>` : ''}</p>
         </div>
-        ${bucket.usedMinutes > 0 ? `<div class="sh-bucket-meter" aria-hidden="true"><span style="width: ${Math.max(2, 100 - bucket.usedPct)}%"></span></div>` : ''}
-        <div class="sh-bucket-actions">
-          <button type="button" data-sim-minutes="${bucket.remainingMinutes}" class="sim-from-bucket-btn">Simular folga</button>
-          ${isExpired || isAlert ? `<button type="button" data-bucket-id="${escapeHtml(bucket.id)}" class="writeoff-bucket-btn">Dar baixa</button>` : ''}
+        <div class="t1-acoes">
+          <button type="button" data-sim-minutes="${bucket.remainingMinutes}" aria-label="Simular folga com ${title}" class="sim-from-bucket-btn s-lk">Simular folga</button>
+          ${isExpired || isAlert ? `<button type="button" data-bucket-id="${escapeHtml(bucket.id)}" aria-label="Encerrar essas horas, ${title}" class="writeoff-bucket-btn s-lk">Encerrar essas horas</button>` : ''}
         </div>
       </div>
     `;
@@ -125,7 +127,7 @@ function formatChartAxisTick(hoursVal, showPlus, isCompact, privacyMode = false)
   return formatHHMM(mins, showPlus);
 }
 
-function renderBalanceLineChart(chronoEntries, dailyMinutes, scope, isDark, gridColor, textColor, isCompact, privacyMode = false) {
+function renderBalanceLineChart(chronoEntries, dailyMinutes, scope, isDark, gridColor, textColor, isCompact, fontSize, privacyMode = false) {
   const canvas = document.getElementById('balanceChart');
   const emptyBox = document.getElementById('balanceChartEmpty');
   const filtered = scope === 'realized'
@@ -156,7 +158,8 @@ function renderBalanceLineChart(chronoEntries, dailyMinutes, scope, isDark, grid
   const firstDay = points[0].x;
   const lastDay = points[points.length - 1].x;
   const edgePadding = Math.max(1, (lastDay - firstDay) * 0.03);
-  const axisTicks = spreadTicks(buildDateTicks(computed.map((e) => e.date), isCompact ? 4 : 6), (lastDay - firstDay) * (isCompact ? 0.17 : 0.11));
+  // Com a letra do aparelho maior, cabem menos datas embaixo do gráfico
+  const axisTicks = spreadTicks(buildDateTicks(computed.map((e) => e.date), isCompact ? 4 : 6), (lastDay - firstDay) * (isCompact ? 0.17 : 0.11) * (fontSize / 14));
   const pointColors = computed.map((e) => (e.status !== 'realized' ? colors.planned : e.type === 'credit' ? colors.credit : colors.debit));
 
   if (balanceChartInstance) balanceChartInstance.destroy();
@@ -194,7 +197,7 @@ function renderBalanceLineChart(chronoEntries, dailyMinutes, scope, isDark, grid
             label: (ctx) => {
               const entry = computed[ctx.dataIndex];
               if (!entry) return '';
-              return `${entry.title}: ${formatHHMM(entry.deltaMinutes, true)}${entry.status === 'realized' ? '' : ' (previsto)'}`;
+              return `${entry.title}: ${formatHHMM(entry.deltaMinutes, true)}${entry.status === 'realized' ? '' : ' (marcada)'}`;
             },
             footer: (items) => {
               const entry = computed[items?.[items.length - 1]?.dataIndex];
@@ -214,7 +217,7 @@ function renderBalanceLineChart(chronoEntries, dailyMinutes, scope, isDark, grid
           grid: { display: false },
           ticks: {
             color: textColor,
-            font: { size: 11 },
+            font: { size: fontSize },
             autoSkip: false,
             maxRotation: 0,
             callback: (value) => axisTicks.find((tick) => tick.value === value)?.label ?? ''
@@ -226,7 +229,7 @@ function renderBalanceLineChart(chronoEntries, dailyMinutes, scope, isDark, grid
           border: { display: false },
           ticks: {
             color: textColor,
-            font: { size: 11 },
+            font: { size: fontSize },
             maxTicksLimit: 6,
             callback: (val) => formatChartAxisTick(val, true, isCompact, privacyMode)
           }
@@ -268,7 +271,7 @@ function buildDateTicks(dates, maxTicks) {
   return thin([...new Set(dates)].map((iso) => ({ value: toDayNumber(iso), label: formatDateBR(iso).slice(0, 5) })));
 }
 
-function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompact, privacyMode = false) {
+function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompact, fontSize, privacyMode = false) {
   const canvas = document.getElementById('monthlyChart');
   const emptyBox = document.getElementById('monthlyChartEmpty');
   if (!canvas) return;
@@ -322,7 +325,7 @@ function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompa
         legend: {
           position: 'top',
           align: isCompact ? 'start' : 'end',
-          labels: { color: textColor, usePointStyle: true, boxWidth: 8, boxHeight: 8, font: { size: 11 } }
+          labels: { color: textColor, usePointStyle: true, boxWidth: 8, boxHeight: 8, font: { size: fontSize } }
         },
         tooltip: {
           enabled: !privacyMode,
@@ -348,7 +351,8 @@ function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompa
           border: { display: false },
           ticks: {
             color: textColor,
-            font: { size: 11 },
+            font: { size: isCompact ? fontSize * 0.86 : fontSize },
+            maxRotation: 0,
             maxTicksLimit: isCompact ? 6 : 12
           }
         },
@@ -359,7 +363,7 @@ function renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompa
           border: { display: false },
           ticks: {
             color: textColor,
-            font: { size: 11 },
+            font: { size: fontSize },
             maxTicksLimit: isCompact ? 6 : 8,
             callback: (val) => formatChartAxisTick(val, true, isCompact, privacyMode)
           }
@@ -377,7 +381,7 @@ function renderRatioSummary(analytics, chronoEntries, mode, privacyMode = false)
   if (!bar || !list) return;
   const fmtH = (mins, plus = false) => (privacyMode ? maskPrivacyHours(formatHHMM(mins, plus)) : formatHHMM(mins, plus));
 
-  // Previstos ainda não mudaram o saldo: folga aparece como reservada e ganho futuro fica à parte
+  // O que está marcado ainda não mudou o saldo: a folga aparece à parte, e o ganho futuro também
   const realized = chronoEntries.filter((entry) => entry.status === 'realized');
   const balanceMinutes = realized.reduce((sum, entry) => sum + entry.deltaMinutes, 0);
   const { remainingMap: realizedRemaining } = computeChronologicalAndFIFO(realized);
@@ -400,20 +404,20 @@ function renderRatioSummary(analytics, chronoEntries, mode, privacyMode = false)
   const items = (mode === 'origin'
     ? [
       { label: 'Feriados trabalhados', mins: analytics.holidayCreditsMinutes, tone: 'is-holiday' },
-      { label: 'Horas extras e plantões', mins: analytics.overtimeCreditsMinutes, tone: 'is-overtime' },
-      { label: 'Ajustes', mins: analytics.otherCreditsMinutes, tone: 'is-other' }
+      { label: 'Horas extras', mins: analytics.overtimeCreditsMinutes, tone: 'is-overtime' },
+      { label: 'Ajustes de saldo', mins: analytics.otherCreditsMinutes, tone: 'is-other' }
     ]
     : [
-      { label: 'Vencidas, use primeiro', mins: parts.expired, tone: 'is-expired' },
+      { label: 'Já venceram, use primeiro', mins: parts.expired, tone: 'is-expired' },
       { label: 'Vencem em breve', mins: parts.soon, tone: 'is-soon' },
-      { label: 'Com prazo longo', mins: parts.safe, tone: 'is-safe' },
-      { label: 'Reservadas para folga', mins: parts.reserved, tone: 'is-reserved' },
+      { label: 'Com prazo longe', mins: parts.safe, tone: 'is-safe' },
+      { label: 'Para folgas marcadas', mins: parts.reserved, tone: 'is-reserved' },
       { label: 'Já usadas em folgas', mins: parts.used, tone: 'is-used' },
-      { label: 'Ganhos previstos', mins: parts.upcoming, tone: 'is-upcoming' }
+      { label: 'Horas marcadas para depois', mins: parts.upcoming, tone: 'is-upcoming' }
     ]).filter((item) => item.mins > 0);
   const total = items.reduce((sum, item) => sum + item.mins, 0);
 
-  if (totalLabel) totalLabel.textContent = mode === 'origin' ? 'Total ganho' : 'Saldo atual';
+  if (totalLabel) totalLabel.textContent = mode === 'origin' ? 'Total ganho' : 'Saldo';
   if (totalValue) totalValue.textContent = mode === 'origin' ? fmtH(analytics.creditedMinutesTotal) : fmtH(balanceMinutes, true);
   bar.innerHTML = privacyMode
     ? ''
@@ -421,10 +425,23 @@ function renderRatioSummary(analytics, chronoEntries, mode, privacyMode = false)
   list.innerHTML = items.map((item) => `
     <li>
       <span class="sh-key ${item.tone}" aria-hidden="true"></span>
-      <span class="flex-1 min-w-0 truncate">${escapeHtml(item.label)}</span>
-      <strong class="font-mono tabular-nums text-slate-900 dark:text-white">${fmtH(item.mins)}</strong>
+      <span class="t1-nome">${escapeHtml(item.label)}</span>
+      <strong class="s-h">${fmtH(item.mins)}</strong>
       <span class="sh-ratio-pct">${privacyMode ? '••' : Math.round((item.mins / total) * 100)}%</span>
     </li>`).join('');
+}
+
+const hoursFormatter = (privacyMode) => (mins, plus = false) => {
+  const raw = formatHHMM(mins, plus);
+  return privacyMode ? maskPrivacyHours(raw) : raw;
+};
+
+/** Situação dos prazos e a lista do que vence primeiro. */
+export function renderDeadlines(chronoEntries, remainingMap = new Map(), settings = {}, { privacyMode = false, showAll = false } = {}) {
+  const dailyMinutes = Number(settings?.dailyMinutes) || 480;
+  const analytics = computeAnalyticsSummary(chronoEntries, remainingMap, dailyMinutes);
+  renderDeadlinesSummary(analytics, hoursFormatter(privacyMode));
+  renderFifoExpiryTimeline(analytics, hoursFormatter(privacyMode), showAll);
 }
 
 export function renderCharts(chronoEntries, remainingMap = new Map(), settings = {}, options = {}) {
@@ -432,8 +449,7 @@ export function renderCharts(chronoEntries, remainingMap = new Map(), settings =
   const privacyMode = Boolean(options.privacyMode);
   const analytics = computeAnalyticsSummary(chronoEntries, remainingMap, dailyMinutes);
 
-  renderInsightsCards(analytics, chronoEntries, dailyMinutes, privacyMode);
-  renderFifoExpiryTimeline(analytics, privacyMode);
+  renderOriginCard(analytics.realized, hoursFormatter(privacyMode));
   renderRatioSummary(analytics, chronoEntries, options.ratioMode || 'composition', privacyMode);
 
   if (typeof window.Chart !== 'function') {
@@ -441,7 +457,7 @@ export function renderCharts(chronoEntries, remainingMap = new Map(), settings =
     ['balanceChartEmpty', 'monthlyChartEmpty'].forEach((id) => {
       const el = document.getElementById(id);
       if (el && Array.isArray(chronoEntries) && chronoEntries.length > 0) {
-        el.textContent = 'Gráficos visuais indisponíveis offline antes do primeiro carregamento.';
+        el.textContent = 'Os gráficos precisam de internet na primeira vez. Depois funcionam sem ela.';
         el.classList.remove('hidden');
       }
     });
@@ -451,9 +467,11 @@ export function renderCharts(chronoEntries, remainingMap = new Map(), settings =
   const isDark = document.documentElement.classList.contains('dark');
   const isCompact = typeof window !== 'undefined' && window.innerWidth < 768;
   const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
-  const textColor = isDark ? '#94a3b8' : '#64748b';
+  const textColor = isDark ? '#a8b5c8' : '#475569';
   const balanceScope = options.balanceScope || 'all';
+  // A letra do gráfico acompanha a do aparelho, até onde ainda sobra espaço para as barras
+  const fontSize = Math.min(20, 0.875 * (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
 
-  renderBalanceLineChart(chronoEntries, dailyMinutes, balanceScope, isDark, gridColor, textColor, isCompact, privacyMode);
-  renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompact, privacyMode);
+  renderBalanceLineChart(chronoEntries, dailyMinutes, balanceScope, isDark, gridColor, textColor, isCompact, fontSize, privacyMode);
+  renderMonthlyBarsChart(analytics, isDark, gridColor, textColor, isCompact, fontSize, privacyMode);
 }

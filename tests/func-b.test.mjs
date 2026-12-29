@@ -122,8 +122,8 @@ test('Motivos: adicional a mais no app, somado, ou que falta no app', () => {
   const holiday = entry('2026-11-20', 672, { workedMinutes: 480, multiplier: 1.4, category: 'holiday' });
   const overtime = entry('2026-11-10', 90, { workedMinutes: 60, multiplier: 1.5 });
   const single = reasons([holiday, overtime], '2026-11-30', 192).find((r) => r.id === 'adicional');
-  assert.match(single.text, /1,4x.*08:00 em vez de 11:12/);
-  assert.match(reasons([holiday, overtime], '2026-11-30', 222).find((r) => r.id === 'adicional').text, /somam 03:42/);
+  assert.match(single.text, /1h24.*08:00 em vez de 11:12/);
+  assert.match(reasons([holiday, overtime], '2026-11-30', 222).find((r) => r.id === 'adicional').text, /soma 03:42/);
   const plain = entry('2026-11-10', 120);
   const missing = reasons([plain], '2026-11-30', -60).find((r) => r.id === 'adicional');
   assert.match(missing.text, /03:00 em vez de 02:00/);

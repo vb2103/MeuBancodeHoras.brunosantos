@@ -1,6 +1,6 @@
 import { STORAGE_KEYS, addDaysToISO, isValidISODate } from './config.js';
-import { SECTOR_CATALOG, UNION_CATALOG, findSectorByCode, findUnionByCode } from './rules-catalog.js';
-import { formatHHMM, formatMultiplier } from './time.js';
+import { SECTOR_CATALOG, UNION_CATALOG, findSectorByCode, findUnionByCode, formatHourWorth } from './rules-catalog.js';
+import { formatHHMM } from './time.js';
 
 /**
  * O que chega ao app por link: a regra passada por um colega (?regra=) e as horas informadas na página
@@ -59,19 +59,19 @@ export function buildRuleLink(settings, appUrl) {
 }
 
 function ruleName(rule) {
-  if (rule.unionMode === 'union') return (findUnionByCode(rule.unionCode)?.name || 'Regra personalizada').replace(' — ', ', ');
-  if (rule.unionMode === 'sector') return findSectorByCode(rule.companySector)?.label || 'Regra personalizada';
-  return 'Regra personalizada';
+  if (rule.unionMode === 'union') return (findUnionByCode(rule.unionCode)?.name || 'Regra própria').replace(' — ', ', ');
+  if (rule.unionMode === 'sector') return findSectorByCode(rule.companySector)?.label || 'Regra própria';
+  return 'Regra própria';
 }
 
 /** Linhas mostradas antes de enviar e ao receber: [rótulo, valor]. */
 export function describeRule(rule) {
   return [
     ['Regra', ruleName(rule)],
-    ['Jornada por dia', formatHHMM(rule.dailyMinutes)],
-    ['Hora extra', formatMultiplier(rule.overtimeMultiplier)],
-    ['Feriado trabalhado', formatMultiplier(rule.holidayMultiplier)],
-    ['Prazo para usar', `${rule.expiryDays} dias`]
+    ['Dia de trabalho', formatHHMM(rule.dailyMinutes)],
+    ['1 hora extra vale', formatHourWorth(rule.overtimeMultiplier)],
+    ['1 hora no feriado vale', formatHourWorth(rule.holidayMultiplier)],
+    ['As horas vencem em', `${rule.expiryDays} dias`]
   ];
 }
 

@@ -88,10 +88,10 @@ test('regra adulterada é recusada', () => {
 
 test('o que aparece antes de enviar', () => {
   assert.deepEqual(describeRule(parseRuleCode('u-sindpd_sp-480-1.5-1.4-180')), [
-    ['Regra', 'SINDPD-SP, Tecnologia da Informação (SP)'], ['Jornada por dia', '08:00'], ['Hora extra', '1,5x'],
-    ['Feriado trabalhado', '1,4x'], ['Prazo para usar', '180 dias']
+    ['Regra', 'SINDPD-SP, Tecnologia da Informação (SP)'], ['Dia de trabalho', '08:00'], ['1 hora extra vale', '1h30'],
+    ['1 hora no feriado vale', '1h24'], ['As horas vencem em', '180 dias']
   ]);
-  assert.equal(describeRule(parseRuleCode('p-480-1-1-180'))[0][1], 'Regra personalizada');
+  assert.equal(describeRule(parseRuleCode('p-480-1-1-180'))[0][1], 'Regra própria');
 });
 
 test('página: endereço oficial, sitemap, CSP e arquivos', () => {

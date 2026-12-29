@@ -22,6 +22,18 @@ import {
   minutesToDecimalHours
 } from './time.js';
 
+/** Situação do prazo no arquivo XML. O texto é fixo: quem lê o arquivo pode depender dele. */
+function getExpiryFileLabel(bucket) {
+  if (!bucket.expiry || !isValidISODate(bucket.expiry)) return 'Sem vencimento';
+  const date = formatDateBR(bucket.expiry);
+  if (bucket.remainingMinutes <= 0) return `${date} (Compensado)`;
+  const rest = bucket.remainingMinutes < bucket.totalMinutes ? `resta ${formatHHMM(bucket.remainingMinutes)}` : '';
+  const { isExpired, daysRemaining } = bucket.badge;
+  const when = isExpired ? 'Vencido' : daysRemaining <= 60 ? `${daysRemaining}d` : '';
+  const detail = [when, rest].filter(Boolean).join(' • ');
+  return detail ? `${date} (${detail})` : date;
+}
+
 function triggerDownload(content, mimeType, filename) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -168,7 +180,7 @@ function formatFifoExpiryClean(bucket) {
 
 export function generateCsvContent(chronoEntries, options = {}) {
   if (!Array.isArray(chronoEntries) || chronoEntries.length === 0) {
-    throw new Error('Nenhum lançamento encontrado no recorte selecionado para exportar CSV.');
+    throw new Error('Nada anotado nesse período para baixar');
   }
 
   const includeSummary = options.includeSummary !== false;
@@ -262,10 +274,10 @@ function normalizePdfOptions(userEmailOrOptions, legacyScopeLabel) {
 
 export function exportPDF(chronoEntries, settings, userEmailOrOptions = '', legacyScopeLabel = 'Extrato completo') {
   if (!Array.isArray(chronoEntries) || chronoEntries.length === 0) {
-    throw new Error('Nenhum lançamento encontrado no recorte selecionado para exportar PDF.');
+    throw new Error('Nada anotado nesse período para baixar');
   }
   if (!window.jspdf?.jsPDF) {
-    const err = new Error('Biblioteca jsPDF indisponível offline no momento.');
+    const err = new Error('O PDF precisa de internet na primeira vez');
     err.code = 'JSPDF_UNAVAILABLE';
     throw err;
   }
@@ -669,7 +681,7 @@ export function generateStructuredXml(rows, remainingMap = new Map(), settings =
 
   analytics.openBuckets.forEach((b) => {
     lines.push(
-      `    <creditoAberto id="${escapeXml(b.id || b.date)}" dataOrigem="${escapeXml(b.date)}" vencimento="${escapeXml(b.expiry || '')}" totalHHMM="${escapeXml(formatHHMM(b.totalMinutes))}" compensadoHHMM="${escapeXml(formatHHMM(b.usedMinutes))}" restanteHHMM="${escapeXml(formatHHMM(b.remainingMinutes))}" situacao="${escapeXml(b.badge.label)}">` +
+      `    <creditoAberto id="${escapeXml(b.id || b.date)}" dataOrigem="${escapeXml(b.date)}" vencimento="${escapeXml(b.expiry || '')}" totalHHMM="${escapeXml(formatHHMM(b.totalMinutes))}" compensadoHHMM="${escapeXml(formatHHMM(b.usedMinutes))}" restanteHHMM="${escapeXml(formatHHMM(b.remainingMinutes))}" situacao="${escapeXml(getExpiryFileLabel(b))}">` +
       `${escapeXml(b.title)}</creditoAberto>`
     );
   });
@@ -706,7 +718,7 @@ export function generateStructuredXml(rows, remainingMap = new Map(), settings =
 
 export function exportStructuredXML(rows, remainingMap, settings, options = {}) {
   if (!Array.isArray(rows) || rows.length === 0) {
-    throw new Error('Nenhum lançamento encontrado no recorte selecionado para exportar XML.');
+    throw new Error('Nada anotado nesse período para baixar');
   }
   const xml = generateStructuredXml(rows, remainingMap, settings, options);
   triggerDownload(xml, 'application/xml;charset=utf-8;', `saldohoras-extrato-${getLocalDateISO()}.xml`);
@@ -1098,7 +1110,7 @@ export function generateExcelXlsxBytes(rows, remainingMap = new Map(), settings 
 
 export function exportExcelXLSX(rows, remainingMap, settings, options = {}) {
   if (!Array.isArray(rows) || rows.length === 0) {
-    throw new Error('Nenhum lançamento encontrado no recorte selecionado para exportar planilha Excel.');
+    throw new Error('Nada anotado nesse período para baixar');
   }
   const bytes = generateExcelXlsxBytes(rows, remainingMap, settings, options);
   triggerDownload(
@@ -1351,7 +1363,7 @@ export function generateIcsContent(events = [], nowDate = new Date()) {
 export function downloadIcsEvents(events, filename = `saldohoras-agenda-${getLocalDateISO()}.ics`) {
   const valid = (events || []).filter((e) => e && isValidISODate(e.date));
   if (!valid.length) {
-    throw new Error('Nenhum evento agendado ou vencimento válido para exportar na agenda.');
+    throw new Error('Não há folga marcada nem prazo para pôr na agenda');
   }
   const ics = generateIcsContent(valid);
   triggerDownload(ics, 'text/calendar;charset=utf-8', filename);
@@ -1376,7 +1388,7 @@ export function buildCalendarEventsFromEntries(chronoEntries, remainingMap = new
           uid: `planned-${item.id || item.date}`,
           date: item.date,
           summary: `${titlePrefix} (${formatHHMM(-item.minutes)})`,
-          description: `Folga prevista. Equivale a ${formatDaysFromMinutes(item.minutes, dailyMins)}. ${item.notes || ''}`.trim(),
+          description: `Folga marcada, ${formatDaysFromMinutes(item.minutes, dailyMins)}. ${item.notes || ''}`.trim(),
           alarmDaysBefore: 1
         });
       } else {
@@ -1384,7 +1396,7 @@ export function buildCalendarEventsFromEntries(chronoEntries, remainingMap = new
           uid: `planned-${item.id || item.date}`,
           date: item.date,
           summary: `${cleanTitle} (banco de horas) (+${formatHHMM(item.minutes)})`,
-          description: `Crédito previsto. Equivale a ${formatDaysFromMinutes(item.minutes, dailyMins)}. ${item.notes || ''}`.trim(),
+          description: `Horas marcadas, ${formatDaysFromMinutes(item.minutes, dailyMins)}. ${item.notes || ''}`.trim(),
           alarmDaysBefore: 1
         });
       }
@@ -1396,7 +1408,7 @@ export function buildCalendarEventsFromEntries(chronoEntries, remainingMap = new
           uid: `expiry-${item.id || item.expiry}`,
           date: item.expiry,
           summary: `Vencem ${formatHHMM(rem)} do banco de horas (${cleanTitle})`,
-          description: `Último dia para usar ${formatHHMM(rem)} ganhas em ${formatDateBR(item.date)}.`,
+          description: `São ${formatHHMM(rem)} ganhas em ${formatDateBR(item.date)}. Depois do prazo elas continuam no seu saldo: confirme com a empresa se ainda pode usar.`,
           alarmDaysBefore: 15
         });
       }

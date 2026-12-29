@@ -293,7 +293,7 @@ test('versão igual nos três lugares e telas dos guias fora da cópia do app', 
   const versao = sw.match(/const APP_VERSION = '([^']+)'/)[1];
   assert.equal(ler('js/config.js').match(/APP_VERSION = '([^']+)'/)[1], versao);
   assert.equal(ler('app.html').match(/data-version="([^"]+)"/)[1], versao);
-  assert.ok(ler('app.html').includes(`SaldoHoras v${versao} `));
+  assert.ok(ler('app.html').includes(`>Versão ${versao}<`));
   const listas = [...sw.matchAll(/const (?:APP_SHELL|OPTIONAL)_ASSETS = \[([\s\S]*?)\n\];/g)].map((m) => m[1]).join('');
   assert.ok(!listas.includes('./manuais/'), 'telas e vídeos dos guias não vão para todos os aparelhos');
   const estilo = (h) => h.match(/landing\.css\?v=\d+/)[0];

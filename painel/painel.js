@@ -17,8 +17,8 @@ const APP_NAMES = { mobile: 'Celular', desktop: 'Computador' };
 const OUTSIDE = { admin: 'Sua conta', teste: 'Teste' };
 const STOPS = [
   ['sem_confirmar_email', 'Cadastrou e não confirmou o e-mail'],
-  ['confirmou_e_nunca_lancou', 'Confirmou e nunca lançou'],
-  ['lancou_em_um_dia_so', 'Lançou em um dia só'],
+  ['confirmou_e_nunca_lancou', 'Confirmou e nunca anotou'],
+  ['lancou_em_um_dia_so', 'Anotou em um dia só'],
   ['sem_usar_ha_30_dias', 'Não usa há mais de 30 dias']
 ];
 const BACKUP_NAME = 'Reserva';
@@ -184,7 +184,7 @@ function renderGeral() {
   return `<div class="sh-pn-stats">
       ${stat(num(t.contas), 'contas', `${plural(t.novas_30_dias, 'nova', 'novas')} em 30 dias`)}
       ${stat(num(t.ativas_7_dias), 'usaram em 7 dias', `${num(t.ativas_30_dias)} em 30 dias`)}
-      ${stat(num(t.lancamentos), 'lançamentos', `de ${plural(t.com_lancamento, 'conta', 'contas')}`)}
+      ${stat(num(t.lancamentos), 'anotações', `de ${plural(t.com_lancamento, 'conta', 'contas')}`)}
     </div>
     <h3>Precisa de atenção</h3>
     ${attention.length ? `<ul class="sh-pn-list sh-pn-links">${attention.join('')}</ul>` : empty('Nada em aberto.')}
@@ -208,14 +208,14 @@ function renderFactors() {
 }
 
 function renderUsuarios() {
-  return `<p class="sh-pn-note">O painel não mostra lançamentos, horas nem observações de ninguém.</p>
+  return `<p class="sh-pn-note">O painel não mostra as anotações, as horas nem as observações de ninguém.</p>
     <ul class="sh-pn-people">${data.usuarios.map((u) => `<li>
       <div class="sh-pn-person"><strong>${escapeHtml(u.email || 'sem e-mail')}${OUTSIDE[u.fora] ? ` <small class="sh-pn-tag">${OUTSIDE[u.fora]}</small>` : ''}</strong>
         <span>${u.confirmado ? `usou ${ago(u.ultimo_uso)}` : 'e-mail não confirmado'}</span></div>
       <dl>
         <div><dt>Cadastro</dt><dd>${day(u.cadastrado_em)}</dd></div>
         <div><dt>Último login</dt><dd>${day(u.ultimo_login)}</dd></div>
-        <div><dt>Lançamentos</dt><dd>${num(u.lancamentos)}</dd></div>
+        <div><dt>Anotações</dt><dd>${num(u.lancamentos)}</dd></div>
         <div><dt>Aparelho</dt><dd>${u.plataforma ? `${APP_NAMES[u.plataforma] || ''} · ${escapeHtml(u.versao_app)}` : '—'}</dd></div>
         <div><dt>Aviso no celular</dt><dd>${Number(u.avisos) ? 'Ligado' : 'Desligado'}</dd></div>
       </dl></li>`).join('')}</ul>`;
@@ -242,7 +242,7 @@ function renderUso() {
     .map(([k, n]) => line(escapeHtml(names[k] || k), plural(n, 'conta', 'contas'))).join('');
   return `${since ? bars('Contas que usaram, por semana', 'ativas', 'conta', 'contas', since) : `<h3>Contas que usaram, por semana</h3>${empty('O registro começa quando alguém abrir esta versão do app.')}`}
     ${since ? `<p class="sh-pn-note">Registro de uso desde ${localDay(since)}.</p>` : ''}
-    ${bars('Lançamentos feitos, por semana', 'lancamentos', 'lançamento', 'lançamentos')}
+    ${bars('Anotações feitas, por semana', 'lancamentos', 'anotação', 'anotações')}
     ${bars('Contas novas, por semana', 'cadastros', 'conta nova', 'contas novas')}
     <div class="sh-pn-two"><div><h3>Aparelho</h3>${Object.keys(r.aparelhos).length ? `<ul class="sh-pn-list">${pairs(r.aparelhos, APP_NAMES)}</ul>` : empty('Ainda sem registro.')}</div>
     <div><h3>Versão do app</h3>${Object.keys(r.versoes).length ? `<ul class="sh-pn-list">${pairs(r.versoes)}</ul>` : empty('Ainda sem registro.')}</div></div>`;
