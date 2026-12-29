@@ -89,7 +89,9 @@ async function start() {
   try {
     const { APP_VERSION } = await import('./config.js');
     if (document.documentElement.dataset.version !== APP_VERSION) throw new Error('página e arquivos de versões diferentes');
-    await import('./main.js');
+    // Endereço próprio por versão: no iPhone, ao recarregar para atualizar, o main.js pedido
+    // pelo endereço de sempre voltava da memória com o código antigo, junto dos arquivos novos.
+    await import(`./main.js?v=${APP_VERSION}`);
     tries(0);
   } catch (err) {
     console.error('O app não abriu:', err);

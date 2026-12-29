@@ -234,6 +234,12 @@ function enqueueLocalSync(...ops) {
   return stored;
 }
 
+/** Volta atrás só nos lançamentos desta gravação: o que foi feito enquanto ela esperava fica. */
+function revertEntries(before, ids) {
+  const touched = new Set(ids);
+  entries = [...entries.filter((e) => !touched.has(e.id)), ...before.filter((e) => touched.has(e.id))];
+}
+
 /** O aparelho não guardou: desfaz o que só existia na tela e avisa, em vez de dizer "salvo". */
 function warnNotStored(restore) {
   restore?.();
@@ -252,6 +258,38 @@ function clearSyncedQueueOps(predicate) {
   if (next.length !== current.length) {
     saveSyncQueue(currentUser.id, next);
   }
+}
+
+// ==================== GRAVAÇÃO NO AR ====================
+const inFlightKey = (userId) => `${userId}:no-ar`; // guardada como uma fila à parte
+
+/** Enquanto a nuvem não responde, guarda a alteração: se o aparelho encerrar o app no meio, ela não some. */
+async function keepWhileSending(ops, send) {
+  if (!currentUser?.id) return send();
+  const key = inFlightKey(currentUser.id);
+  const kept = ops.map((op) => ({ ...op, ts: Date.now() }));
+  const ours = new Set(kept.map((op) => JSON.stringify(op)));
+  saveSyncQueue(key, [...loadSyncQueue(key), ...kept]);
+  try {
+    return await send();
+  } finally {
+    saveSyncQueue(key, loadSyncQueue(key).filter((op) => !ours.has(JSON.stringify(op))));
+  }
+}
+
+/** Ao abrir a conta: o que estava no ar quando o app foi encerrado vai para a fila de envio. */
+function recoverInFlight(userId) {
+  const lost = loadSyncQueue(inFlightKey(userId));
+  if (!lost.length) return;
+  let queue = loadSyncQueue(userId);
+  for (const op of lost) {
+    const id = op.id || op.entry?.id;
+    // O que já está na fila é mais novo; só precisa saber o que pode ter chegado à nuvem
+    if (queue.some((item) => item.id === id)) {
+      queue = queue.map((item) => (item.id === id ? { ...item, tried: [...(item.tried || []), ...(op.tried || [])] } : item));
+    } else queue = enqueueSyncOp(queue, op);
+  }
+  if (saveSyncQueue(userId, queue)) saveSyncQueue(inFlightKey(userId), []);
 }
 
 function isBrowserOffline() {
@@ -586,13 +624,23 @@ function refreshFromCloud({ force = false } = {}) {
   return cloudRefreshRun;
 }
 
+let renderedDay = ''; // dia em que a tela foi montada
+
+/** O dia virou com o app aberto: "vencem amanhã", "Este mês" e os prazos são refeitos. */
+function renderIfDayChanged() {
+  if (renderedDay && renderedDay !== getLocalDateISO() && hasActiveWorkspace()) renderAll();
+}
+
 function refreshWhenVisible() {
-  if (document.visibilityState === 'visible') void refreshFromCloud();
+  if (document.visibilityState !== 'visible') return;
+  renderIfDayChanged();
+  void refreshFromCloud();
 }
 document.addEventListener('visibilitychange', refreshWhenVisible);
 window.addEventListener('focus', refreshWhenVisible);
 window.addEventListener('pageshow', refreshWhenVisible);
 setInterval(() => {
+  renderIfDayChanged();
   if (Date.now() - lastCloudRefresh > 5 * 60000) refreshWhenVisible();
 }, 60000);
 
@@ -865,7 +913,8 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
   const prevSettings = { ...settings };
   settings = nextSettings;
   const stored = persistCurrentUserSnapshot();
-  const undo = () => { settings = prevSettings; };
+  // Só volta atrás se nada mais novo (outra escolha, outro aparelho) entrou enquanto esperava
+  const undo = () => { if (settings === nextSettings) settings = prevSettings; };
 
   if (isGuestMode && !currentUser) {
     if (!stored) return warnNotStored(undo);
@@ -902,7 +951,7 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
       if (!silentToast) showToast('Sem internet. Regra salva no aparelho');
       return true;
     }
-    settings = prevSettings;
+    undo();
     persistCurrentUserSnapshot();
     updateHeaderUserInfo();
     renderAll();
@@ -945,7 +994,8 @@ const modalContext = {
       showToast(ARCHIVED_ELSEWHERE, { duration: 9000 });
       return false;
     }
-    if (await detectOutdatedEntry(known)) {
+    const wanted = known ? [upsertOp(entryObj, { mode: 'edit', base: entryObj.updatedAt || known.updatedAt })] : [];
+    if (await keepWhileSending(wanted, () => detectOutdatedEntry(known))) {
       explainRefusedSave(entryObj.id);
       return false;
     }
@@ -959,7 +1009,7 @@ const modalContext = {
     if (idx >= 0) entries[idx] = entryObj;
     else entries.push(entryObj);
     const stored = persistCurrentUserSnapshot();
-    const undo = () => { entries = snapshot; };
+    const undo = () => { revertEntries(snapshot, [entryObj.id]); };
     const clearedFilters = idx < 0 && revealNewEntries([entryObj]);
     const clearedNote = clearedFilters ? ' Filtros limpos para ele aparecer.' : '';
 
@@ -980,9 +1030,10 @@ const modalContext = {
     }
 
     try {
-      const result = await cloud.saveEntryChecked(currentUser.id, entryObj, setSyncStatus, { mode, base });
+      const result = await keepWhileSending([upsertOp(entryObj, { mode, base, tried: [entryObj] })],
+        () => cloud.saveEntryChecked(currentUser.id, entryObj, setSyncStatus, { mode, base }));
       if (result.status === 'conflict') {
-        entries = snapshot;
+        revertEntries(snapshot, [entryObj.id]);
         await syncAfterRefusal(entryObj.id, result.current);
         explainRefusedSave(entryObj.id);
         return false;
@@ -1001,10 +1052,11 @@ const modalContext = {
         showToast('Sem internet. Lançamento salvo no aparelho');
         return true;
       }
-      entries = snapshot;
+      revertEntries(snapshot, [entryObj.id]);
       persistCurrentUserSnapshot();
       renderAll();
       showToast('Falha ao salvar na nuvem — alteração revertida');
+      refreshSoon(); // o servidor pode ter gravado mesmo respondendo com erro
       return false;
     }
   },
@@ -1014,7 +1066,7 @@ const modalContext = {
     const snapshot = [...entries];
     entries = [...entries, ...newEntries];
     const stored = persistCurrentUserSnapshot();
-    const undo = () => { entries = snapshot; };
+    const undo = () => { revertEntries(snapshot, newEntries.map((entry) => entry.id)); };
     const enqueueAll = (sent) => enqueueLocalSync(
       ...newEntries.map((entry) => upsertOp(entry, { mode: 'create', tried: sent ? [entry] : undefined }))
     );
@@ -1035,7 +1087,8 @@ const modalContext = {
     }
 
     try {
-      adoptVersions(await upsertEntriesBatchToCloud(currentUser.id, newEntries, setSyncStatus));
+      adoptVersions(await keepWhileSending(newEntries.map((entry) => upsertOp(entry, { mode: 'create', tried: [entry] })),
+        () => upsertEntriesBatchToCloud(currentUser.id, newEntries, setSyncStatus)));
       const savedIds = new Set(newEntries.map((entry) => entry.id));
       clearSyncedQueueOps((op) => op.kind !== 'settings' && savedIds.has(op.id || op.entry?.id));
       renderAll();
@@ -1048,10 +1101,11 @@ const modalContext = {
         renderAll();
         return true;
       }
-      entries = snapshot;
+      revertEntries(snapshot, newEntries.map((entry) => entry.id));
       persistCurrentUserSnapshot();
       renderAll();
       showToast('Erro ao importar para a nuvem — revertido');
+      refreshSoon();
       return false;
     }
   },
@@ -1062,7 +1116,7 @@ const modalContext = {
     const op = { kind: 'delete', id, base: item?.updatedAt, was: item };
     entries = entries.filter((e) => e.id !== id);
     const stored = persistCurrentUserSnapshot();
-    const undo = () => { entries = snapshot; };
+    const undo = () => { revertEntries(snapshot, [id]); };
 
     if (isGuestMode && !currentUser) {
       if (!stored) return warnNotStored(undo);
@@ -1079,9 +1133,9 @@ const modalContext = {
     }
 
     try {
-      const result = await cloud.deleteEntryChecked(currentUser.id, id, setSyncStatus, op);
+      const result = await keepWhileSending([{ ...op, maybeSent: true }], () => cloud.deleteEntryChecked(currentUser.id, id, setSyncStatus, op));
       if (result.status === 'conflict') {
-        entries = snapshot;
+        revertEntries(snapshot, [id]);
         await syncAfterRefusal(id, result.current);
         showToast('Este lançamento mudou em outro aparelho e não foi removido. Confira e tente de novo.', { duration: 8000 });
         return false;
@@ -1097,7 +1151,7 @@ const modalContext = {
         renderAll();
         return true;
       }
-      entries = snapshot;
+      revertEntries(snapshot, [id]);
       persistCurrentUserSnapshot();
       renderAll();
       return false;
@@ -1519,6 +1573,7 @@ function renderAll() {
   syncMobileFilterIndicators();
   const { chrono, remainingMap, urgentItems, summary, filtered, hasActiveFilters } = getFilteredEntriesState();
   const todayISO = getLocalDateISO();
+  renderedDay = todayISO;
   renderedChronoById = new Map(chrono.map((item) => [item.id, item]));
   renderedRemainingMap = remainingMap;
   pushNotices?.scheduleSync();
@@ -1835,7 +1890,8 @@ async function handleConfirmRealized(id, btn) {
   btn.dataset.busy = '1';
   btn.disabled = true;
 
-  if (await detectOutdatedEntry(target)) {
+  const wanted = upsertOp({ ...target, status: 'realized' }, { mode: 'edit' });
+  if (await keepWhileSending([wanted], () => detectOutdatedEntry(target))) {
     delete btn.dataset.busy;
     btn.disabled = false;
     showToast('Este lançamento mudou em outro aparelho. Atualizamos a tela: confira antes de confirmar.', { duration: 7000 });
@@ -1847,7 +1903,7 @@ async function handleConfirmRealized(id, btn) {
   entries = entries.map((e) => (e.id === id ? updated : e));
   const stored = persistCurrentUserSnapshot();
   const undo = () => {
-    entries = snapshot;
+    revertEntries(snapshot, [id]);
     delete btn.dataset.busy;
     btn.disabled = false;
   };
@@ -1875,9 +1931,10 @@ async function handleConfirmRealized(id, btn) {
 
   renderAll();
   try {
-    const result = await cloud.saveEntryChecked(currentUser.id, updated, setSyncStatus, change);
+    const result = await keepWhileSending([upsertOp(updated, { ...change, tried: [updated] })],
+      () => cloud.saveEntryChecked(currentUser.id, updated, setSyncStatus, change));
     if (result.status === 'conflict') {
-      entries = snapshot;
+      revertEntries(snapshot, [id]);
       await syncAfterRefusal(id, result.current);
       showToast('Este lançamento mudou em outro aparelho. Atualizamos a tela: confira antes de confirmar.', { duration: 7000 });
       return;
@@ -1892,7 +1949,7 @@ async function handleConfirmRealized(id, btn) {
       setSyncStatus('offline');
       showToast('Sem internet. Confirmação salva no aparelho');
     } else {
-      entries = snapshot;
+      revertEntries(snapshot, [id]);
       persistCurrentUserSnapshot();
       renderAll();
       showToast('Erro ao confirmar na nuvem — alteração revertida');
@@ -1939,7 +1996,8 @@ async function restoreDeletedEntry(deletedItem) {
 
   renderAll();
   try {
-    const result = await cloud.saveEntryChecked(currentUser.id, deletedItem, setSyncStatus, change);
+    const result = await keepWhileSending([upsertOp(deletedItem, { ...change, tried: [deletedItem] })],
+      () => cloud.saveEntryChecked(currentUser.id, deletedItem, setSyncStatus, change));
     if (result.archived) refreshSoon();
     if (result.status === 'conflict') {
       await syncAfterRefusal(deletedItem.id, result.current);
@@ -1989,7 +2047,7 @@ async function handleDeleteEntry(id, { ask = true } = {}) {
   const op = { kind: 'delete', id, base: deletedItem.updatedAt, was: deletedItem };
   entries = entries.filter((e) => e.id !== id);
   const stored = persistCurrentUserSnapshot();
-  const undo = () => { entries = snapshot; };
+  const undo = () => { revertEntries(snapshot, [id]); };
 
   const undoToastOpts = {
     actionLabel: 'Desfazer',
@@ -2015,9 +2073,9 @@ async function handleDeleteEntry(id, { ask = true } = {}) {
 
   renderAll();
   try {
-    const result = await cloud.deleteEntryChecked(currentUser.id, id, setSyncStatus, op);
+    const result = await keepWhileSending([{ ...op, maybeSent: true }], () => cloud.deleteEntryChecked(currentUser.id, id, setSyncStatus, op));
     if (result.status === 'conflict') {
-      entries = snapshot;
+      revertEntries(snapshot, [id]);
       await syncAfterRefusal(id, result.current);
       showToast('Este lançamento mudou em outro aparelho e não foi excluído. Confira e, se ainda quiser, exclua de novo.', { duration: 9000 });
       return;
@@ -2037,7 +2095,7 @@ async function handleDeleteEntry(id, { ask = true } = {}) {
       setSyncStatus('offline');
       showToast(`"${deletedItem.title}" excluído no aparelho (sem internet)`, undoToastOpts);
     } else {
-      entries = snapshot;
+      revertEntries(snapshot, [id]);
       persistCurrentUserSnapshot();
       renderAll();
       showToast('Erro ao excluir — lançamento restaurado');
@@ -3635,6 +3693,10 @@ function syncGuestModeUI() {
   const guestBanner = document.getElementById('guestLocalBanner');
   if (guestBanner) {
     guestBanner.classList.toggle('hidden', !isGuest || isGuestBannerDismissed());
+    // Fora do app instalado, o iPhone apaga o que o site guardou depois de 7 dias sem uso
+    if (window.navigator.standalone === false) {
+      document.getElementById('guestBannerCtaBtn').textContent = 'Este navegador pode apagar tudo após 7 dias sem uso. Criar conta\u00a0›';
+    }
   }
 
   if (isGuest) {
@@ -4093,6 +4155,7 @@ authController = setupAuth({
     const guestStateSnapshot = wasGuest ? storedGuest : null;
     // Via namespace: um pwa.js antigo ainda em cache não impede o app de abrir
     pwa.removeOtherAccountsData?.(user.id);
+    recoverInFlight(user.id);
     isGuestMode = false;
     setSyncStatus('saving');
     lastCloudRefresh = Date.now();
@@ -4219,6 +4282,9 @@ function syncInstallAppMenuVisibility() {
 
 function openIosInstallModal() {
   if (!iosInstallModal) return;
+  // No iPhone, o app instalado tem armazenamento próprio e abre vazio
+  const losesEntries = isGuestMode && entries.some((e) => !e.isDemo) && window.navigator.standalone === false;
+  document.getElementById('iosInstallGuestNote').classList.toggle('hidden', !losesEntries);
   modals.captureLastFocus();
   openAnimatedModal(iosInstallModal);
   renderLucideIcons(iosInstallModal);
@@ -4548,13 +4614,14 @@ document.getElementById('feedbackForm')?.addEventListener('submit', async (e) =>
   } catch {
     const typeLabel = feedbackType === 'problema' ? 'Relato de problema' : 'Sugestão';
     lastFeedbackFallbackText = `[${typeLabel}] SaldoHoras v${APP_VERSION} (${platform})\n${rawMsg}`;
-    await copyTextToClipboardSafe(lastFeedbackFallbackText);
+    // O Safari recusa a cópia quando a resposta demora: aí só o botão Copiar resolve
+    const copied = await copyTextToClipboardSafe(lastFeedbackFallbackText);
     const mailLink = document.getElementById('feedbackMailFallbackLink');
     if (mailLink) {
       mailLink.href = `mailto:?subject=${encodeURIComponent(`Feedback SaldoHoras (${typeLabel})`)}&body=${encodeURIComponent(lastFeedbackFallbackText)}`;
     }
     fallbackBox?.classList.remove('hidden');
-    showToast('Sem conexão — mensagem copiada para envio alternativo');
+    showToast(copied ? 'Sem conexão — mensagem copiada para envio alternativo' : 'Não foi possível enviar agora. Toque em Copiar mensagem ou Enviar por e-mail.');
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }

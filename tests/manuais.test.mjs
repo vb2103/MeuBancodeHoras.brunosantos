@@ -41,27 +41,32 @@ function medidaWebp(url) {
 const listar = (trecho, regra) => Object.fromEntries(trecho.split(/<h[23]>/).slice(1)
   .map((g) => [g.slice(0, g.indexOf('<')), [...g.matchAll(regra)].map((m) => m[1])]));
 
-test('os nove guias aparecem na mesma ordem e nos mesmos grupos na página, no índice e na inicial', () => {
+test('os nove guias aparecem na mesma ordem e nos mesmos grupos na página, no índice e na caixa de escolha', () => {
   assert.deepEqual(secoes.map((g) => g.id), IDS);
   assert.deepEqual(listar(html.match(/<nav class="mn-indice"[\s\S]*?<\/nav>/)[0], /href="#([^"]+)"/g), GRUPOS);
-  assert.deepEqual(listar(inicial.match(/<nav class="vt-lista"[\s\S]*?<\/nav>/)[0], /href="\.\/manuais\/#([^"]+)"/g), GRUPOS);
+  const escolha = html.match(/<select id="qual">[\s\S]*?<\/select>/)[0];
+  assert.deepEqual(Object.fromEntries(escolha.split('<optgroup label="').slice(1)
+    .map((g) => [g.slice(0, g.indexOf('"')), [...g.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1])])), GRUPOS);
+  // O nome na caixa é o título do guia, em cada versão
+  for (const { id, tela, html: g } of guias) {
+    const titulo = g.match(/data-titulo="([^"]+)"/)[1];
+    assert.ok(escolha.match(new RegExp(`<option value="${id}"[^>]*>`))[0].includes(`data-${tela}="${titulo}"`), `${id} (${tela})`);
+  }
+  // Os guias que a inicial indica: três na lista e o do aviso, na dúvida sobre o prazo
+  const daInicial = [...inicial.matchAll(/href="\.\/manuais\/#([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(daInicial, ['comecar', 'folga', 'rh', 'aviso']);
+  assert.ok(inicial.includes('<a href="./manuais/">Ver todos os guias</a>'));
 });
 
-test('todo guia tem a versão do celular e a do computador (ou avisa que é só do celular)', () => {
-  for (const { id, html: s } of secoes) {
-    const telas = guias.filter((g) => g.id === id).map((g) => g.tela);
-    if (s.includes('mn-ambos')) {
-      assert.deepEqual(telas, ['cel'], id);
-      assert.match(s, /class="mn-so-cel">[^<]{20,}</, `${id}: falta dizer que é do celular`);
-    } else assert.deepEqual(telas, ['cel', 'pc'], id);
+test('todo guia tem a versão do celular e a do computador', () => {
+  for (const { id } of secoes) {
+    assert.deepEqual(guias.filter((g) => g.id === id).map((g) => g.tela), ['cel', 'pc'], id);
     for (const g of guias.filter((x) => x.id === id)) {
-      assert.match(g.html, /data-titulo="[^"]{5,}" data-frase="[^"]{10,}"/, `${g.nome}: a vitrine precisa do título e da frase`);
+      assert.match(g.html, /data-titulo="[^"]{5,}" data-frase="[^"]{10,}"/, `${g.nome}: falta o título ou a frase`);
     }
-    assert.equal((s.match(/class="mn-troca"/g) || []).length, 1, `${id}: falta a troca`);
   }
-  for (const pagina of [html, inicial]) {
-    assert.match(pagina, /class="mn-troca" role="group" aria-label="[^"]+">\s*<button type="button" data-ir="cel"[\s\S]*?<button type="button" data-ir="pc"/);
-  }
+  assert.equal((html.match(/class="mn-troca"/g) || []).length, 1, 'uma troca só, que vale para todos os guias');
+  assert.match(html, /class="mn-troca" role="group" aria-label="[^"]+">\s*<button type="button" data-ir="cel"[\s\S]*?<button type="button" data-ir="pc"/);
 });
 
 test('no computador se clica e no celular se toca', () => {
@@ -80,7 +85,7 @@ test('cada guia tem passos com texto e telas existentes no tamanho certo', () =>
     for (const p of passos) {
       assert.ok(p.match(/class="mn-texto">([^<]+)</)?.[1].trim().length > 3, `${nome}: passo sem texto`);
       if (!p.includes('<img')) continue;
-      const img = p.match(new RegExp(`<img src="\\./(img/${sub}[a-z0-9-]+\\.webp)" width="${medida[0]}" height="${medida[1]}" loading="lazy"[^>]* alt="([^"]+)"`));
+      const img = p.match(new RegExp(`<img src="\\./(img/${sub}[a-z0-9-]+\\.webp)(?:\\?v=\\d+)?" width="${medida[0]}" height="${medida[1]}" loading="lazy"[^>]* alt="([^"]+)"`));
       assert.ok(img, `${nome}: tela na pasta errada, sem medida, sem alt ou sem carregamento tardio`);
       assert.deepEqual(medidaWebp(new URL(img[1], pasta)), medida, img[1]);
     }
@@ -89,7 +94,7 @@ test('cada guia tem passos com texto e telas existentes no tamanho certo', () =>
 
 test('alvos ficam dentro da tela', () => {
   for (const { nome: id, html: g } of guias) {
-    const alvos = [...g.matchAll(/class="mn-quadro"(?: data-seta="(?:cima|baixo|esquerda|direita)")?(?: data-foco="[\d.]+ [\d.]+")? style="--x:([\d.-]+)%;--y:([\d.-]+)%;--w:([\d.-]+)%;--h:([\d.-]+)%"/g)];
+    const alvos = [...g.matchAll(/class="mn-quadro"(?: data-seta="(?:cima|baixo|esquerda|direita)")?(?: data-foco="[\d.]+ [\d.]+(?: \d+)?")? style="--x:([\d.-]+)%;--y:([\d.-]+)%;--w:([\d.-]+)%;--h:([\d.-]+)%"/g)];
     assert.equal(alvos.length, (g.match(/--x:/g) || []).length, id);
     assert.ok(alvos.length >= 1, `${id} não aponta nada`);
     for (const [, ...v] of alvos) {
@@ -98,6 +103,21 @@ test('alvos ficam dentro da tela', () => {
       assert.ok(w > 0 && h > 0, `${id}: alvo sem tamanho`);
       assert.ok(x - w / 2 >= -1 && x + w / 2 <= 101 && y - h / 2 >= -1 && y + h / 2 <= 101, `${id}: alvo sai da tela (${v})`);
     }
+  }
+});
+
+test('passo sem alvo diz que parte da tela mostrar', () => {
+  // Sem data-foco a imagem não sabe para onde deslizar e esconde o que a frase explica
+  for (const { nome, html: g } of guias) {
+    const quadros = [...g.matchAll(/<span class="mn-quadro"([^>]*)>/g)].map((m) => m[1]);
+    quadros.forEach((q, i) => {
+      const foco = q.match(/data-foco="([^"]*)"/)?.[1];
+      if (!q.includes('--x:')) assert.ok(foco, `${nome}, passo ${i + 1}: falta data-foco`);
+      if (foco === undefined) return;
+      const [x, y, largura] = foco.split(' ').map(Number);
+      assert.ok(x >= 0 && x <= 100 && y >= 0 && y <= 100, `${nome}, passo ${i + 1}: ${foco}`);
+      assert.ok(largura === undefined || (largura >= 600 && largura <= 1000), `${nome}, passo ${i + 1}: largura ${largura}`);
+    });
   }
 });
 
@@ -132,29 +152,107 @@ test('cada guia tem vídeo e capa, que só baixa e toca quando a pessoa pede', (
     const arq = `video/${TELAS[tela].pasta}${id}`;
     const capa = g.match(/<a class="mn-capa"[^>]*>/)?.[0];
     assert.ok(capa, `${nome} sem vídeo`);
-    assert.ok(capa.includes(`href="./${arq}.mp4"`) && /data-duracao="\d+"/.test(capa) && /aria-label="[^"]+"/.test(capa), nome);
-    assert.ok(new RegExp(`<img src="\\./${arq}\\.webp"[^>]*loading="lazy"`).test(g), `${nome}: capa`);
+    // Vídeo, capa e legenda mudam juntos: mesmo número nos três
+    const v = capa.match(/\.mp4(\?v=\d+)?"/)?.[1] || '';
+    assert.ok(capa.includes(`href="./${arq}.mp4${v}"`) && capa.includes(`data-capa="./${arq}.webp${v}"`) && /data-nome="[^"]+"/.test(capa), nome);
+    const segundos = capa.match(/data-duracao="(\d+)"/)?.[1];
+    assert.ok(segundos && g.includes(`>Ver o vídeo (${segundos} segundos)</a>`), `${nome}: duração`);
     for (const f of [`${arq}.webp`, `${arq}.mp4`]) {
       assert.ok(fs.statSync(new URL(f, pasta), { throwIfNoEntry: false })?.size > 1000, `falta manuais/${f}`);
     }
     // O texto acompanha o arquivo: só fala em narração quando há som, e vídeo com voz precisa de legenda
     const comSom = fs.readFileSync(new URL(`${arq}.mp4`, pasta)).includes('mp4a');
     assert.equal(/com narração e música/.test(g), comSom, `${nome}: o texto não combina com o som do vídeo`);
-    if (comSom) assert.ok(capa.includes(`data-legenda="./${arq}.vtt"`) && fs.existsSync(new URL(`${arq}.vtt`, pasta)), `${nome}: falta a legenda`);
+    if (comSom) assert.ok(capa.includes(`data-legenda="./${arq}.vtt${v}"`) && fs.existsSync(new URL(`${arq}.vtt`, pasta)), `${nome}: falta a legenda`);
   }
 });
 
-test('a inicial não baixa nada dos manuais ao abrir e continua útil sem JavaScript', () => {
-  const vitrine = inicial.match(/<section id="manuais"[\s\S]*?<\/section>/)[0];
-  assert.doesNotMatch(inicial, /<script[^>]*src="[^"]*(?:vitrine|guia|manuais)\.js/);
-  assert.ok(inicial.includes("arquivo.src = './js/vitrine.js'"));
-  const imagens = vitrine.match(/<img[^>]*>/g);
-  assert.equal(imagens.length, 2, 'só a primeira tela de cada versão');
-  for (const img of imagens) assert.match(img, /loading="lazy"[^>]*alt="[^"]{20,}"/);
-  const cabeca = inicial.slice(0, inicial.indexOf('</head>'));
-  assert.ok(!cabeca.includes('manuais.css'), 'o estilo da vitrine não segura o começo da página');
-  const aberto = vitrine.match(/data-guia="([^"]+)"/)[1];
-  assert.ok(IDS.includes(aberto));
+test('a inicial só mostra a capa do vídeo, sem segurar a página, e funciona sem JavaScript', () => {
+  const parte = inicial.match(/<section class="s" id="manuais">[\s\S]*?<\/section>/)[0];
+  assert.doesNotMatch(inicial, /<script[^>]*src="[^"]*(?:guia|manuais)\.js/);
+  assert.ok(!inicial.includes('manuais.css'), 'o estilo dos guias não segura a inicial');
+  const imagens = parte.match(/<img[^>]*>/g);
+  assert.equal(imagens.length, 2, 'só a capa de cada versão');
+  for (const img of imagens) assert.match(img, /loading="lazy"/);
+  // Mesmo arquivo, mesma versão e mesma duração do guia
+  for (const [tela, sub] of [['v-cel', ''], ['v-pc', 'pc/']]) {
+    const capa = parte.match(new RegExp(`<a class="moldura video ${tela}"[\\s\\S]*?</a>`))[0];
+    const guia = guias.find((g) => g.nome === `hora-extra (${sub ? 'pc' : 'cel'})`).html;
+    const [, arquivo, segundos] = guia.match(/href="\.\/(video\/[^"]+\.mp4[^"]*)" data-duracao="(\d+)"/);
+    assert.ok(capa.includes(`href="./manuais/${arquivo}"`), 'sem JavaScript o link abre o vídeo');
+    assert.ok(capa.includes(`data-legenda="./manuais/${arquivo.replace('.mp4', '.vtt')}"`));
+    assert.ok(capa.includes(`Ver o vídeo (${segundos} segundos)`));
+  }
+  // Dúvidas abrem sem JavaScript
+  assert.equal((inicial.match(/<div class="duvidas">[\s\S]*<\/section>/)[0].match(/<summary>/g) || []).length >= 6, true);
+});
+
+test('alto e rodapé iguais nas três páginas', () => {
+  const parte = (pagina, tag) => ler(pagina).match(new RegExp(`<${tag}[ >][\\s\\S]*?</${tag}>`))[0]
+    .replace(/(href|src)="(?:\.\.\/|\.\/)?(?:manuais\/|quando-vence\/)?([^"]*)"(?: aria-current="page")?/g, '$1="$2"')
+    .replace(/="#topo"/g, '=""')
+    .replace(/\s*<a href="">Página inicial<\/a>/, '')
+    .replace(/\s*<div class="vez">[\s\S]*?<\/div>/, '');
+  for (const tag of ['header', 'footer']) {
+    for (const p of ['manuais/index.html', 'quando-vence/index.html']) assert.equal(parte(p, tag), parte('index.html', tag), `${p}: ${tag}`);
+  }
+});
+
+test('quem entrou, quem usa sem conta e o tema: a mesma regra nas quatro cópias', async () => {
+  // Três cópias no alto das páginas (para nada piscar) e uma em js/cabecalho.js: todas têm de decidir igual
+  const HORA = 3600;
+  const agora = Math.floor(Date.now() / 1000);
+  const user = { id: '1' };
+  const sessoes = {
+    nenhuma: null, quebrada: '{', vazia: '{}', nula: 'null', 'só a pessoa': JSON.stringify({ user }), 'sem pessoa': JSON.stringify({ refresh_token: 'r' }),
+    renovável: JSON.stringify({ user, refresh_token: 'r', access_token: 'a', expires_at: agora - HORA }),
+    válida: JSON.stringify({ user, access_token: 'a', expires_at: agora + HORA }), 'sem prazo': JSON.stringify({ user, access_token: 'a' }),
+    vencida: JSON.stringify({ user, access_token: 'a', expires_at: agora - HORA }),
+    'formato antigo': JSON.stringify({ currentSession: { user, refresh_token: 'r' } }), 'outro formato': JSON.stringify({ session: { user, refresh_token: 'r' } })
+  };
+  const temas = [[null, null], ['dark', null], ['light', null], [null, 'dark'], [null, 'light'], ['light', 'dark'], ['dark', 'light']];
+  const casos = [];
+  for (const [nome, sessao] of Object.entries(sessoes)) for (const semConta of [null, '1', '0']) casos.push({ nome, sessao, semConta, tema: [null, null], escuro: false });
+  for (const tema of temas) for (const escuro of [false, true]) casos.push({ nome: `tema ${tema}`, sessao: null, semConta: null, tema, escuro });
+  casos.push({ nome: 'navegador sem armazenamento', bloqueado: true, escuro: true });
+
+  function ambiente({ sessao, semConta, tema, escuro, bloqueado }) {
+    const classes = new Set();
+    const ouvintes = {};
+    const guardados = bloqueado ? {} : { 'sb-opctsxkugbljvghcgnvj-auth-token': sessao, saldohoras_guest_active_v1: semConta, saldohoras_theme: tema[0], saldohoras_landing_theme: tema[1] };
+    const ouvir = (t, f) => { ouvintes[t] = f; };
+    const document = {
+      documentElement: { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c), toggle: (c, v) => (v ? classes.add(c) : classes.delete(c)) }, setAttribute() {}, removeAttribute() {}, getAttribute: () => null },
+      querySelector: () => null, querySelectorAll: () => [], addEventListener: ouvir
+    };
+    const window = { location: { hash: '', search: '' }, matchMedia: (q) => ({ matches: q.includes('dark') ? escuro : false, addEventListener() {} }), addEventListener: ouvir };
+    const localStorage = { getItem: (n) => { if (bloqueado) throw new Error('bloqueado'); return guardados[n] ?? null; } };
+    return { document, window, localStorage, ouvintes, resultado: () => ['sh-has-session', 'sh-sem-conta', 'dark'].filter((c) => classes.has(c)).join(' ') };
+  }
+
+  const scripts = ['index.html', 'manuais/index.html', 'quando-vence/index.html'].map((p) => [p, ler(p).match(/<script>([\s\S]*?)<\/script>/)[1]]);
+  const { montarCabecalho } = await import('../js/cabecalho.js');
+  const nomes = ['document', 'window', 'localStorage'];
+  const antes = nomes.map((n) => Object.getOwnPropertyDescriptor(globalThis, n));
+  const vistos = new Set();
+  try {
+    for (const caso of casos) {
+      const a = ambiente(caso);
+      nomes.forEach((n) => Object.defineProperty(globalThis, n, { value: a[n], configurable: true, writable: true }));
+      montarCabecalho();
+      a.ouvintes.storage(); // é nesta hora que ele lê o tema de novo
+      const esperado = a.resultado();
+      vistos.add(esperado);
+      for (const [pagina, corpo] of scripts) {
+        const b = ambiente(caso);
+        new Function(...nomes, corpo)(b.document, b.window, b.localStorage);
+        assert.equal(b.resultado(), esperado, `${pagina} e js/cabecalho.js discordam: ${caso.nome}, sem conta ${caso.semConta}, aparelho escuro ${caso.escuro}`);
+      }
+    }
+  } finally {
+    nomes.forEach((n, i) => (antes[i] ? Object.defineProperty(globalThis, n, antes[i]) : delete globalThis[n]));
+  }
+  assert.deepEqual([...vistos].sort(), ['', 'dark', 'sh-has-session', 'sh-sem-conta'], 'os casos passam por todas as respostas');
 });
 
 test('links e arquivos internos existem', () => {
@@ -198,13 +296,19 @@ test('versão igual nos três lugares e telas dos guias fora da cópia do app', 
   assert.ok(ler('app.html').includes(`SaldoHoras v${versao} `));
   const listas = [...sw.matchAll(/const (?:APP_SHELL|OPTIONAL)_ASSETS = \[([\s\S]*?)\n\];/g)].map((m) => m[1]).join('');
   assert.ok(!listas.includes('./manuais/'), 'telas e vídeos dos guias não vão para todos os aparelhos');
-  const refs = (h) => [...h.matchAll(/assets\/(landing|manuais)\.css\?v=\d+/g)].map((m) => m[0]);
-  assert.deepEqual(refs(html), refs(inicial), 'as duas páginas usam a mesma versão dos estilos');
-  // guia.js é pedido com a versão dos estilos, para não misturar arquivos de publicações diferentes
+  const estilo = (h) => h.match(/landing\.css\?v=\d+/)[0];
+  assert.equal(estilo(html), estilo(inicial), 'as páginas usam a mesma versão do estilo');
+  // Os arquivos do site são pedidos com um número só, para quem tem a cópia antiga no aparelho não misturar publicações
   const v = html.match(/manuais\.css\?v=(\d+)/)[1];
-  assert.ok(html.includes(`js/manuais.js?v=${v}"`));
-  for (const f of ['js/manuais.js', 'js/vitrine.js']) assert.ok(ler(f).includes(`from './guia.js?v=${v}'`), f);
-  assert.ok(listas.includes(`'./js/guia.js?v=${v}'`), 'a cópia instalada guarda o endereço exato que a vitrine pede');
+  assert.ok(html.includes(`js/manuais.js?v=${v}"`) && inicial.includes(`js/inicial.js?v=${v}"`));
+  for (const f of ['js/manuais.js', 'js/inicial.js', 'js/guia.js', 'quando-vence/pagina.js']) {
+    const pedidos = [...ler(f).matchAll(/^import [^\n]* from '([^']+)'/gm)].map((m) => m[1]).filter((x) => /(cabecalho|guia|video)\.js/.test(x));
+    assert.ok(pedidos.length, f);
+    for (const x of pedidos) assert.ok(x.endsWith(`.js?v=${v}`), `${f}: ${x}`);
+  }
+  for (const f of ['cabecalho', 'inicial', 'video', 'guia', 'manuais']) {
+    assert.ok(listas.includes(`'./js/${f}.js?v=${v}'`), `a cópia instalada guarda o endereço exato de ${f}.js`);
+  }
 });
 
 test('sw.js é código válido e não ficou com marcas de junção', () => {
@@ -216,5 +320,11 @@ test('sw.js é código válido e não ficou com marcas de junção', () => {
 test('sw.js: troca de versão na hora só quando não há app nem painel aberto', () => {
   const source = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(source, /some\(\(page\) => !isSitePage\(page\.url\)\)\) await self\.skipWaiting\(\)/);
-  assert.match(source, /if \(old\.length\) void refreshHomePages\(\)/);
+  // A inicial aberta não é recarregada pelo sw.js: ela recebe o aviso e só se recarrega se ninguém começou a usá-la
+  assert.match(source, /if \(old\.length\) void tellHomePages\(\)/);
+  assert.doesNotMatch(source, /\.navigate\(/);
+  // A cópia antiga só fica guardada, e só é consultada, por causa da inicial que ainda está na tela
+  assert.match(source, /const kept = \(await openHomePages\(\)\)\.length \? old\.at\(-1\) : null/);
+  assert.match(source, /if \(cached\) return cached;[\s\S]*const previous = !isNavigation && await caches\.match\(request/);
+  assert.match(ler('js/inicial.js'), /data\?\.type === 'VERSAO_NOVA' && !mexeu && window\.scrollY === 0\) window\.location\.reload\(\)/);
 });

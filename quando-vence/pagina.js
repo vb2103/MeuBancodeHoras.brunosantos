@@ -1,5 +1,5 @@
 import { addDaysToISO, formatDateBR, getLocalDateISO, isValidISODate } from '../js/config.js';
-import { montarCabecalho } from '../js/cabecalho.js';
+import { montarCabecalho } from '../js/cabecalho.js?v=3';
 
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
@@ -36,31 +36,59 @@ export function montarLink({ dia, minutos, prazo, modo }) {
   return `../app.html?${p}`;
 }
 
+// Leitor de tela só anuncia o erro com "true": o atributo vazio vale como "sem erro"
+const marcarErro = (campo, ruim) => (ruim ? campo.setAttribute('aria-invalid', 'true') : campo.removeAttribute('aria-invalid'));
+
 function iniciar() {
   const id = (n) => document.getElementById(n);
   const [dia, horas, minutos, outro] = ['qv-dia', 'qv-horas', 'qv-minutos', 'qv-outro'].map(id);
   const prazos = [...document.querySelectorAll('[data-prazo]')];
-  const hoje = getLocalDateISO();
-  dia.max = hoje;
-  dia.value = hoje;
-  let escolha = prazos.find((b) => b.getAttribute('aria-pressed') === 'true');
+  // Ao voltar do app, o navegador repõe os campos (o Firefox, antes deste arquivo rodar), mas não o botão do prazo
+  if (!dia.value) dia.value = getLocalDateISO();
+  let escolha;
+  const marcarPrazo = (botao) => {
+    escolha = botao;
+    prazos.forEach((b) => b.setAttribute('aria-pressed', String(b === botao)));
+  };
+  marcarPrazo(prazos.find((b) => b.dataset.prazo === window.history.state?.prazo) || prazos.find((b) => b.getAttribute('aria-pressed') === 'true'));
 
-  const numero = (campo, max) => Math.max(0, Math.min(max, Math.trunc(Number(campo.value)) || 0));
+  // Os botões para o app, no resultado e no rodapé, levam o que foi preenchido
+  const links = [...document.querySelectorAll('main a[href*="app.html"], footer a[href*="app.html"]')]
+    .map((a) => ({ a, puro: a.getAttribute('href'), modo: new URL(a.href).searchParams.get('mode') || '' }));
+  const levar = (dados) => links.forEach(({ a, puro, modo }) => { a.setAttribute('href', dados ? montarLink({ ...dados, modo }) : puro); });
 
   function mostrarErro(texto) {
     id('qv-certo').hidden = Boolean(texto);
     id('qv-erro').hidden = !texto;
     id('qv-erro').textContent = texto;
+    if (texto) levar(null);
+  }
+
+  // Horas e minutos são só para anotar no app: um número errado não esconde a data, só não é levado
+  function lerTempo() {
+    const [h, m] = [horas, minutos].map((c) => (c.validity?.badInput ? NaN : Number(c.value)));
+    const horasRuins = !Number.isInteger(h) || h < 0 || h > 24;
+    const minutosRuins = !Number.isInteger(m) || m < 0 || m > 59 || (h === 24 && m > 0);
+    marcarErro(horas, horasRuins);
+    marcarErro(minutos, minutosRuins);
+    let erro = '';
+    if (horasRuins || (h === 24 && m > 0)) erro = 'As horas vão de 0 a 24, sem vírgula. Corrija para levar ao app.';
+    else if (minutosRuins) erro = 'Os minutos vão de 0 a 59. Corrija para levar ao app.';
+    if (id('qv-erro-tempo').textContent !== erro) id('qv-erro-tempo').textContent = erro;
+    return erro ? 0 : h * 60 + m;
   }
 
   function atualizar() {
+    const hoje = getLocalDateISO(); // lido a cada conta: a página pode ficar aberta de um dia para o outro
+    dia.max = hoje;
     const eOutro = escolha.dataset.prazo === 'outro';
     id('qv-outro-campo').hidden = !eOutro;
+    const tempo = lerTempo();
     const prazo = Number(eOutro ? outro.value : escolha.dataset.prazo);
     const semData = !isValidISODate(dia.value) || dia.value < '2000-01-01';
     const semPrazo = !Number.isInteger(prazo) || prazo < 1 || prazo > 730;
-    dia.toggleAttribute('aria-invalid', semData || dia.value > hoje);
-    outro.toggleAttribute('aria-invalid', semPrazo);
+    marcarErro(dia, semData || dia.value > hoje);
+    marcarErro(outro, semPrazo);
     if (semData) return mostrarErro('Escolha o dia em que você fez as horas.');
     if (dia.value > hoje) return mostrarErro('Escolha hoje ou um dia que já passou.');
     if (semPrazo) return mostrarErro('Escreva o prazo em dias, de 1 a 730.');
@@ -73,32 +101,35 @@ function iniciar() {
     id('qv-semana').textContent = DIAS[new Date(ano, mes - 1, d).getDay()];
     id('qv-falta').textContent = dizerQuantoFalta(faltam);
     id('qv-rotulo').textContent = faltam < 0 ? 'O prazo era' : 'Use até';
-    id('qv-data').classList.toggle('sh-fd-vencida', faltam < 0);
+    id('qv-data').classList.toggle('vencida', faltam < 0);
     id('qv-passou').hidden = faltam >= 0;
     const meses = Number(escolha.dataset.meses);
+    const mesAMes = meses && somarMeses(dia.value, meses);
     id('qv-conta').textContent = meses
-      ? `Contamos ${meses} meses como ${prazo} dias corridos, igual ao app. Se o seu acordo conta mês a mês, a data é ${formatDateBR(somarMeses(dia.value, meses))}.`
+      ? `Contamos ${meses} meses como ${prazo} dias corridos, igual ao app.${mesAMes === limite ? '' : ` Se o seu acordo conta mês a mês, a data é ${formatDateBR(mesAMes)}.`}`
       : `${prazo} ${prazo === 1 ? 'dia corrido' : 'dias corridos'} depois do dia em que você fez as horas.`;
 
-    const dados = { dia: dia.value, prazo, minutos: numero(horas, 24) * 60 + numero(minutos, 59) };
-    let semConta = false;
-    try { semConta = localStorage.getItem('saldohoras_guest_active_v1') === '1'; } catch { /* navegador sem armazenamento */ }
-    // Quem já usa o app, com ou sem conta, vai direto; os outros escolhem
-    const jaUsa = semConta || document.documentElement.classList.contains('sh-has-session');
-    id('qv-anotar').href = montarLink({ ...dados, modo: jaUsa ? '' : 'signup' });
-    id('qv-sem-conta').href = montarLink({ ...dados, modo: 'guest' });
-    id('qv-sem-conta').hidden = jaUsa;
+    levar({ dia: dia.value, prazo, minutos: tempo });
     return undefined;
   }
 
+  // No celular o resultado fica embaixo: quem escolheu o prazo já o vê
+  function mostrarResultado() {
+    const calmo = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.querySelector('.qv-resultado').scrollIntoView({ block: 'nearest', behavior: calmo ? 'instant' : 'smooth' });
+  }
+
   prazos.forEach((botao) => botao.addEventListener('click', () => {
-    escolha = botao;
-    prazos.forEach((b) => b.setAttribute('aria-pressed', String(b === botao)));
+    marcarPrazo(botao);
+    window.history.replaceState({ prazo: botao.dataset.prazo }, '');
     atualizar();
     if (botao.dataset.prazo === 'outro') outro.focus();
+    else mostrarResultado();
   }));
+  outro.addEventListener('change', mostrarResultado);
   [dia, horas, minutos, outro].forEach((campo) => campo.addEventListener('input', atualizar));
   window.addEventListener('pageshow', atualizar); // ao voltar pela seta, o navegador repõe os campos
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
   atualizar();
 }
 

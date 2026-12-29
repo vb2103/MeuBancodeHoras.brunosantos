@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-version="1.6.0" lang="pt-BR">
+<html data-version="1.6.1" lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
@@ -76,7 +76,7 @@
   <link rel="stylesheet" href="./vendor/fonts/fonts.css?v=1" />
 
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="./assets/app.css?v=41" />
+  <link rel="stylesheet" href="./assets/app.css?v=42" />
 
   <!-- Bibliotecas críticas guardadas no site, com SRI (Chart.js e jsPDF carregam sob demanda) -->
   <script defer src="./vendor/lucide/1.81.0/lucide-app.js" integrity="sha384-1fHj04W+wCGlV0SkdQZgL2da4JT6web00LuzH8Msc/to8m8G51IpVBoUf8aYo/Xs"></script>
@@ -428,7 +428,7 @@
               </button>
               <div class="mt-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                 <button type="button" id="checkUpdatesMenuBtn" role="menuitem" class="w-full py-2 px-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  SaldoHoras v1.6.0 • Verificar atualizações
+                  SaldoHoras v1.6.1 • Verificar atualizações
                 </button>
               </div>
             </div>
@@ -1480,7 +1480,7 @@
               <div class="flex items-center justify-between text-xs gap-2">
                 <div id="customMultiplierBox" class="hidden items-center gap-1.5">
                   <label for="entryCustomMultiplier" class="text-slate-500 dark:text-slate-400">Fator:</label>
-                  <input type="number" id="entryCustomMultiplier" step="0.01" min="0.1" max="5" value="1.4" class="w-20 min-h-[38px] px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs tabular-nums" />
+                  <input type="number" id="entryCustomMultiplier" step="any" min="0.1" max="5" value="1.4" class="w-20 min-h-[38px] px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs tabular-nums" />
                 </div>
                 <p id="entryComputedPreview" class="text-indigo-700 dark:text-indigo-300 font-mono font-semibold tabular-nums ml-auto">
                   Trabalhado 08:00 × 1x = +08:00
@@ -1690,12 +1690,12 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label for="settingOvertimeMult" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Multiplicador da hora extra</label>
-                      <input type="number" id="settingOvertimeMult" step="0.01" min="0.5" max="5" required class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono tabular-nums outline-none focus:ring-2 focus:ring-indigo-500" />
+                      <input type="number" id="settingOvertimeMult" step="any" min="0.5" max="5" required class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono tabular-nums outline-none focus:ring-2 focus:ring-indigo-500" />
                       <span id="overtimeMultHint" class="block text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">1h extra = +01:30 no banco</span>
                     </div>
                     <div>
                       <label for="settingHolidayMult" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Multiplicador do feriado</label>
-                      <input type="number" id="settingHolidayMult" step="0.01" min="0.5" max="5" required class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono tabular-nums outline-none focus:ring-2 focus:ring-indigo-500" />
+                      <input type="number" id="settingHolidayMult" step="any" min="0.5" max="5" required class="sh-touch-h44 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono tabular-nums outline-none focus:ring-2 focus:ring-indigo-500" />
                       <span id="holidayMultHint" class="block text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">08:00 trabalhadas = +11:12</span>
                     </div>
                   </div>
@@ -2739,6 +2739,7 @@
       </div>
 
       <div class="sh-sheet-body py-4 space-y-3">
+        <p id="iosInstallGuestNote" class="hidden text-xs font-medium text-amber-800 dark:text-amber-200 leading-relaxed">O app instalado abre vazio: o que você lançou aqui não vai junto. Antes, crie uma conta ou salve uma cópia de segurança em RH &gt; Exportar.</p>
         <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
           <span class="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
           <div class="min-w-0 flex-1 space-y-1">
@@ -2811,7 +2812,7 @@
               <span class="t-acc-chevron shrink-0" aria-hidden="true"><svg class="w-4 h-4 text-slate-400" viewBox="0 0 16 16" fill="none"><path d="M4 6.5L8 10.5L12 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span>
             </button>
             <div id="faqAccBody2" class="t-acc-panel"><div class="t-acc-panel-inner">
-              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Outros usuários não veem nada seu. Para manter o app, registramos em que dia a conta foi usada, o tipo de aparelho, a versão e os erros do app. Quem administra vê isso, seu e-mail e quantos lançamentos você tem, sem abrir lançamentos, horas ou observações. Se você ligar o aviso de vencimento, guardamos o endereço de aviso do aparelho e as datas em que há horas para vencer; se ligar o lembrete, o endereço, os dias e a hora escolhidos, até você desligar. O que você exclui ou altera fica 90 dias na sua lixeira, que só você vê no app. Para apagar tudo, abra o menu, <strong>Perfil e senha</strong>, e toque em <strong>Excluir minha conta</strong>, no fim. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
+              <p class="pb-3 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Outros usuários não veem nada seu. Quem administra vê seu e-mail, em que dia a conta foi usada, o tipo de aparelho, a versão, os erros do app e quantos lançamentos você tem. O painel não mostra as horas nem as observações, mas quem cuida do servidor consegue chegar até elas. Se você ligar o aviso de vencimento, guardamos o endereço de aviso do aparelho e as datas em que há horas para vencer; se ligar o lembrete, o endereço, os dias e a hora escolhidos, até você desligar. O que você exclui ou altera fica 90 dias na sua lixeira, que só você vê no app. Para apagar tudo, abra o menu, <strong>Perfil e senha</strong>, e toque em <strong>Excluir minha conta</strong>, no fim. No modo &quot;Testar sem criar conta&quot;, os dados ficam salvos apenas no seu aparelho.</p>
             </div></div>
           </div>
 
@@ -2872,7 +2873,7 @@
           <div id="feedbackAlert" role="status" class="hidden p-3 rounded-xl text-xs leading-relaxed border"></div>
 
           <div id="feedbackOfflineFallback" class="hidden p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 space-y-2 text-xs text-amber-900 dark:text-amber-200">
-            <p>Não foi possível enviar online agora. Copiamos seu texto para você encaminhar quando preferir:</p>
+            <p>Não foi possível enviar online agora. Copie seu texto ou envie por e-mail:</p>
             <div class="flex items-center gap-2">
               <button type="button" id="feedbackCopyFallbackBtn" class="sh-touch-h44 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-xs font-semibold text-amber-800 dark:text-amber-200 transition">Copiar mensagem</button>
               <a id="feedbackMailFallbackLink" href="mailto:?subject=Feedback%20SaldoHoras" class="sh-touch-h44 inline-flex items-center px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold transition">Enviar por e-mail</a>
@@ -2927,7 +2928,6 @@
     <button type="button" id="toastActionBtn" class="hidden ml-auto min-h-[36px] px-3 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition shrink-0">Desfazer</button>
   </div>
 
-  <link rel="modulepreload" href="./js/main.js">
   <script type="module" src="./js/inicio.js"></script>
 </body>
 </html>

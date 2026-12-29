@@ -9,6 +9,9 @@ const raiz = new URL('../', import.meta.url);
 const ler = (f) => fs.readFileSync(new URL(f, raiz), 'utf8');
 const bytes = (f) => fs.readFileSync(new URL(f, raiz));
 const sw = ler('sw.js');
+const versao = sw.match(/const APP_VERSION = '([^']+)'/)[1];
+// Endereços com a versão já no lugar, como o navegador lê
+const swLido = sw.replaceAll('${APP_VERSION}', versao).replace(/`(\.\/[^`]+)`/g, "'$1'");
 const paginas = { 'app.html': ler('app.html'), 'index.html': ler('index.html') };
 
 test('bibliotecas guardadas no site conferem com o hash e não dependem de CDN', () => {
@@ -29,13 +32,12 @@ test('bibliotecas guardadas no site conferem com o hash e não dependem de CDN',
 });
 
 test('sw.js guarda todos os arquivos de que o app precisa', () => {
-  const lista = sw.match(/const APP_SHELL_ASSETS = \[([\s\S]*?)\n\];/)[1];
+  const lista = swLido.match(/const APP_SHELL_ASSETS = \[([\s\S]*?)\n\];/)[1];
   const guardados = new Set([...lista.matchAll(/'([^']+)'/g)].map((m) => m[1]));
   const semVersao = new Set([...guardados].map((f) => f.split('?')[0]));
   for (const f of fs.readdirSync(new URL('js/', raiz))) {
     assert.ok(semVersao.has(`./js/${f}`), `falta ./js/${f} em sw.js`);
     // Quem importa outro arquivo do app pede o mesmo endereço que está guardado
-    if (f === 'manuais.js') continue; // só na página de manuais, que vem sempre da internet
     const codigo = fs.readFileSync(new URL(`js/${f}`, raiz), 'utf8');
     for (const [, ref] of codigo.matchAll(/(?:from|import)\s*\(?\s*'(\.\/[^']+\.js[^']*)'/g)) {
       assert.ok(guardados.has(`./js/${ref.slice(2)}`), `js/${f} usa ${ref}, que não está em sw.js`);
@@ -48,6 +50,49 @@ test('sw.js guarda todos os arquivos de que o app precisa', () => {
   for (const f of guardados) {
     if (f !== './') assert.ok(fs.existsSync(new URL(f.split('?')[0], raiz)), `${f} não existe`);
   }
+});
+
+test('main.js tem endereço próprio por versão, para o iPhone não juntar o antigo com arquivos novos', () => {
+  assert.ok(swLido.includes(`'./js/main.js?v=${versao}'`), 'a cópia instalada guarda o endereço que inicio.js pede');
+  assert.ok(ler('js/inicio.js').includes('import(`./main.js?v=${APP_VERSION}`)'));
+  for (const f of fs.readdirSync(new URL('js/', raiz))) {
+    assert.doesNotMatch(ler(`js/${f}`), /(?:from|import)\s*\(?\s*['"]\.\/main\.js['"]/, `js/${f} não pode pedir main.js sem a versão`);
+  }
+  // Carregar código antes da hora prende o arquivo na memória do Safari, e a versão seguinte recebe o antigo
+  for (const [nome, html] of Object.entries(paginas)) {
+    assert.doesNotMatch(html, /<link[^>]*rel="(?:modulepreload|preload)"[^>]*\.js/, nome);
+  }
+});
+
+// Roda o sw.js com rede e cópia de mentira
+async function instalar(trocar = {}) {
+  const guardado = new Map();
+  const cache = { put: async (k, r) => guardado.set(k, r) };
+  const ouvintes = {};
+  const self = { addEventListener: (nome, f) => { ouvintes[nome] = f; }, clients: { matchAll: async () => [] }, skipWaiting: async () => {}, location: 'https://x.test/app/sw.js' };
+  const rede = async ({ url }) => {
+    const arquivo = url === './' ? 'index.html' : url.slice(2).split('?')[0];
+    const corpo = trocar[arquivo] ? trocar[arquivo](ler(arquivo)) : bytes(arquivo);
+    return new Response(corpo, { headers: { 'Cache-Control': 'max-age=600', 'Content-Type': 'text/plain' } });
+  };
+  new Function('self', 'caches', 'fetch', 'Request', sw)(self, { open: async () => cache, keys: async () => [] }, rede, class { constructor(url) { this.url = url; } });
+  let fim;
+  ouvintes.install({ waitUntil: (p) => { fim = p; } });
+  await fim;
+  return guardado;
+}
+
+test('instalação guarda a versão inteira e manda o navegador sempre perguntar à cópia', async () => {
+  const guardado = await instalar();
+  assert.ok(guardado.has(`./js/main.js?v=${versao}`) && guardado.has('./js/modals.js') && guardado.has('./app.html'));
+  for (const [k, r] of guardado) assert.equal(r.headers.get('Cache-Control'), 'no-cache', k);
+  assert.equal(guardado.get('./app.html').headers.get('Content-Type'), 'text/plain', 'os outros cabeçalhos continuam');
+});
+
+test('instalação para se a rede ainda entregar página ou configuração de outra versão', async () => {
+  const antiga = (t) => t.replaceAll(versao, '0.0.1');
+  await assert.rejects(instalar({ 'js/config.js': antiga }), /config\.js ainda é de outra versão/);
+  await assert.rejects(instalar({ 'app.html': antiga }), /app\.html ainda é de outra versão/);
 });
 
 test('sw.js não troca arquivo a arquivo a versão instalada', () => {

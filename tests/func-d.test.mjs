@@ -126,4 +126,20 @@ test('página fica fora da cópia do app, e sem conexão dá lugar à inicial', 
   const listas = [...sw.matchAll(/const (?:APP_SHELL|OPTIONAL)_ASSETS = \[([\s\S]*?)\n\];/g)].map((m) => m[1]).join('');
   assert.ok(!listas.includes('quando-vence'));
   assert.match(sw, /\['\.\/manuais\/', '\.\/quando-vence\/'\]/);
+  // Quem pediu um guia fica sabendo o motivo
+  assert.ok(sw.includes("'./#guias-sem-internet'") && ler('js/inicial.js').includes("'#guias-sem-internet'"));
+});
+
+test('página: os nomes dos botões são os mesmos do resto do site, e o rodapé leva o que foi preenchido', () => {
+  const nomes = new Set([...html.matchAll(/<a [^>]*href="\.\.\/app\.html[^"]*"[^>]*>([^<]+)<\/a>/g)].map((m) => m[1]));
+  assert.deepEqual([...nomes].sort(), ['Abrir o app', 'Criar conta grátis', 'Entrar', 'Experimentar sem criar conta']);
+  const js = ler('quando-vence/pagina.js');
+  assert.match(js, /'main a\[href\*="app\.html"\], footer a\[href\*="app\.html"\]'/);
+  assert.equal(montarLink({ dia: '2026-03-10', minutos: 125, prazo: 90, modo: 'guest' }), '../app.html?mode=guest&dia=2026-03-10&prazo=90&h=2&m=5');
+});
+
+test('quando vence: campo com erro é anunciado pelo leitor de tela', () => {
+  const js = ler('quando-vence/pagina.js');
+  assert.doesNotMatch(js, /toggleAttribute\('aria-invalid'/, 'atributo vazio vale como "sem erro"');
+  assert.match(js, /setAttribute\('aria-invalid', 'true'\)/);
 });

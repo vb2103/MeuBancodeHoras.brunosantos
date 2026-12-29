@@ -886,13 +886,25 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(landingHtml, /href="app\.html\?mode=login"/);
   assert.match(landingHtml, /href="app\.html\?mode=signup"/);
   assert.match(landingHtml, /href="app\.html\?mode=guest"/);
-  assert.match(landingHtml, /href="\.\/assets\/landing\.css\?v=34"/);
+  assert.match(landingHtml, /href="\.\/assets\/landing\.css\?v=35"/);
   assert.doesNotMatch(landingHtml, /cdn\.tailwindcss\.com/);
-  assert.match(landingHtml, /id="demo-union"/);
-  assert.match(landingHtml, /src="\.\/assets\/shots\/celular-claro-420\.webp"/);
-  assert.match(landingHtml, /src="\.\/assets\/shots\/computador-escuro-960\.webp"/);
+  for (const foto of ['anotar', 'somou', 'pediu']) {
+    for (const cor of ['claro', 'escuro']) assert.ok(landingHtml.includes(`src="./assets/shots/${foto}-${cor}-480.webp"`), foto);
+  }
   assert.match(landingHtml, /sb-opctsxkugbljvghcgnvj-auth-token/);
-  assert.match(landingHtml, /addEventListener\('storage', refreshSessionUI\)/);
+  // Entrou ou saiu em outra aba, ou voltou do app: as três páginas releem a sessão e o uso sem conta
+  const cabecalho = fs.readFileSync(new URL('../js/cabecalho.js', import.meta.url), 'utf8');
+  assert.match(cabecalho, /const reler = \(\) => \{ refreshSessionUI\(\);/);
+  assert.match(cabecalho, /addEventListener\('storage', reler\)/);
+  assert.match(cabecalho, /addEventListener\('pageshow'[^\n]*reler\(\)/);
+  // Cada estado tem o seu botão e só um deles aparece: quem é novo experimenta; quem já usa, com ou sem conta, abre o app
+  for (const pagina of ['index.html', 'manuais/index.html', 'quando-vence/index.html']) {
+    const texto = fs.readFileSync(new URL(`../${pagina}`, import.meta.url), 'utf8');
+    assert.match(texto, /classList\.toggle\('sh-has-session', hasActiveSession\)/, pagina);
+    assert.match(texto, /classList\.toggle\('sh-sem-conta', !hasActiveSession && guardado\('saldohoras_guest_active_v1'\) === '1'\)/, pagina);
+    for (const [link] of texto.matchAll(/<a [^>]*app\.html[^>]*>/g)) assert.match(link, /class="[^"]*\b(?:novo|ja|menos-conta)\b/, `${pagina}: ${link}`);
+    assert.equal((texto.match(/>Experimentar sem criar conta</g) || []).length, (texto.match(/class="bt bt-1 ja" href="[^"]*app\.html">Abrir o app</g) || []).length, pagina);
+  }
 
   // 2. Parser de parâmetros (?mode=, ?preset=, ?cat=, ?h=, ?m=, ?atalho=) preservando PKCE ?code=
   const signupWithPreset = parseAndCleanAppLaunchUrl(
@@ -943,17 +955,18 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   // 5. sw.js inclui landing + landing.css + app.html + assets/og-cover.jpg e distingue rota app.html no fallback offline
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
-  assert.match(swSource, /'\.\/assets\/landing\.css\?v=34'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=41'/);
+  assert.match(swSource, /'\.\/assets\/landing\.css\?v=35'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=42'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.jpg'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=41"/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=42"/);
   assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
   assert.match(appHtmlSource, /id="exportScopeGrid" class="grid grid-cols-3/);
   assert.match(appHtmlSource, /pb-\[calc\(1\.5rem\+env\(safe-area-inset-bottom\)\)\]/);
-  assert.match(landingHtml, /id="btn-back-to-top"[\s\S]*?class="(?=[^"]*\bw-9 h-9\b)(?=[^"]*\bbottom-4 right-3\b)/);
+  // O botão flutuante de voltar ao topo cobria o que se ia tocar: não volta
+  assert.doesNotMatch(landingHtml, /btn-back-to-top/);
   assert.match(authSource, /showLoadingOverlay\(\)/);
   assert.match(authSource, /forgotBtn\?\.classList\.toggle\('hidden',\s*mode !== 'login'\)/);
 

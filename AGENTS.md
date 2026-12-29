@@ -31,19 +31,30 @@
 - `js/inicio.js`: Entrada (o `js/app.js` só aponta para ele, por causa de páginas antigas): confere se página e arquivos são da mesma versão e abre o `main.js`.
 - `js/main.js`: Orquestração da UI, filtros, abas e estado da aplicação.
 
-## Manuais (`manuais/index.html`) e vitrine da página inicial
-- **Onde fica:** o texto dos passos está só em `manuais/index.html` e aparece sem JavaScript. `js/guia.js` monta a imagem que avança, a troca Celular/Computador e o vídeo; `js/manuais.js` cuida da página de manuais; `js/vitrine.js`, da seção "Como usar" da inicial. Os estilos das duas ficam em `assets/manuais.css`.
-- **Vitrine:** a inicial só tem a lista dos guias e a primeira tela. Perto da seção, `js/vitrine.js` lê `manuais/index.html` e abre os guias ali mesmo; se falhar, ficam os links. Mudou a marcação dos guias (`.mn-guia`, `.mn-passos`, `.mn-quadro`, `.mn-capa`)? Teste também a inicial.
-- **Duas versões:** cada guia tem um `.mn-guia` com `data-tela="cel"` e outro com `data-tela="pc"`. A versão vem do endereço (`?tela=pc`), da última escolha (`saldohoras_tela`) ou do tamanho da janela, com o mesmo limite do app (768 px). Guia sem versão de computador: classe `mn-ambos` e uma frase `.mn-so-cel`.
-- **Grupos:** Começar, Dia a dia e, quando houver guia, Saiba mais. A mesma ordem no índice, na página e na inicial. Grupo vazio não aparece. Os manuais não explicam regra de sindicato.
+## Site: inicial (`index.html`), Como usar (`manuais/`) e prazo (`quando-vence/`)
+- **Páginas simples:** o texto está todo no HTML e aparece sem JavaScript; dúvidas em `<details>`, vídeo como link para o arquivo. `js/cabecalho.js` cuida de tema e de quem já usa nas três; `js/inicial.js`, do vídeo da inicial; `js/video.js`, do vídeo com legenda; `js/guia.js` e `js/manuais.js`, só de `manuais/`.
+- **Estilo:** `assets/landing.css` é escrito à mão, sem Tailwind, e vale para as três. O que é de uma página só fica em `assets/manuais.css` e `quando-vence/pagina.css`.
+- **Não gere de novo o `assets/tailwind.css` por causa do site.** Ele é do app, mas o `tailwind.config.js` também lê a inicial: gerado agora, o app pode perder estilos. Se precisar, confira o app inteiro depois.
+- **Quem é a pessoa:** o script do alto de cada página põe no `<html>` `sh-has-session` (conta aberta) ou `sh-sem-conta` (usa sem conta) antes de a página aparecer. A mesma regra está também em `js/cabecalho.js`: são quatro cópias, e um teste confere que respondem igual. Os links `novo` são de quem ainda não usa; os `ja` são de quem usa. Todo botão "Experimentar sem criar conta" tem ao lado um "Abrir o app".
+- **Alto e rodapé** são iguais nas três páginas, a menos dos caminhos. Mudou numa, mude nas outras (`tests/manuais.test.mjs` confere).
+- **Endereços antigos que continuam valendo:** `#recursos`, `#simulador`, `#manuais`, `#faq`, `#duvidas`, `#instalar` (abre a dúvida) e `#topo`.
+- **Mudou `landing.css`, `manuais.css` ou um arquivo `js/` do site?** Suba o `?v=` nas páginas, no `sw.js` e nos `import` que citam o arquivo. Sem isso, quem tem a cópia antiga no aparelho mistura duas publicações.
+- **Versão nova com a inicial aberta:** o `sw.js` avisa e a página decide. Só recarrega se a pessoa ainda não rolou, tocou, digitou nem abriu vídeo.
+
+## Guias (`manuais/index.html`)
+- **Um guia por vez:** a caixa "O que você quer fazer?" ou o endereço (`#folga`) escolhe. Sem JavaScript aparecem todos, com uma tela em cada passo.
+- **Tela, frase e botões cabem juntos** em 390 × 664 e 360 × 640, também ao abrir a página pelo alto: a tela do app é mais alta que a moldura e desliza até o lugar do toque. Em telas mais baixas (375 × 553, 320 × 568) ou deitadas é preciso rolar. A altura sai de `--fora` em `manuais.css` (tudo o que não é a tela do app); mudou algo acima do guia ou uma frase passou de três linhas em Primeiros passos, meça de novo.
+- **Duas versões:** cada guia tem um `.mn-guia` com `data-tela="cel"` e outro com `data-tela="pc"`. A versão vem do endereço (`?tela=pc`), da última escolha (`saldohoras_tela`) ou do tamanho da janela, com o mesmo limite do app (768 px).
+- **Grupos:** Começar, Dia a dia e, quando houver guia, Saiba mais. A mesma ordem no índice, na caixa de escolha e na página. Grupo vazio não aparece. Os manuais não explicam regra de sindicato.
 - **Telas:** `manuais/img/<guia>-<passo>.webp` (780 × 1688) e `manuais/img/pc/<guia>-<passo>.webp` (1600 × 1000), tema claro, dados de exemplo. Vídeo e capa em `manuais/video/` e `manuais/video/pc/`; a legenda, quando há voz, em `.vtt` ao lado do vídeo (`data-legenda`).
-- **Alvo:** `--x`, `--y`, `--w` e `--h` são o centro e o tamanho do botão, em porcentagem da tela. A seta escolhe o lado com espaço; `data-seta` (cima, baixo, esquerda, direita) indica o lado que tapa menos texto. Em janela estreita a tela do computador aparece aproximada no alvo; `data-foco="x y"` escolhe outro centro.
+- **Alvo:** `--x`, `--y`, `--w` e `--h` são o centro e o tamanho do botão, em porcentagem da tela. A seta escolhe o lado com espaço; `data-seta` (cima, baixo, esquerda, direita) indica o lado que tapa menos texto. Em janela estreita a tela do computador aparece aproximada no alvo; `data-foco="x y"` escolhe outro centro, e um terceiro número (de 600 a 1000) afasta a imagem, quando a frase cita duas partes da tela. **Todo passo sem alvo precisa de `data-foco`**, nas duas versões: o que a frase cita tem de aparecer.
 - **Mudou um botão ou uma tela do app?** Refaça a imagem e o texto do passo nas duas versões. `node --test tests/manuais.test.mjs` confere arquivos, alvos, vídeos e links.
-- **Mudou o `manuais.css` ou o `guia.js`?** Suba o `?v=` nas duas páginas, no `sw.js` (nos dois arquivos) e nos `import` de `js/manuais.js` e `js/vitrine.js`.
-- **Fora da cópia instalada:** telas e vídeos não entram na lista do `sw.js`; sem conexão, o endereço dos manuais abre a página inicial.
+- **Trocou um vídeo ou uma tela com o mesmo nome?** Suba o `?v=` do arquivo na página (vídeo, capa e legenda juntos) e, no caso de hora extra, também na inicial. Acerte os segundos no texto do botão e em `data-duracao`.
+- **Fora da cópia instalada:** telas e vídeos não entram na lista do `sw.js`; sem conexão, o endereço dos manuais abre a página inicial, que diz "Os guias precisam de internet".
 
 ## Página de prazo (`quando-vence/`)
 - **Conta:** `pagina.js` usa `addDaysToISO` do app (dias corridos; 4 meses = 120, 6 meses = 180, 12 meses = 365). Mudou a conta do app, confira a página.
+- **Botões para o app:** os do resultado e o do rodapé levam o dia, o prazo e o tempo preenchidos. Os nomes são os mesmos do resto do site.
 - **Lei:** o texto resume o art. 59 da CLT em uma frase. Só prazos genéricos: a página não cita sindicato nem convenção. Se a lei mudar, mude o texto.
 - **Fora da cópia instalada:** como os manuais, a pasta não entra na lista do `sw.js`.
 
@@ -71,7 +82,7 @@
 3. **Sem Diálogos Nativos:** Nunca usar `window.alert()` ou `window.confirm()`; usar os modais próprios de `js/modals.js`.
 4. **Integridade de Dados:** Nunca apagar ou sobrescrever lançamentos existentes do usuário ao consultar/adicionar feriados; sempre sincronizar com rollback em caso de erro de rede.
 5. **Segurança XSS:** Sempre aplicar `escapeHtml()` antes de inserir textos de usuário em HTML dinâmico.
-6. **Publicação:** toda publicação muda `APP_VERSION` (em `sw.js` e `js/config.js`) e o `data-version` do `app.html`. O app instalado só busca arquivos novos quando o `sw.js` muda; a versão instalada é servida inteira do cache, sem misturar arquivos. Arquivo novo em `js/`, `assets/` ou `vendor/` entra na lista do `sw.js` (`node --test tests/*.test.mjs` confere).
+6. **Publicação:** toda publicação muda `APP_VERSION` (em `sw.js` e `js/config.js`) e o `data-version` do `app.html`. O app instalado só busca arquivos novos quando o `sw.js` muda; a versão instalada é servida inteira do cache, sem misturar arquivos. O `main.js` é pedido com a versão no endereço (em `js/inicio.js` e na lista do `sw.js`), e nenhuma página usa `modulepreload` ou `preload` de código: no Safari o arquivo fica preso na memória e a versão seguinte recebe o antigo. Arquivo novo em `js/`, `assets/` ou `vendor/` entra na lista do `sw.js` (`node --test tests/*.test.mjs` confere).
 
 ## Configuração de login no Supabase (feita no painel, não pelo código)
 - **Site URL:** `https://vb2103.github.io/MeuBancodeHoras.brunosantos/`.

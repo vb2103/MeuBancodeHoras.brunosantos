@@ -36,7 +36,14 @@
 - **Micro-interações utilitárias:** acordeões via `grid-template-rows: 0fr → 1fr`, shake inline em erro (`280ms`), skeleton reveal sem spinner bloqueante e crossfade direto de ícones (`olho`/`tema`).
 - **`prefers-reduced-motion: reduce`:** respeitado globalmente em todas as transições e keyframes.
 
-## Manuais e vitrine
-- **Palco:** a tela real do app é o destaque. Moldura lisa: aparelho `#0f172a` no celular, janela com barra simples no computador. Fundo da seção em índigo bem claro (`#eef2ff`) ou `#0f172a`, sem degradê nem sombra.
-- **Movimento:** só a seta (três vezes por passo), a troca de tela e, em janela estreita, a aproximação até o alvo. Nada avança sozinho.
-- **Troca Celular/Computador:** dois botões com `aria-pressed`, sempre com texto. Trocar mantém o guia e o lugar na página.
+## Site (inicial, Como usar e prazo)
+- **Capa e folhas:** o alto e o rodapé são índigo cheio (`#4f46e5`; `#3730a3` no escuro). O resto é papel claro, com linhas finas no lugar de cartões. Sem degradê, sombra nem ícone de enfeite.
+- **Um botão cheio por vez.** O segundo caminho é um link sublinhado. Os nomes não variam: Experimentar sem criar conta, Criar conta grátis, Entrar, Abrir o app.
+- **Letra:** Inter em cinco tamanhos, nenhum menor que 16 px. Medidas em `rem` e `em`, para acompanhar a letra grande do aparelho.
+- **Uma largura e uma margem** (`.caixa`) para alto, seções e rodapé. No computador tudo encaixa em três colunas.
+- **Telas:** sempre a tela real do app, recortada no pedaço que importa, em moldura `#0f172a` lisa. Dados de exemplo, com a mesma conta em todas: 14 horas mais 2 dão 16.
+- **Capa num bloco só:** duas partes índigo encostadas deixam uma linha fina em telas com escala de 150%.
+
+## Guias
+- **Movimento:** só a seta (três vezes por passo), a troca de tela e o deslize até o alvo. Nada avança sozinho.
+- **Troca Celular/Computador:** dois botões com `aria-pressed`, sempre com texto. Trocar mantém o guia.

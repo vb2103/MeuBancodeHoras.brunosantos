@@ -157,6 +157,11 @@ html.dark input[type='time'] {
   color-scheme: dark;
 }
 
+/* O iPhone centraliza a data e a hora; aqui todo campo começa à esquerda */
+::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -630,8 +635,10 @@ html.dark input[type='time'] {
     min-height: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    overflow: hidden !important;
-    padding: 0.75rem 1rem !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom)) !important;
     gap: 0.625rem !important;
   }
 
@@ -657,7 +664,7 @@ html.dark input[type='time'] {
   .sh-comm-textarea {
     resize: none !important;
     font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
-    font-size: 0.875rem !important;
+    font-size: 1rem !important;
     line-height: 1.55 !important;
     min-height: 270px !important;
     max-height: 360px !important;
@@ -683,6 +690,23 @@ html.dark input[type='time'] {
     left: 0.875rem !important;
     right: 0.875rem !important;
     max-width: calc(100vw - 1.75rem) !important;
+  }
+}
+
+/* Celular deitado: passa dos 768px, mas o iPhone também aproxima a tela em campo com letra menor que 16px */
+@media (pointer: coarse) and (max-height: 500px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Celular: com janela ou menu aberto, a página de trás fica parada */
+@media (max-width: 767px), (pointer: coarse) {
+  html:has(.t-modal.is-open),
+  html:has(#userDropdown.is-open) {
+    overflow: hidden;
   }
 }
 
@@ -798,7 +822,6 @@ html.dark input[type='time'] {
   .sh-sheet-panel .sh-holidays-body {
     display: flex !important;
     flex-direction: column !important;
-    overflow: hidden !important;
     gap: 0.75rem !important;
   }
 
@@ -874,8 +897,8 @@ html.dark input[type='time'] {
 /* ==================== TABLET E DESKTOP: NAVEGAÇÃO TOPO E LISTA POR MÊS (>= 768px) ==================== */
 @media (min-width: 768px) {
   .sh-header-inner {
-    padding-left: 1.5rem !important;
-    padding-right: 1.5rem !important;
+    padding-left: max(1.5rem, env(safe-area-inset-left)) !important;
+    padding-right: max(1.5rem, env(safe-area-inset-right)) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
@@ -965,8 +988,8 @@ html.dark input[type='time'] {
   }
 
   .sh-main {
-    padding-left: 1.5rem !important;
-    padding-right: 1.5rem !important;
+    padding-left: max(1.5rem, env(safe-area-inset-left)) !important;
+    padding-right: max(1.5rem, env(safe-area-inset-right)) !important;
   }
 
   .sh-extrato-cards {
@@ -2454,6 +2477,8 @@ html.dark .sh-pn-bars small { border-color: #334155; }
 .sh-stage-btn[aria-pressed='true'] { border-color: #4f46e5; background: #eef2ff; color: #4338ca; }
 
 /* Feriados que acabaram de passar */
+/* A janela de feriados rola inteira: em tela baixa, a lista encolhia até sumir */
+#holidaysListContainer { flex: none; }
 #recentHolidaysBox { padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; font-size: 0.75rem; color: #475569; }
 #recentHolidaysBox h3 { font-size: 0.8125rem; font-weight: 700; color: #0f172a; }
 #recentHolidaysBox li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 48px; }

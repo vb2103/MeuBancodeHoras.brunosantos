@@ -1,4 +1,11 @@
-export const APP_VERSION = '1.6.0';
+// Navegador com o armazenamento bloqueado lança erro só de ler `localStorage`: o app abre como se não houvesse nenhum
+try {
+  void globalThis.localStorage;
+} catch {
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: null });
+}
+
+export const APP_VERSION = '1.6.1';
 export const APP_PUBLIC_URL = 'https://vb2103.github.io/MeuBancodeHoras.brunosantos/';
 export const SUPABASE_URL = 'https://opctsxkugbljvghcgnvj.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_nClSbvyd31jCHu1qpz4t-w_tUJ0RzUh';
