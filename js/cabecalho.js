@@ -1,47 +1,54 @@
-// Cabeçalho das páginas de manuais e de quando vence: tema, menu, sessão e botão de voltar ao topo.
-export function montarCabecalho() {
-  const raiz = document.documentElement;
-  const id = (n) => document.getElementById(n);
-  id('footer-year').textContent = String(new Date().getFullYear());
+// Topo e rodapé das três páginas do site: tema e quem já usa neste aparelho.
+// O script curto do alto de cada página marca as mesmas classes antes de ela aparecer; aqui elas são mantidas em dia.
+// Nada roda ao ser importado: os testes leem quem usa este arquivo fora do navegador
+const raiz = () => document.documentElement;
 
-  const corDoTema = document.querySelector('meta[name="theme-color"]');
-  const acertarCor = () => corDoTema.setAttribute('content', raiz.classList.contains('dark') ? '#090d16' : '#f8fafc');
-  acertarCor();
-  id('btn-theme-toggle').addEventListener('click', () => {
-    const escuro = raiz.classList.toggle('dark');
-    acertarCor();
-    try { localStorage.setItem('saldohoras_theme', escuro ? 'dark' : 'light'); } catch { /* navegador sem armazenamento */ }
-  });
+const guardado = (nome) => {
+  try { return localStorage.getItem(nome); } catch { return null; /* navegador sem armazenamento */ }
+};
 
-  const menuBtn = id('btn-mobile-menu');
-  const gaveta = id('mobile-nav-drawer');
-  const abrirMenu = (aberto) => {
-    gaveta.classList.toggle('is-open', aberto);
-    menuBtn.setAttribute('aria-expanded', String(aberto));
-    id('mobile-menu-icon-open').classList.toggle('hidden', aberto);
-    id('mobile-menu-icon-close').classList.toggle('hidden', !aberto);
-  };
-  menuBtn.addEventListener('click', () => abrirMenu(!gaveta.classList.contains('is-open')));
-  gaveta.addEventListener('click', (e) => { if (e.target.closest('a')) abrirMenu(false); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !gaveta.classList.contains('is-open')) return;
-    abrirMenu(false);
-    menuBtn.focus();
-  });
-
-  const topo = id('btn-back-to-top');
-  const aoRolar = () => {
-    const mostrar = window.scrollY > 420;
-    topo.classList.toggle('opacity-0', !mostrar);
-    topo.classList.toggle('pointer-events-none', !mostrar);
-    topo.classList.toggle('translate-y-3', !mostrar);
-  };
-  window.addEventListener('scroll', aoRolar, { passive: true });
-  aoRolar();
-  topo.addEventListener('click', () => window.scrollTo({ top: 0 }));
-
-  // Quem já entrou vai direto para o app
-  if (raiz.classList.contains('sh-has-session')) {
-    for (const n of ['nav-cta-btn', 'mobile-signup-btn']) id(n).setAttribute('href', '../app.html');
+function temSessao() {
+  try {
+    const dados = JSON.parse(guardado('sb-opctsxkugbljvghcgnvj-auth-token'));
+    const sessao = dados && (dados.currentSession || dados.session || dados);
+    return Boolean(sessao?.user && (sessao.refresh_token
+      || (sessao.access_token && (!sessao.expires_at || Number(sessao.expires_at) * 1000 > Date.now()))));
+  } catch {
+    return false;
   }
+}
+
+function refreshSessionUI() {
+  const hasActiveSession = temSessao();
+  raiz().classList.toggle('sh-has-session', hasActiveSession);
+  raiz().classList.toggle('sh-sem-conta', !hasActiveSession && guardado('saldohoras_guest_active_v1') === '1');
+}
+
+const escuroNoAparelho = () => window.matchMedia?.('(prefers-color-scheme: dark)');
+
+function acertarTema() {
+  const tema = guardado('saldohoras_theme') || guardado('saldohoras_landing_theme');
+  mostrarTema(tema ? tema !== 'light' : Boolean(escuroNoAparelho()?.matches));
+}
+
+function mostrarTema(escuro) {
+  raiz().classList.toggle('dark', escuro);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', escuro ? '#0b1020' : '#ffffff');
+  document.querySelectorAll('.tema').forEach((b) => { b.textContent = escuro ? 'Usar tela clara' : 'Usar tela escura'; });
+}
+
+export function montarCabecalho() {
+  mostrarTema(raiz().classList.contains('dark'));
+  refreshSessionUI();
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('.tema')) return;
+    const escuro = !raiz().classList.contains('dark');
+    try { localStorage.setItem('saldohoras_theme', escuro ? 'dark' : 'light'); } catch { /* vale só nesta visita */ }
+    mostrarTema(escuro);
+  });
+  // Mudou em outra aba, no aparelho ou enquanto a pessoa estava no app
+  const reler = () => { refreshSessionUI(); acertarTema(); };
+  window.addEventListener('storage', reler);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) reler(); });
+  escuroNoAparelho()?.addEventListener?.('change', acertarTema);
 }

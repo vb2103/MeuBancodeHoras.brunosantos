@@ -21,3 +21,9 @@ O produto opera como uma ferramenta utilitária diária:
 2. **Gráficos & Simulador:** Simulador de dias de folga + meta de folga (quanto falta, sem incentivar hora extra) + alerta de saldo negativo + linha do tempo de vencimentos + gráficos analíticos (`Chart.js`).
 3. **Comunicação RH & Exportação:** Comparação com o saldo que a empresa mostrou, com possíveis motivos da diferença (nunca aponta culpado nem lança nada sozinho). Modelos prontos para WhatsApp/E-mail, impressão nativa offline, PDF oficial, Excel `.xlsx`, CSV, XML estruturado (SHA-256) e Agenda `.ics`.
 4. **Conta & Parâmetros:** Perfil, senha forte, regras por sindicato/área/UF, calendário nacional/estadual de feriados e backup JSON. A pessoa pode excluir a própria conta: apaga tudo, em todos os aparelhos, sem volta.
+
+## Página inicial
+- **Para quem é:** quem faz hora extra e nunca ouviu falar em sistema de ponto. Em uma tela a pessoa entende o que o app faz e começa sem conta.
+- **Ordem:** a frase, os três passos (anotou, somou, pediu a folga), o vídeo, no que mais ajuda e as dúvidas.
+- **Fica de fora:** regra de sindicato, porcentagem, simulador e lista de recursos. Isso está no app, para quem procurar.
+- **Sem conta, com franqueza:** ao lado do botão, a página diz que as horas ficam só no aparelho e podem se perder.

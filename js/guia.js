@@ -1,6 +1,7 @@
-// Guia com imagem interativa, usado na página de manuais e na vitrine da página inicial.
-// O texto dos passos vem do HTML da página de manuais; aqui só se monta a tela que avança,
+// Guia com imagem interativa da página Como usar (manuais/).
+// O texto dos passos vem do HTML da página; aqui só se monta a tela que avança,
 // a troca entre celular e computador e o vídeo.
+import { AVISO_SEM_VIDEO, criarVideo, tocar } from './video.js?v=3';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const GUARDADO = 'saldohoras_tela';
@@ -75,37 +76,11 @@ export function calcularSeta(alvo, largura, altura, preferido) {
   return { lado, ponta, base, curva, asas, vai: vertical ? [0, sentido * 6] : [sentido * 6, 0] };
 }
 
-// Em tela estreita, a tela do computador aparece aproximada, com esta largura, centrada no lugar do toque
+// Em tela estreita, a tela do computador aparece aproximada, com esta largura, centrada no lugar do toque.
+// O terceiro número de data-foco troca a largura, quando a frase cita duas partes da tela.
 const LARGURA_APROXIMADA = 860;
 const ESTREITO = 600;
 
-// Troca a capa pelo vídeo e começa a tocar. Só aqui o vídeo é baixado.
-function criarVideo(capa) {
-  const video = document.createElement('video');
-  video.controls = true;
-  video.playsInline = true;
-  video.preload = 'auto';
-  video.poster = capa.dataset.capa || capa.querySelector('img')?.src || '';
-  video.setAttribute('aria-label', capa.getAttribute('aria-label') || 'Vídeo do guia');
-  if (capa.dataset.legenda) {
-    const legenda = document.createElement('track');
-    legenda.kind = 'captions';
-    legenda.srclang = 'pt-BR';
-    legenda.label = 'Português';
-    legenda.src = capa.dataset.legenda;
-    video.append(legenda);
-  }
-  video.src = capa.href;
-  return video;
-}
-
-const tocar = (video) => {
-  video.focus({ preventScroll: true });
-  const inicio = video.play();
-  if (inicio) inicio.catch(() => { /* o navegador pediu outro toque: os controles estão à vista */ });
-};
-
-// opcoes.videoNoPalco: o vídeo toca no lugar da tela, com um botão ao lado dos outros.
 // opcoes.fim: { texto, acao } do botão principal no último passo (sem isso, recomeça).
 export function montarGuia(guia, opcoes = {}) {
   const demo = guia.querySelector('.mn-demo');
@@ -138,7 +113,7 @@ export function montarGuia(guia, opcoes = {}) {
 
   const pc = guia.dataset.tela === 'pc';
   const gesto = pc ? 'Clicar' : 'Tocar';
-  const fone = criar('div', pc ? 'mn-janela' : 'mn-fone');
+  const fone = criar('div', 'moldura mn-moldura');
   const tela = criar('div', 'mn-tela');
   // O plano leva a imagem, o contorno e a seta juntos quando a tela do computador é aproximada
   const plano = criar('div', 'mn-plano');
@@ -151,107 +126,94 @@ export function montarGuia(guia, opcoes = {}) {
   passos.forEach((p) => p.img && plano.append(p.img));
   plano.append(contorno, seta, alvoBtn);
   tela.append(plano);
-  if (pc) {
-    const barra = criar('div', 'mn-barra', 'SaldoHoras');
-    barra.setAttribute('aria-hidden', 'true');
-    fone.append(barra);
-  }
   fone.append(tela);
 
   const botoes = criar('div', 'mn-botoes');
-  const anterior = criar('button', '', 'Anterior');
+  const anterior = criar('button', 'bt bt-2', 'Anterior');
   const conta = criar('span');
   conta.setAttribute('aria-hidden', 'true');
-  const proximo = criar('button', 'mn-proximo', 'Próximo');
+  const proximo = criar('button', 'bt bt-1', 'Próximo');
   botoes.append(anterior, conta, proximo);
   demo.append(fala, fone, botoes);
 
-  const lupa = pc ? criar('button', 'mn-lupa', 'Tela inteira') : null;
+  // Embaixo dos botões, o que a pessoa usa às vezes: ver a tela toda e o vídeo
+  const mais = criar('div', 'mn-mais');
+  demo.append(mais);
+  const lupa = pc ? criar('button', 'bt-3 mn-lupa', 'Ver a tela inteira') : null;
   if (lupa) {
     lupa.addEventListener('click', () => {
       const inteira = guia.classList.toggle('inteira');
-      lupa.textContent = inteira ? 'Aproximar' : 'Tela inteira';
+      lupa.textContent = inteira ? 'Ver de perto' : 'Ver a tela inteira';
       desenhar();
     });
-    botoes.append(lupa);
+    mais.append(lupa);
   }
 
   let fecharVideo = () => {};
   const capa = guia.querySelector('.mn-capa');
-  if (capa && opcoes.videoNoPalco) {
-    const ver = criar('button', 'mn-ver');
-    const rotulo = criar('span', '', `Ver o vídeo${capa.dataset.duracao ? ` (${capa.dataset.duracao} s)` : ''}`);
+  if (capa) {
+    const ver = criar('button', 'bt-3 mn-ver');
+    const textoVer = `Ver o vídeo${capa.dataset.duracao ? ` (${capa.dataset.duracao} segundos)` : ''}`;
+    const rotulo = criar('span', '', textoVer);
     const icone = document.createElementNS(SVG, 'svg');
     icone.setAttribute('viewBox', '0 0 24 24');
     icone.setAttribute('aria-hidden', 'true');
     const forma = document.createElementNS(SVG, 'path');
-    forma.setAttribute('d', 'M8 5v14l11-7z');
+    forma.setAttribute('d', 'M7 4v16l13-8z');
     icone.append(forma);
     ver.append(icone, rotulo);
-    const textoVer = rotulo.textContent;
-    const legenda = criar('button', 'mn-legenda', 'Ligar legenda');
-    legenda.hidden = true;
-    let video = null;
-    legenda.addEventListener('click', () => {
-      const trilha = video.textTracks[0];
-      const ligada = trilha.mode === 'showing';
-      trilha.mode = ligada ? 'disabled' : 'showing';
-      legenda.textContent = ligada ? 'Ligar legenda' : 'Desligar legenda';
-    });
+    const aviso = criar('p', 'peq mn-aviso');
+    aviso.setAttribute('role', 'status');
+    let aberto = null;
     fecharVideo = () => {
-      if (!video) return;
-      video.pause();
-      video.remove();
-      video = null;
+      if (!aberto) return;
+      aberto.video.pause();
+      aberto.video.remove();
+      aberto.legenda.remove();
+      aberto = null;
       guia.classList.remove('vendo');
       rotulo.textContent = textoVer;
-      legenda.hidden = true;
+      desenhar();
     };
     ver.addEventListener('click', () => {
-      if (video) {
+      aviso.textContent = '';
+      if (aberto) {
         fecharVideo();
-        desenhar();
         return;
       }
-      video = criarVideo(capa);
-      fone.append(video);
+      aberto = criarVideo(capa, () => {
+        fecharVideo();
+        aviso.textContent = AVISO_SEM_VIDEO;
+      });
+      fone.append(aberto.video);
+      ver.after(aberto.legenda);
       guia.classList.add('vendo');
       rotulo.textContent = 'Voltar aos passos';
-      legenda.hidden = !video.textTracks.length;
-      legenda.textContent = 'Ligar legenda';
-      tocar(video);
+      if (fone.getBoundingClientRect().top < 0) irAte(demo);
+      else aberto.legenda.scrollIntoView({ block: 'nearest' }); // o vídeo pode ser mais alto que a tela do guia
+      tocar(aberto.video);
     });
-    botoes.append(ver, legenda);
-  } else if (capa) {
-    capa.addEventListener('click', (e) => {
-      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-      e.preventDefault();
-      const video = criarVideo(capa);
-      capa.replaceWith(video);
-      tocar(video);
-    });
+    mais.append(ver, aviso);
   }
 
   let atual = 0;
   let perto = false;
   let camera = null;
 
-  // Tamanho e posição do plano: igual à tela ou, no estreito, aproximado no lugar do toque
+  // Tamanho e posição do plano. No celular a tela é mais alta que a moldura e desliza até o lugar do toque;
+  // a do computador, quando não cabe, aparece aproximada.
   function enquadrar() {
     const L = tela.clientWidth;
     const A = tela.clientHeight;
     const aproxima = pc && L > 0 && L < ESTREITO && !guia.classList.contains('inteira');
     guia.classList.toggle('aproximado', aproxima);
-    if (!aproxima) {
-      plano.style.cssText = '';
-      return { L, A, vista: null };
-    }
-    const PL = LARGURA_APROXIMADA;
-    const PA = PL / 1.6;
     const { alvo, foco } = passos[atual];
+    const PL = aproxima ? (foco?.[2] || LARGURA_APROXIMADA) : L;
+    const PA = pc ? PL / 1.6 : PL * 1688 / 780;
+    const y = foco ? foco[1] : alvo?.y;
     camera = foco || (alvo ? [alvo.x, alvo.y] : camera || [50, 50]);
     const px = limitar(camera[0] * PL / 100 - L / 2, 0, PL - L);
-    const py = limitar(camera[1] * PA / 100 - A / 2, 0, PA - A);
+    const py = limitar((y ?? camera[1]) * PA / 100 - A * 0.55, 0, PA - A);
     plano.style.cssText = `width:${PL}px;height:${PA}px;transform:translate(${-px}px,${-py}px)`;
     return { L: PL, A: PA, vista: { x: px, y: py, L, A } };
   }
@@ -262,7 +224,7 @@ export function montarGuia(guia, opcoes = {}) {
     contorno.hidden = !alvo;
     alvoBtn.hidden = !alvo;
     seta.replaceChildren();
-    if (!alvo || !L) return;
+    if (!alvo || !vista.L) return;
 
     alvoBtn.style.cssText = `left:${alvo.x}%;top:${alvo.y}%;width:${alvo.w}%;height:${alvo.h}%`;
     const margem = 4;
@@ -274,13 +236,13 @@ export function montarGuia(guia, opcoes = {}) {
     };
     contorno.style.cssText = `left:${r.x0}px;top:${r.y0}px;width:${r.x1 - r.x0}px;height:${r.y1 - r.y0}px`;
 
-    // Aproximado, a seta tem de caber no pedaço que está à vista
-    const v = vista || { x: 0, y: 0, L, A };
+    // A seta tem de caber no pedaço que está à vista
+    const v = vista;
     const naVista = {
       x0: limitar(r.x0 - v.x, 0, v.L), x1: limitar(r.x1 - v.x, 0, v.L),
       y0: limitar(r.y0 - v.y, 0, v.A), y1: limitar(r.y1 - v.y, 0, v.A)
     };
-    const s = calcularSeta(naVista, v.L, v.A, vista ? '' : lado);
+    const s = calcularSeta(naVista, v.L, v.A, v.L < L ? '' : lado);
     if (!s) return;
     seta.setAttribute('viewBox', `0 0 ${L} ${A}`);
     const lugar = document.createElementNS(SVG, 'g');
@@ -341,6 +303,8 @@ export function montarGuia(guia, opcoes = {}) {
     atual = n;
     mostrar();
     if (focoNoAlvo && alvoBtn.hidden) proximo.focus({ preventScroll: true });
+    // Tocou em Próximo com a frase fora da tela: volta ao começo do guia, para ler o passo novo
+    if (demo.getBoundingClientRect().top < 0) irAte(demo);
   }
 
   const avancar = () => {

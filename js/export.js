@@ -29,7 +29,8 @@ function triggerDownload(content, mimeType, filename) {
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  // O Safari ainda lê o arquivo depois do toque (e pergunta antes de baixar): soltar já faz o download falhar
+  setTimeout(() => URL.revokeObjectURL(url), 40000);
 }
 
 /**

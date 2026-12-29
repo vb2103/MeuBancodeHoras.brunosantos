@@ -9,6 +9,7 @@ import {
   getLeaveStage,
   getLocalDateISO,
   getWeekdayShortBR,
+  isValidISODate,
   isWeekendISO
 } from './config.js';
 import { fetchHolidaysForYear, getHolidayBridgeOpportunity, getHolidayNameForDate, getRecentUnloggedHolidays, isHolidayAlreadyInEntries } from './holidays.js';
@@ -356,9 +357,11 @@ export function createModalManager(ctx) {
   });
 
   async function ensureCalendarMonthHolidays() {
+    const year = calViewYear;
     try {
       const uf = ctx.getSettings().stateUf || localStorage.getItem(STORAGE_KEYS.HOLIDAY_UF) || 'SP';
-      const res = await fetchHolidaysForYear(calViewYear, uf, false);
+      const res = await fetchHolidaysForYear(year, uf, false);
+      if (year !== calViewYear) return; // já está em outro ano: vale a busca mais nova
       calHolidayDates = new Set((res?.items || []).map((h) => h.date));
     } catch {
       calHolidayDates = new Set();
@@ -605,7 +608,7 @@ export function createModalManager(ctx) {
 
     if (type === 'credit') {
       const mult = getActiveMultiplierForForm();
-      const creditedMins = applyMultiplierToMinutes(baseMins, mult);
+      const creditedMins = getEntryMinutes(type, baseMins, mult);
       const formattedCredited = formatHHMM(creditedMins, true);
       document.getElementById('entryComputedPreview').textContent =
         `Trabalhado ${formatHHMM(baseMins)} × ${formatMultiplier(mult)} = ${formattedCredited}`;
@@ -654,7 +657,7 @@ export function createModalManager(ctx) {
           : `Registrar ${count} ${count === 1 ? 'folga' : 'folgas'} (${formattedTotal})`;
       }
     } else {
-      const formattedDebit = formatHHMM(-baseMins, true);
+      const formattedDebit = formatHHMM(-getEntryMinutes(type, baseMins, 1.0), true);
       if (liveSummary) {
         liveSummary.innerHTML = `Vai descontar <strong class="font-mono font-bold text-rose-600 dark:text-rose-400">${escapeHtml(formattedDebit)}</strong> do banco`;
       }
@@ -681,8 +684,25 @@ export function createModalManager(ctx) {
     chevron?.classList.toggle('rotate-180', Boolean(isOpen));
   }
 
+  // Se o servidor gravou mas respondeu com erro, salvar de novo repete o número e não conta as horas em dobro
+  const draftIds = new Map();
+  function draftId(key) {
+    if (!draftIds.has(key)) draftIds.set(key, generateUUID());
+    return draftIds.get(key);
+  }
+
   let lastEntryDate = '';
   let holidayFilledMins = 0;
+
+  let openedEntry = null; // horas do lançamento em edição e o que o formulário mostrava ao abrir
+
+  /** Horas que entram no banco. Na edição, só refaz a conta se a duração, a regra ou o tipo mudaram. */
+  function getEntryMinutes(type, workedMinutes, multiplier) {
+    if (openedEntry && openedEntry.type === type && openedEntry.workedMinutes === workedMinutes && openedEntry.multiplier === multiplier) {
+      return openedEntry.minutes;
+    }
+    return type === 'credit' ? applyMultiplierToMinutes(workedMinutes, multiplier) : workedMinutes;
+  }
 
   function openEntryModal(data = null, isEditing = false, context = {}) {
     // Vindo do menu "o que registrar", o foco volta depois para quem abriu o menu
@@ -691,6 +711,7 @@ export function createModalManager(ctx) {
     }
     const modal = document.getElementById('entryModal');
     clearAllInlineErrors(modal);
+    draftIds.clear();
     const settings = ctx.getSettings();
     const source = isEditing ? 'edit' : (context?.source || (data?.category === 'holiday' ? 'holiday' : 'intent'));
     const typeVal = setActiveEntryType(data?.type || 'credit');
@@ -751,11 +772,14 @@ export function createModalManager(ctx) {
 
     if (typeVal === 'credit') {
       document.getElementById('entryExpiry').value =
-        data?.expiry || addDaysToISO(document.getElementById('entryDate').value, settings.expiryDays);
+        data?.expiry || (isEditing ? '' : addDaysToISO(document.getElementById('entryDate').value, settings.expiryDays));
     } else {
       document.getElementById('entryExpiry').value = '';
     }
 
+    openedEntry = isEditing && data?.minutes > 0
+      ? { type: typeVal, minutes: data.minutes, workedMinutes: totalMins, multiplier: getActiveMultiplierForForm() }
+      : null;
     resetPunchCalc(typeVal);
     updateEntryComputedPreview();
     const shouldOpenAdv = Boolean(
@@ -1106,7 +1130,8 @@ export function createModalManager(ctx) {
       return;
     }
 
-    if (compareWithJourney) {
+    // Só troca o formulário quando o ponto muda o tipo; senão a categoria e a regra escolhidas ficam
+    if (compareWithJourney && res.suggestedType !== getActiveEntryType()) {
       applyEntryTypeSwitch(res.suggestedType);
     }
 
@@ -1167,6 +1192,9 @@ export function createModalManager(ctx) {
     return entry;
   }
 
+  // Ano digitado com dois números vira 0026: o lançamento sumiria da ordem, dos prazos e da cópia
+  const hasWrongYear = (iso) => !isValidISODate(iso) || iso < '2000-01-01' || iso > '2099-12-31';
+
   document.getElementById('entryForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const modal = document.getElementById('entryModal');
@@ -1181,11 +1209,11 @@ export function createModalManager(ctx) {
 
     const existingId = document.getElementById('entryId').value;
     const existingItem = existingId ? ctx.getEntries().find((x) => x.id === existingId) : null;
-    const id = existingId || generateUUID();
+    const id = existingId || draftId('lancamento');
     const type = getActiveEntryType();
     const category = document.getElementById('entryCategory').value || (type === 'debit' ? 'time_off' : 'manual');
     const multiplier = type === 'credit' ? getActiveMultiplierForForm() : 1.0;
-    const finalMinutes = type === 'credit' ? applyMultiplierToMinutes(workedMinutes, multiplier) : workedMinutes;
+    const finalMinutes = getEntryMinutes(type, workedMinutes, multiplier);
 
     const rawTitle = document.getElementById('entryTitle').value.trim();
     const holidayName = category === 'holiday'
@@ -1204,7 +1232,7 @@ export function createModalManager(ctx) {
       const nowIso = new Date().toISOString();
       if (!(await confirmLeaveWarnings(chosenDates, finalMinutes))) return;
       const batchEntries = chosenDates.map((dateIso) => ({
-        id: generateUUID(),
+        id: draftId(`dia:${dateIso}`),
         type: 'debit',
         date: dateIso,
         minutes: finalMinutes,
@@ -1231,6 +1259,17 @@ export function createModalManager(ctx) {
     const entryDate = document.getElementById('entryDate').value;
     if (!entryDate) {
       triggerInlineFieldError('entryDateFieldWrap', 'entryDate', 'Informe a data do lançamento.');
+      return;
+    }
+    if (hasWrongYear(entryDate)) {
+      triggerInlineFieldError('entryDateFieldWrap', 'entryDate', 'Confira o ano da data. Use 4 números, como 2026.');
+      return;
+    }
+    const entryExpiry = type === 'credit' ? document.getElementById('entryExpiry').value : '';
+    if (entryExpiry && hasWrongYear(entryExpiry)) {
+      setEntryAdvancedOpen(true);
+      document.getElementById('entryExpiry').focus();
+      ctx.showToast('Confira o ano em "Vence em". Use 4 números, como 2026.');
       return;
     }
 
@@ -1264,7 +1303,7 @@ export function createModalManager(ctx) {
       category,
       title: entryTitle,
       status: document.getElementById('entryStatus').value,
-      expiry: type === 'credit' ? document.getElementById('entryExpiry').value : '',
+      expiry: entryExpiry,
       notes: document.getElementById('entryNotes').value.trim(),
       createdAt: existingItem?.createdAt || new Date().toISOString()
     };
@@ -1476,7 +1515,7 @@ export function createModalManager(ctx) {
     const settings = ctx.getSettings();
     const multiplier = Number(settings.holidayMultiplier) || 1.0;
     return {
-      id: generateUUID(),
+      id: draftId(`feriado:${holiday.date}`),
       type: 'credit',
       category: 'holiday',
       date: holiday.date,
@@ -1534,6 +1573,7 @@ export function createModalManager(ctx) {
     const entry = buildHolidayEntry(holiday, Number(ctx.getSettings().dailyMinutes) || 480);
     await runWithButtonLoading(btn, 'Salvando...', async () => {
       if (!(await ctx.addEntriesBatch([entry]))) return;
+      draftIds.clear();
       renderHolidaysModalList();
       announceHolidays([entry], `${holiday.name} lançado`);
     });
@@ -1673,7 +1713,10 @@ export function createModalManager(ctx) {
     updateHolidaysRulePreview();
 
     document.getElementById('holidaysMetaText').textContent = `Carregando ${holidayYear}...`;
-    const result = await fetchHolidaysForYear(holidayYear, uf, forceRefresh);
+    const year = holidayYear;
+    const result = await fetchHolidaysForYear(year, uf, forceRefresh);
+    // Trocou o ano ou o estado enquanto a internet respondia: vale a busca mais nova
+    if (year !== holidayYear || uf !== (ufSelect.value || getActiveHolidayUf())) return;
     currentHolidayList = result.items;
     document.getElementById('holidaysMetaText').textContent = formatHolidayMetaSubtitle(result.stateUf, result.year);
     renderHolidaysModalList();
@@ -1796,7 +1839,7 @@ export function createModalManager(ctx) {
       if (!isHolidayAlreadyInEntries(entries, h.date, h.name)) {
         if (holidayFilter === 'upcoming' && h.isPast) return;
         // Fim de semana e facultativo só entram se a pessoa marcar
-        if (isWeekendISO(h.date) || h.scope === 'Facultativo') return;
+        if (isWeekendISO(h.date) || String(h.scope).startsWith('Facultativo')) return;
         selectedHolidayDates.add(h.date);
       }
     });
@@ -1894,6 +1937,7 @@ export function createModalManager(ctx) {
     await runWithButtonLoading(btn, 'Adicionando...', async () => {
       const ok = await ctx.addEntriesBatch(newEntries);
       if (ok) {
+        draftIds.clear();
         selectedHolidayDates.clear();
         renderHolidaysModalList();
         announceHolidays(newEntries, `${newEntries.length} ${newEntries.length === 1 ? 'feriado lançado' : 'feriados lançados'}`);
@@ -2133,7 +2177,7 @@ export function createModalManager(ctx) {
     const s = ctx.getSettings();
     const todayIso = getLocalDateISO();
     const entryObj = {
-      id: existingInitial?.id || generateUUID(),
+      id: existingInitial?.id || draftId('saldo-inicial'),
       type: initBalanceSign,
       date: existingInitial?.date || todayIso,
       minutes: totalMins,
@@ -2149,7 +2193,10 @@ export function createModalManager(ctx) {
 
     await runWithButtonLoading(btn, 'Salvando...', async () => {
       const ok = await ctx.saveEntry(entryObj);
-      if (ok) closeInitialSetupModal(true);
+      if (ok) {
+        draftIds.clear();
+        closeInitialSetupModal(true);
+      }
     });
   });
 
@@ -2230,7 +2277,7 @@ export function createModalManager(ctx) {
     const writeOffDate = getLocalDateISO() >= entry.date ? getLocalDateISO() : entry.date;
 
     const writeOffEntry = {
-      id: generateUUID(),
+      id: draftId(`baixa:${entry.id}`),
       type: 'debit',
       date: writeOffDate,
       minutes: remainingMinutes,
@@ -2251,6 +2298,7 @@ export function createModalManager(ctx) {
     await runWithButtonLoading(btn, 'Aplicando baixa...', async () => {
       const ok = await ctx.saveEntry(writeOffEntry);
       if (ok) {
+        draftIds.clear();
         closeWriteOffModal();
         ctx.showToast(`Baixa de ${formatHHMM(remainingMinutes)} registrada`, {
           actionLabel: 'Desfazer',

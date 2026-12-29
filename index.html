@@ -1,15 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark scroll-smooth">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XhPZllpvBInmCcLJdZBv3RaOD/Fvy4JUv61PC4PmA3E=' 'sha256-sA4eunlzX8epvq6I+ad8QbG5paqRM4bLQ+Czi8b5sT8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#090d16" />
-  <meta name="description" content="Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH. Grátis e sem anúncios." />
-  <title>SaldoHoras: seu banco de horas, sem nenhuma hora esquecida</title>
+  <!-- Proteção contra código estranho (CSP). Editou o script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VgDErl/DVLxP3AT52bvRakxYZ8NnNP7S0mZhbdHqBew='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="Anote a hora extra, veja quantos dias de folga já juntou e até quando usar. Sem anúncio." />
+  <title>SaldoHoras: anote hora extra e folga do banco de horas</title>
 
-  <!-- Favicon SVG dedicado -->
   <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
   <!-- Atalho na tela de início: ícone e nome do app; o atalho abre o app -->
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
@@ -19,29 +18,29 @@
   <!-- Endereço oficial da página (para o Google não contar ?parâmetros como páginas diferentes) -->
   <link rel="canonical" href="https://vb2103.github.io/MeuBancodeHoras.brunosantos/" />
 
-  <!-- Open Graph & Twitter Card -->
+  <!-- O que aparece quando o link é mandado no WhatsApp -->
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:site_name" content="SaldoHoras" />
-  <meta property="og:title" content="SaldoHoras: seu banco de horas, sem nenhuma hora esquecida" />
-  <meta property="og:description" content="Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH. Grátis e sem anúncios." />
+  <meta property="og:title" content="SaldoHoras: anote sua hora extra e veja sua folga" />
+  <meta property="og:description" content="Anote a hora extra, veja quantos dias de folga já juntou e até quando usar. Sem anúncio." />
   <meta property="og:url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/" />
   <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
   <meta property="og:image:secure_url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="SaldoHoras: seu banco de horas, sem nenhuma hora esquecida" />
+  <meta property="og:image:alt" content="Tela do SaldoHoras no celular, com o saldo de horas e a frase: Anote sua hora extra e saiba quanta folga você tem" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="SaldoHoras: seu banco de horas, sem nenhuma hora esquecida" />
-  <meta name="twitter:description" content="Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH. Grátis e sem anúncios." />
+  <meta name="twitter:title" content="SaldoHoras: anote sua hora extra e veja sua folga" />
+  <meta name="twitter:description" content="Anote a hora extra, veja quantos dias de folga já juntou e até quando usar. Sem anúncio." />
   <meta name="twitter:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
 
-  <!-- Fontes guardadas no próprio site: a página não espera outro servidor para aparecer -->
+  <!-- Letras guardadas no próprio site: a página não espera outro servidor para aparecer -->
   <link rel="preload" href="./vendor/fonts/inter-5.3.2/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./vendor/fonts/fonts.css?v=1" />
 
-  <!-- Aplica tema e estado de sessão salvos antes do primeiro paint (zero flash) -->
+  <!-- Antes de a página aparecer: tema e quem já usa neste aparelho, para nada piscar. Depois disso, js/cabecalho.js cuida. -->
   <script>
     (function () {
       var doc = document.documentElement;
@@ -50,706 +49,185 @@
         window.location.replace('app.html' + window.location.search + window.location.hash);
         return;
       }
+      doc.classList.add('com-js');
+      // Se o arquivo da página não carregar, some o que só funciona com ele
+      window.addEventListener('error', function (e) {
+        if (e.target && e.target.tagName === 'SCRIPT') doc.classList.remove('com-js');
+      }, true);
+      var guardado = function (n) { try { return localStorage.getItem(n); } catch (e) { return null; } };
+      // Sem escolha salva, segue o aparelho
+      var tema = guardado('saldohoras_theme') || guardado('saldohoras_landing_theme');
+      doc.classList.toggle('dark', tema ? tema !== 'light' : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+      var hasActiveSession = false;
       try {
-        var saved = localStorage.getItem('saldohoras_theme') || localStorage.getItem('saldohoras_landing_theme');
-        // Sem escolha salva, segue o aparelho (só grava quando a pessoa toca no botão de tema)
-        var escuro = saved ? saved !== 'light' : !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
-        doc.classList.toggle('dark', escuro);
-      } catch (e) {
-        doc.classList.add('dark');
-      }
-      // Manuais na versão celular ou computador: vale a última escolha, depois o tamanho da janela (o mesmo limite do app)
-      var tela = null;
-      try { tela = localStorage.getItem('saldohoras_tela'); } catch (e) {}
-      if (tela !== 'pc' && tela !== 'cel') tela = window.matchMedia && window.matchMedia('(min-width: 768px) and (min-height: 500px)').matches ? 'pc' : 'cel';
-      doc.setAttribute('data-tela', tela);
-      try {
-        var rawSb = localStorage.getItem('sb-opctsxkugbljvghcgnvj-auth-token');
-        if (rawSb) {
-          var parsedSb = JSON.parse(rawSb);
-          var sessSb = parsedSb && (parsedSb.currentSession || parsedSb.session || parsedSb);
-          var hasUser = Boolean(sessSb && sessSb.user);
-          var hasToken = Boolean(sessSb && (sessSb.refresh_token || (sessSb.access_token && (!sessSb.expires_at || Number(sessSb.expires_at) * 1000 > Date.now()))));
-          if (hasUser && hasToken) {
-            doc.classList.add('sh-has-session');
-          }
-        }
+        var dados = JSON.parse(guardado('sb-opctsxkugbljvghcgnvj-auth-token'));
+        var sessao = dados && (dados.currentSession || dados.session || dados);
+        hasActiveSession = Boolean(sessao && sessao.user && (sessao.refresh_token || (sessao.access_token && (!sessao.expires_at || Number(sessao.expires_at) * 1000 > Date.now()))));
       } catch (e) {}
+      doc.classList.toggle('sh-has-session', hasActiveSession);
+      doc.classList.toggle('sh-sem-conta', !hasActiveSession && guardado('saldohoras_guest_active_v1') === '1');
     })();
   </script>
 
-  <!-- CSS Estático Compilado (Zero runtime JS / Offline-ready) -->
-  <link rel="stylesheet" href="./assets/landing.css?v=34" />
-
+  <link rel="stylesheet" href="./assets/landing.css?v=35" />
+  <script type="module" src="./js/inicial.js?v=3"></script>
 </head>
-<body class="bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500/25 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-200">
+<body id="topo">
 
-  <!-- ==================== CABEÇALHO FIXO ENXUTO ==================== -->
-  <header class="sh-header sticky top-0 z-40 bg-white dark:bg-surface-950 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
-    <div class="sh-header-row max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
-      <a href="#topo" class="flex items-center shrink-0 min-w-0">
-        <img src="./assets/icons/logo.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo dark:hidden"><img src="./assets/icons/logo-escuro.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo hidden dark:block">
-      </a>
-
-      <!-- Navegação Desktop -->
-      <nav aria-label="Navegação principal" class="sh-nav-desk items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
-        <a href="#simulador" data-section="simulador" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Simulador</a>
-        <a href="#recursos" data-section="recursos" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">O que faz</a>
-        <a href="#manuais" data-section="manuais" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Manuais</a>
-        <a href="#instalar" data-section="instalar" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Instalar</a>
-        <a href="#faq" data-section="faq" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Dúvidas</a>
+  <!-- ==================== ALTO DA PÁGINA ==================== -->
+  <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+  <header>
+    <div class="caixa barra">
+      <a class="logo" href="#topo"><img class="so-claro" src="./assets/icons/logo.svg" alt="SaldoHoras" width="163" height="28" /><img class="so-escuro" src="./assets/icons/logo-escuro.svg" alt="SaldoHoras" width="163" height="28" /></a>
+      <nav aria-label="Páginas e partes">
+        <a href="./manuais/">Como usar</a>
+        <a href="#faq">Dúvidas</a>
       </nav>
-
-      <div class="sh-header-actions flex items-center gap-1.5 sm:gap-2">
-        <button
-          id="btn-theme-toggle"
-          type="button"
-          aria-label="Alternar modo claro e escuro"
-          title="Alternar tema"
-          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
-        >
-          <svg aria-hidden="true" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-          </svg>
-          <svg aria-hidden="true" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-          </svg>
-        </button>
-
-        <a
-          id="nav-cta-btn"
-          href="app.html?mode=login"
-          class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 h-9 sm:h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition shrink-0 whitespace-nowrap"
-        >
-          <span id="nav-cta-text">
-            <span class="sh-session-default-label">Entrar</span>
-            <span class="sh-session-auth-label">Abrir app</span>
-          </span>
-        </a>
-
-        <button
-          id="btn-mobile-menu"
-          type="button"
-          aria-label="Abrir menu de navegação"
-          aria-expanded="false"
-          aria-controls="mobile-nav-drawer"
-          class="sh-nav-mobile w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
-        >
-          <svg id="mobile-menu-icon-open" aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-          <svg id="mobile-menu-icon-close" aria-hidden="true" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Gaveta Mobile -->
-    <div id="mobile-nav-drawer" class="mobile-drawer sh-nav-mobile-drawer border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-surface-950">
-      <div>
-        <nav aria-label="Navegação mobile" class="px-4 py-3 flex flex-col gap-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          <a href="#simulador" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Simulador</a>
-          <a href="#recursos" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">O que faz</a>
-          <a href="#manuais" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Manuais</a>
-          <a href="#instalar" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Instalar no celular</a>
-          <a href="#faq" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Dúvidas</a>
-          <div class="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-2">
-            <a id="mobile-login-btn" href="app.html?mode=login" class="sh-session-hide py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-700 dark:text-slate-200">Entrar</a>
-            <a id="mobile-signup-btn" href="app.html?mode=signup" class="sh-session-span-2 py-2.5 px-3 rounded-xl bg-indigo-600 text-center text-xs font-bold text-white">
-              <span class="sh-session-default-label">Criar conta</span>
-              <span class="sh-session-auth-label">Abrir o app</span>
-            </a>
-          </div>
-          <a id="mobile-guest-btn" href="app.html?mode=guest" class="sh-session-hide mt-1 py-2 text-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-            Testar sem criar conta
-          </a>
-        </nav>
-      </div>
+      <a class="entrar novo" href="app.html?mode=login">Entrar</a>
+      <a class="entrar ja" href="app.html">Abrir o app</a>
     </div>
   </header>
 
-  <main id="topo">
+  <main id="conteudo">
 
-    <!-- ==================== TOPO ==================== -->
-    <section class="sh-hero-section">
-      <div class="sh-box sh-top">
-        <div class="sh-hero-copy">
-          <h1 class="sh-hero-title">Seu banco de&nbsp;horas, <span class="sh-hl">sem nenhuma <span class="sh-nw">hora esquecida</span></span></h1>
-          <p class="sh-lead">Anote sua hora extra e veja quando ela vence. Depois é só mandar o resumo para o RH.</p>
-
-          <div class="sh-cta">
-            <a id="hero-signup-btn" href="app.html?mode=signup" class="sh-btn sh-btn-main">
-              <span class="sh-session-default-label">Criar conta grátis</span><span class="sh-session-auth-label">Abrir o app</span>
-            </a>
-            <a id="hero-guest-link" href="app.html?mode=guest" class="sh-session-hide sh-btn sh-btn-line">Testar sem criar conta</a>
+    <!-- ==================== CAPA ====================
+         Um fundo só para a frase e os três passos: duas partes índigo encostadas deixavam uma linha fina entre elas -->
+    <div class="capa">
+      <div class="caixa">
+        <section class="dizer">
+          <h1>Anote sua hora extra e saiba quanta folga você tem</h1>
+          <p class="lide">Você marca o tempo que ficou a mais. O app soma, mostra até quando usar e deixa pronta a mensagem para o RH.</p>
+          <div class="agir">
+            <!-- Para trocar o botão principal: mude de lugar o link "mode=guest" e o link "mode=signup" -->
+            <a class="bt bt-1 novo" href="app.html?mode=guest">Experimentar sem criar conta</a>
+            <a class="bt bt-1 ja" href="app.html">Abrir o app</a>
+            <p class="sem novo">Sem conta, suas horas ficam só neste aparelho e podem se perder. Com conta, ficam guardadas na internet.</p>
+            <p class="sem com-conta">Você já entrou neste aparelho.</p>
+            <p class="sem sem-conta">Você já usa o app sem conta neste aparelho. Crie a conta para não perder o que anotou.</p>
+            <div class="pe-agir">
+              <a class="bt-3 menos-conta" href="app.html?mode=signup">Criar conta grátis</a>
+              <span class="peq">Sem anúncio.</span>
+            </div>
           </div>
-          <p id="hero-guest-row" class="sh-session-hide sh-hero-extra">
-            <span>Já tem conta? <a id="hero-login-btn" href="app.html?mode=login">Entrar</a></span>
-          </p>
-          <p class="sh-note">É grátis e não tem anúncio. Funciona no celular e no computador.</p>
+        </section>
+
+        <!-- #recursos e #simulador: endereços antigos que ainda circulam -->
+        <section class="historia" id="recursos" aria-labelledby="titulo-passos">
+          <h2 class="so-voz" id="titulo-passos">Anotou, somou, pediu a folga</h2>
+          <p class="frase" id="simulador">No banco de horas, a hora extra vira folga em vez de dinheiro.</p>
+          <ol class="tres">
+            <li>
+              <h3>Anotou</h3>
+              <p>Toque em Novo e marque quanto tempo você ficou a mais.</p>
+              <div class="moldura pedaco p-anotar">
+                <img class="so-claro" src="./assets/shots/anotar-claro-480.webp" srcset="./assets/shots/anotar-claro-480.webp 480w, ./assets/shots/anotar-claro-780.webp 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela de anotar hora extra, com 2 horas marcadas." />
+                <img class="so-escuro" src="./assets/shots/anotar-escuro-480.webp" srcset="./assets/shots/anotar-escuro-480.webp 480w, ./assets/shots/anotar-escuro-780.webp 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela de anotar hora extra, com 2 horas marcadas." />
+              </div>
+            </li>
+            <li>
+              <h3>Somou</h3>
+              <p>O app mostra seu saldo e quantos dias de folga ele dá. Aqui, 14 horas mais 2 dão 16: são 2 dias de folga.</p>
+              <div class="moldura pedaco p-somou">
+                <img class="so-claro" src="./assets/shots/somou-claro-480.webp" srcset="./assets/shots/somou-claro-480.webp 480w, ./assets/shots/somou-claro-780.webp 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela com o saldo de 16 horas, 2 dias de folga, e a hora extra de 2 horas no começo da lista." />
+                <img class="so-escuro" src="./assets/shots/somou-escuro-480.webp" srcset="./assets/shots/somou-escuro-480.webp 480w, ./assets/shots/somou-escuro-780.webp 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela com o saldo de 16 horas, 2 dias de folga, e a hora extra de 2 horas no começo da lista." />
+              </div>
+            </li>
+            <li>
+              <h3>Pediu a folga</h3>
+              <p>Marque o dia e o app escreve a mensagem. Quem manda para o RH é você, pelo WhatsApp ou por e-mail.</p>
+              <div class="moldura pedaco p-pediu">
+                <img class="so-claro" src="./assets/shots/pediu-claro-480.webp" srcset="./assets/shots/pediu-claro-480.webp 480w, ./assets/shots/pediu-claro-780.webp 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Mensagem pronta para o WhatsApp, com o saldo de 16 horas, a folga de 28 de dezembro e a pergunta: Podemos confirmar essas datas?" />
+                <img class="so-escuro" src="./assets/shots/pediu-escuro-480.webp" srcset="./assets/shots/pediu-escuro-480.webp 480w, ./assets/shots/pediu-escuro-780.webp 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Mensagem pronta para o WhatsApp, com o saldo de 16 horas, a folga de 28 de dezembro e a pergunta: Podemos confirmar essas datas?" />
+              </div>
+            </li>
+          </ol>
+          <div class="fecha">
+            <a class="bt bt-1 novo" href="app.html?mode=guest">Experimentar sem criar conta</a>
+            <a class="bt bt-1 ja" href="app.html">Abrir o app</a>
+            <p class="peq">Telas com dados de exemplo.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ==================== VÍDEO E GUIAS ==================== -->
+    <section class="s" id="manuais">
+      <div class="caixa ver">
+        <div class="txt">
+          <h2>Veja funcionando</h2>
+          <p class="ap">Como lançar uma hora extra, do começo ao fim.</p>
+          <ul class="guias">
+            <li><a href="./manuais/#comecar">Primeiros passos</a></li>
+            <li><a href="./manuais/#folga">Registrar uma folga</a></li>
+            <li><a href="./manuais/#rh">Mandar o resumo ao RH</a></li>
+            <li><a href="./manuais/">Ver todos os guias</a></li>
+          </ul>
+          <p class="sem-rede" role="status"></p>
         </div>
-
-        <figure class="sh-phone">
-        <img class="sh-shot dark:hidden" src="./assets/shots/celular-claro-420.webp" srcset="./assets/shots/celular-claro-420.webp 420w, ./assets/shots/celular-claro-640.webp 640w" sizes="(min-width: 900px) 280px, (min-width: 640px) 300px, 78vw" width="420" height="700" loading="lazy" decoding="async" alt="Tela do SaldoHoras no celular, com dados de exemplo: saldo de 47 horas e 51 minutos, aviso de 4 horas para vencer e a lista de lançamentos." />
-        <img class="sh-shot hidden dark:block" src="./assets/shots/celular-escuro-420.webp" srcset="./assets/shots/celular-escuro-420.webp 420w, ./assets/shots/celular-escuro-640.webp 640w" sizes="(min-width: 900px) 280px, (min-width: 640px) 300px, 78vw" width="420" height="700" loading="lazy" decoding="async" alt="Tela do SaldoHoras no celular, com dados de exemplo: saldo de 47 horas e 51 minutos, aviso de 4 horas para vencer e a lista de lançamentos." />
-          <figcaption>O app no celular, com dados de exemplo.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- ==================== SIMULADOR ==================== -->
-    <section id="simulador" class="sh-section">
-      <div class="sh-box">
-        <h2>Quanto vale a hora que você fez?</h2>
-        <p class="sh-sub">Escolha a regra e o tempo. Confira no seu contrato ou acordo, porque a regra da sua empresa pode ser outra.</p>
-
-        <div class="sh-sim">
-          <div class="sh-sim-form">
-            <label for="demo-union">Sua regra</label>
-            <select id="demo-union" class="sh-field">
-              <option value="sindpd" selected>SINDPD-SP, TI (feriado vale 1,4x)</option>
-              <option value="industria">Indústria e metalúrgicos (2x, dia de 8h24)</option>
-              <option value="bancarios">Bancários (2x, dia de 6h)</option>
-              <option value="saude">Saúde e clínicas (2x)</option>
-              <option value="comercio">Comércio e varejo (1x)</option>
-              <option value="servicos">Acordo individual CLT (1 por 1)</option>
-            </select>
-
-            <span class="sh-label" id="sh-tipo">O que foi</span>
-            <div class="sh-chips" role="group" aria-labelledby="sh-tipo">
-              <button type="button" data-sim-cat="holiday" aria-pressed="true" class="sim-cat-btn sh-chip">Feriado</button>
-              <button type="button" data-sim-cat="overtime" aria-pressed="false" class="sim-cat-btn sh-chip">Hora extra</button>
-            </div>
-
-            <span class="sh-label" id="sh-tempo">Quanto tempo</span>
-            <div class="sh-chips" role="group" aria-labelledby="sh-tempo">
-              <button type="button" data-quick-h="4" data-quick-m="0" aria-pressed="false" class="quick-shift-btn sh-chip">04:00</button>
-              <button type="button" data-quick-h="6" data-quick-m="0" aria-pressed="false" class="quick-shift-btn sh-chip">06:00</button>
-              <button type="button" data-quick-h="8" data-quick-m="0" aria-pressed="true" class="quick-shift-btn sh-chip">08:00</button>
-              <button type="button" data-quick-h="8" data-quick-m="24" aria-pressed="false" class="quick-shift-btn sh-chip">08:24</button>
-              <button type="button" data-quick-h="12" data-quick-m="0" aria-pressed="false" class="quick-shift-btn sh-chip">12:00</button>
-            </div>
-            <div class="sh-two">
-              <div><label for="demo-hours">Horas</label><input id="demo-hours" type="number" min="0" max="24" value="8" class="sh-field" /></div>
-              <div><label for="demo-minutes">Minutos</label><input id="demo-minutes" type="number" min="0" max="59" value="0" class="sh-field" /></div>
-            </div>
-            <p id="demo-rule-desc" class="sh-small">Regra de TI em São Paulo (SINDPD-SP): dia de 8h, hora extra vale 1,5x e feriado vale 1,4x.</p>
-          </div>
-
-          <div class="sh-result" aria-live="polite">
-            <p>Entra no seu banco</p>
-            <p id="demo-result-time" class="sh-big">+11:12</p>
-            <p id="demo-result-formula" class="sh-small">08:00 × 1,4 = 11:12</p>
-            <p class="sh-days">Dá de folga: <strong id="demo-result-days">1,4 dia</strong></p>
-            <a id="demo-save-link" href="app.html?mode=signup&amp;preset=sindpd&amp;cat=holiday&amp;h=8&amp;m=0" class="sh-btn sh-btn-main">
-              <span class="sh-session-default-label">Criar conta com esta regra</span><span class="sh-session-auth-label">Abrir o app</span>
+        <div class="vid">
+            <a class="moldura video v-cel" href="./manuais/video/hora-extra.mp4?v=2" data-legenda="./manuais/video/hora-extra.vtt?v=2" data-nome="Vídeo: Lançar uma hora extra">
+              <img src="./manuais/video/hora-extra.webp?v=2" width="720" height="1280" loading="lazy" decoding="async" alt="" />
+              <span class="diz"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg>Ver o vídeo (33 segundos)</span>
             </a>
-            <a id="demo-guest-link" href="app.html?mode=guest&amp;preset=sindpd&amp;cat=holiday&amp;h=8&amp;m=0" class="sh-session-hide sh-link">Lançar isso sem cadastro</a>
-          </div>
+            <a class="moldura video v-pc" href="./manuais/video/pc/hora-extra.mp4?v=2" data-legenda="./manuais/video/pc/hora-extra.vtt?v=2" data-nome="Vídeo: Lançar uma hora extra">
+              <img src="./manuais/video/pc/hora-extra.webp?v=2" width="1280" height="720" loading="lazy" decoding="async" alt="" />
+              <span class="diz"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg>Ver o vídeo (32 segundos)</span>
+            </a>
         </div>
-        <p class="mn-todos"><a href="./quando-vence/" class="sh-link">Quando vencem as minhas horas?</a></p>
       </div>
     </section>
 
-    <!-- ==================== O QUE FAZ ==================== -->
-    <section id="recursos" class="sh-section">
-      <div class="sh-box">
-        <h2>O que dá para fazer</h2>
-        <dl class="sh-list">
-          <div><dt>Anotar do seu jeito</dt><dd>Ponha a entrada, a pausa e a saída e o app faz a conta. Ou anote direto quanto tempo foi.</dd></div>
-          <div><dt>Saber o que vence</dt><dd>A folga desconta primeiro as horas que vencem antes. Quando o prazo está perto, aparece um aviso na tela.</dd></div>
-          <div><dt>Usar a regra do seu acordo</dt><dd>Já vêm regras de alguns sindicatos e ramos. Você pode mudar a jornada, o quanto vale a hora e o prazo.</dd></div>
-          <div><dt>Marcar folga</dt><dd>Escolha um ou mais dias no calendário, que mostra os feriados do seu estado.</dd></div>
-          <div><dt>Mandar para o RH</dt><dd>Sai um texto pronto para WhatsApp ou e-mail. Se pedirem arquivo, tem PDF e Excel.</dd></div>
-          <div><dt>Anotar sem internet</dt><dd>Funciona sem sinal. Com conta, o que você anotou é enviado quando a internet volta.</dd></div>
-        </dl>
-
-        <figure class="sh-desk">
-        <img class="sh-shot dark:hidden" src="./assets/shots/computador-claro-960.webp" srcset="./assets/shots/computador-claro-960.webp 960w, ./assets/shots/computador-claro-1600.webp 1600w" sizes="(min-width: 1088px) 1040px, 94vw" width="960" height="624" loading="lazy" decoding="async" alt="Tela do SaldoHoras no computador, com dados de exemplo: saldo à esquerda, próximos prazos embaixo dele e a lista de lançamentos à direita." />
-        <img class="sh-shot hidden dark:block" src="./assets/shots/computador-escuro-960.webp" srcset="./assets/shots/computador-escuro-960.webp 960w, ./assets/shots/computador-escuro-1600.webp 1600w" sizes="(min-width: 1088px) 1040px, 94vw" width="960" height="624" loading="lazy" decoding="async" alt="Tela do SaldoHoras no computador, com dados de exemplo: saldo à esquerda, próximos prazos embaixo dele e a lista de lançamentos à direita." />
-          <figcaption>No computador, o saldo e os prazos ficam ao lado da lista.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- ==================== COMO USAR ==================== -->
-    <!-- O estilo fica aqui, e não no topo, para o começo da página não esperar por ele -->
-    <link rel="stylesheet" href="./assets/manuais.css?v=2" />
-    <section id="manuais" class="sh-section vt">
-      <div class="vt-box">
-        <div class="vt-cab">
+    <!-- ==================== TAMBÉM AJUDA COM ==================== -->
+    <section class="s claro2">
+      <div class="caixa">
+        <h2>Também ajuda com</h2>
+        <dl class="ajuda">
           <div>
-            <h2>Como usar</h2>
-            <p class="sh-sub">Escolha um guia e siga a seta na tela do app. As horas e os nomes são de exemplo.</p>
+            <dt>O prazo</dt>
+            <dd>O app avisa quando a hora extra está perto de vencer. <a class="lk" href="./quando-vence/">Quando vencem as minhas horas?</a></dd>
           </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
+          <div>
+            <dt>O ponto</dt>
+            <dd>Ponha a entrada, a pausa e a saída. O app calcula o que passou do seu horário.</dd>
           </div>
-        </div>
-        <div class="vt-corpo">
-          <div class="vt-palco" id="vt-palco" data-guia="hora-extra">
-            <div class="vt-topo">
-              <h3>Lançar uma hora extra</h3>
-              <p>Anote o tempo que você fez a mais e confira quanto entra no banco.</p>
-            </div>
-            <a class="vt-fixo" href="./manuais/#hora-extra">
-              <span class="so-cel"><img src="./manuais/img/hora-extra-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, com o saldo e o botão Novo na barra de baixo" /></span>
-              <span class="so-pc"><img src="./manuais/img/pc/hora-extra-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, com o saldo à esquerda e o botão Novo no alto" /></span>
-            </a>
+          <div>
+            <dt>O RH</dt>
+            <dd>Se pedirem um documento, baixe o PDF ou a planilha do Excel.</dd>
           </div>
-          <nav class="vt-lista" aria-label="Guias">
-            <div>
-              <h3>Começar</h3>
-              <ul>
-                <li><a href="./manuais/#comecar">Primeiros passos</a></li>
-                <li><a href="./manuais/#aviso">Receber aviso no celular</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3>Dia a dia</h3>
-              <ul>
-                <li><a href="./manuais/#hora-extra">Lançar uma hora extra</a></li>
-                <li><a href="./manuais/#ponto">Calcular pelo ponto</a></li>
-                <li><a href="./manuais/#folga">Registrar uma folga</a></li>
-                <li><a href="./manuais/#feriado">Lançar feriado trabalhado</a></li>
-                <li><a href="./manuais/#vencimento">Não perder o prazo das horas</a></li>
-                <li><a href="./manuais/#simular">Simular antes de pedir folga</a></li>
-                <li><a href="./manuais/#rh">Mandar o resumo ao RH</a></li>
-              </ul>
-            </div>
-          </nav>
-        </div>
-        <p class="vt-pe"><a href="./manuais/" class="sh-link vt-todos">Abrir na página de manuais</a></p>
-      </div>
-    </section>
-
-    <!-- ==================== INSTALAR ==================== -->
-    <section class="sh-section">
-      <div id="instalar" class="sh-box sh-narrow">
-        <h2>Colocar na tela do celular</h2>
-        <p class="sh-sub">Não precisa de loja de aplicativos.</p>
-        <div class="sh-chips" role="group" aria-label="Qual é o seu celular">
-          <button type="button" data-pwa-os="ios" aria-pressed="true" class="pwa-os-btn sh-chip">iPhone (Safari)</button>
-          <button type="button" data-pwa-os="android" aria-pressed="false" class="pwa-os-btn sh-chip">Android (Chrome)</button>
-        </div>
-        <ol id="pwa-steps-ios" class="sh-steps">
-          <li>Abra o app no <strong>Safari</strong> pelo botão abaixo.</li>
-          <li>Toque no botão de compartilhar, na barra de baixo.</li>
-          <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
-        </ol>
-        <ol id="pwa-steps-android" class="sh-steps hidden">
-          <li>Abra o app no <strong>Chrome</strong> pelo botão abaixo.</li>
-          <li>Toque nos três pontinhos, no canto de cima.</li>
-          <li>Toque em <strong>Instalar aplicativo</strong>.</li>
-        </ol>
-        <div class="sh-install-next">
-          <a id="install-open-app" href="app.html" class="sh-btn sh-btn-line">Abrir o app</a>
-          <p class="sh-session-hide sh-small">Já anotou algo sem conta? <strong>Crie a conta antes de instalar.</strong> O ícone instalado, principalmente no iPhone, pode não enxergar o que ficou salvo só no navegador.</p>
-        </div>
+        </dl>
       </div>
     </section>
 
     <!-- ==================== DÚVIDAS ==================== -->
-    <section id="faq" class="sh-section">
-      <div class="sh-box sh-narrow">
-        <h2>Dúvidas</h2>
-        <div class="faq-item">
-          <h3><button type="button" aria-expanded="false" class="faq-trigger">
-            <span>Onde ficam meus dados?</span>
-            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-          </button></h3>
-          <div class="faq-panel"><div><p>Sem conta, ficam só neste navegador: se você limpar os dados dele, eles se perdem. Com conta, ficam num servidor na internet (Supabase), com uma cópia no aparelho. Dá para começar sem conta e criar depois. O app pergunta se você quer levar o que já anotou.</p></div></div>
-        </div>
-        <div class="faq-item">
-          <h3><button type="button" aria-expanded="false" class="faq-trigger">
-            <span>Quem pode ver meus lançamentos?</span>
-            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-          </button></h3>
-          <div class="faq-panel"><div><p>Outros usuários não veem. Sua empresa só recebe o que você enviar. Para manter o app, quem administra vê seu e-mail, os dias de uso, o tipo de aparelho, erros do app e quantos lançamentos existem, sem as horas nem as observações. Se você ligar o aviso de vencimento, ficam guardados também o endereço de aviso do aparelho e as datas em que há horas para vencer; com o lembrete, o endereço, os dias e a hora escolhidos. O que você exclui ou altera fica 90 dias na sua lixeira, que outros usuários também não veem. Quem administra o banco de dados também tem acesso técnico ao que está na nuvem.</p></div></div>
-        </div>
-        <div class="faq-item">
-          <h3><button type="button" aria-expanded="false" class="faq-trigger">
-            <span>O SaldoHoras substitui o ponto da empresa?</span>
-            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-          </button></h3>
-          <div class="faq-panel"><div><p>Não. Serve para você conferir suas horas e conversar com o RH. O registro que vale é o da empresa.</p></div></div>
-        </div>
-        <div class="faq-item">
-          <h3><button type="button" aria-expanded="false" class="faq-trigger">
-            <span>Ele me avisa antes de as horas vencerem?</span>
-            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-          </button></h3>
-          <div class="faq-panel"><div><p>Sim. Um alerta aparece quando você abre o app. Com conta, você também pode ligar um aviso no celular, 15 e 3 dias antes, no menu do app. No iPhone, é preciso instalar o app antes. Se preferir a agenda, use <strong>Salvar na agenda</strong> na janela de exportar.</p></div></div>
-        </div>
-        <div class="faq-item">
-          <h3><button type="button" aria-expanded="false" class="faq-trigger">
-            <span>E quando a empresa fechar o ciclo?</span>
-            <svg aria-hidden="true" class="faq-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
-          </button></h3>
-          <div class="faq-panel"><div><p>Abra <strong>Ciclos e Histórico</strong> no seu perfil. O ciclo que acabou fica guardado e você escolhe se o saldo vai para o próximo ou se começa do zero.</p></div></div>
+    <section class="s" id="faq">
+      <div class="caixa duas">
+        <h2 id="duvidas">Dúvidas</h2>
+        <div class="duvidas">
+          <details><summary>Preciso criar conta?</summary><div class="resp"><p>Não. Sem conta, tudo fica só neste aparelho e pode se perder, por exemplo, se você limpar os dados do navegador. Com conta, fica guardado na internet, aparece no celular e no computador, e dá para levar o que você já anotou.</p></div></details>
+          <details><summary>Quem vê o que eu anoto?</summary><div class="resp"><p>Outros usuários não veem, e a empresa só recebe o que você mandar. Só uma pessoa cuida do app e do servidor. Ela vê seu e-mail, os dias de uso e quantas anotações você fez. O painel não mostra as horas nem as observações, mas quem cuida do servidor consegue chegar até elas.</p>
+          <details><summary>Ver tudo o que fica guardado</summary><ul><li><b>Com conta:</b> seu nome, seu e-mail, o que você anotou e a sua regra. Ficam num servidor da empresa Supabase, com uma cópia no aparelho.</li><li><b>Uso do app:</b> os dias em que você usou, se foi no celular ou no computador, a versão e os erros do app.</li><li><b>Aviso e lembrete, só se você ligar:</b> o código que faz o aviso chegar ao seu aparelho, as datas em que há horas para vencer e os dias e a hora do lembrete.</li><li><b>Ajuda e sugestões:</b> as mensagens que você enviar por lá. Se tiver conta, vão com o seu e-mail.</li><li><b>Lixeira:</b> o que você apagou ou mudou fica 90 dias, para poder recuperar.</li><li><b>Sem conta:</b> o que você anota não sai do aparelho.</li><li><b>Para apagar tudo:</b> no menu do app, abra Perfil e senha e toque em Excluir minha conta, no fim. Saem o cadastro e tudo o que você anotou, sem volta.</li></ul></details></div></details>
+          <details><summary>Serve como ponto da empresa?</summary><div class="resp"><p>Não. É uma anotação sua, para conferir as horas e conversar com o RH. O registro que vale é o da empresa.</p></div></details>
+          <details><summary>Ele avisa antes de a hora vencer?</summary><div class="resp"><p>Sim. Um alerta aparece no app e, com conta, dá para ligar também um aviso no celular, 15 e 3 dias antes. Se o prazo passar, a hora continua no seu saldo, marcada como vencida.</p><a class="lk" href="./manuais/#aviso">Como ligar o aviso</a></div></details>
+          <details><summary>Funciona sem internet?</summary><div class="resp"><p>Sim, depois da primeira vez que você abrir com internet. Dá para ver e anotar sem sinal. Com conta, o que você anotou é enviado quando a internet volta.</p></div></details>
+          <details id="instalar"><summary>Como ponho o app na tela do celular?</summary><div class="resp"><p>Não precisa de loja de aplicativos.</p><h3>Android</h3><ol><li>Abra esta página no <b>Chrome</b> e toque nos três pontinhos, no alto da tela.</li><li>Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b> e confirme em <b>Instalar</b>.</li></ol><h3>iPhone</h3><ol><li>Abra esta página no <b>Safari</b> e toque em <b>Compartilhar</b>, o quadrado com a seta para cima. Se ele não aparecer, toque antes nos três pontinhos.</li><li>Role a lista, toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li></ol><p class="menos-conta">Já anotou algo sem conta? Crie a conta antes. No iPhone, o ícone novo pode abrir sem o que você anotou.</p></div></details>
         </div>
       </div>
     </section>
   </main>
 
   <!-- ==================== RODAPÉ ==================== -->
-  <footer class="sh-footer">
-    <div class="sh-box sh-foot">
-      <p>SaldoHoras <span id="footer-year">2026</span></p>
-      <div class="sh-foot-links">
-        <a href="#simulador">Simulador</a>
-        <a href="#recursos">O que faz</a>
-        <a href="./manuais/">Manuais</a>
-        <a href="./quando-vence/">Quando vence</a>
-        <a href="#instalar">Instalar no celular</a>
-        <a href="app.html?mode=login">Entrar no app</a>
+  <footer class="capa pe">
+    <div class="caixa">
+      <a class="bt bt-1 novo" href="app.html?mode=guest">Experimentar sem criar conta</a>
+      <a class="bt bt-1 ja" href="app.html">Abrir o app</a>
+      <div class="links">
+        <a href="./manuais/">Como usar</a>
+        <a href="#faq">Dúvidas</a>
+        <button type="button" class="bt-3 tema">Usar tela escura</button>
+        <a href="./quando-vence/">Quando vencem as minhas horas?</a>
       </div>
+      <p class="peq">SaldoHoras é uma anotação pessoal. Não substitui o ponto da empresa.</p>
     </div>
   </footer>
-
-  <!-- Botão Flutuante Voltar ao Topo -->
-  <button
-    id="btn-back-to-top"
-    type="button"
-    aria-label="Voltar ao topo"
-    class="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center opacity-0 pointer-events-none translate-y-3 transition-all duration-300 cursor-pointer"
-  >
-    <svg aria-hidden="true" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-    </svg>
-  </button>
-
-  <!-- ==================== SCRIPT INTERATIVO ==================== -->
-  <script>
-    (function () {
-      'use strict';
-
-      var yearEl = document.getElementById('footer-year');
-      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
-
-      // =========================================================================
-      // 1. TEMA CLARO / ESCURO
-      // =========================================================================
-      var themeMeta = document.querySelector('meta[name="theme-color"]');
-      function syncThemeMeta(isDark) {
-        if (themeMeta) themeMeta.setAttribute('content', isDark ? '#090d16' : '#f8fafc');
-      }
-      syncThemeMeta(document.documentElement.classList.contains('dark'));
-
-      var themeBtn = document.getElementById('btn-theme-toggle');
-      if (themeBtn) {
-        themeBtn.addEventListener('click', function () {
-          var isDark = document.documentElement.classList.toggle('dark');
-          syncThemeMeta(isDark);
-          try {
-            localStorage.setItem('saldohoras_theme', isDark ? 'dark' : 'light');
-          } catch (e) {}
-        });
-      }
-
-      // =========================================================================
-      // 2. SIMULADOR ALINHADO COM rules-catalog.js (FERIADO & HORA EXTRA)
-      // =========================================================================
-      var DEMO_PRESETS = {
-        sindpd: {
-          holidayMult: 1.4,
-          overtimeMult: 1.5,
-          dailyMinutes: 480,
-          desc: 'Regra de TI em São Paulo (SINDPD-SP): dia de 8h, hora extra vale 1,5x e feriado vale 1,4x.'
-        },
-        industria: {
-          holidayMult: 2.0,
-          overtimeMult: 1.5,
-          dailyMinutes: 504,
-          desc: 'Indústria e metalúrgicos: dia de 8h24, hora extra vale 1,5x e feriado vale o dobro.'
-        },
-        bancarios: {
-          holidayMult: 2.0,
-          overtimeMult: 1.5,
-          dailyMinutes: 360,
-          desc: 'Bancários: dia de 6h, hora extra vale 1,5x e feriado vale o dobro.'
-        },
-        saude: {
-          holidayMult: 2.0,
-          overtimeMult: 1.5,
-          dailyMinutes: 360,
-          desc: 'Saúde e clínicas: dia de 6h (dá para mudar para 12h na escala 12x36), hora extra vale 1,5x e feriado vale o dobro.'
-        },
-        comercio: {
-          holidayMult: 1.0,
-          overtimeMult: 1.5,
-          dailyMinutes: 504,
-          desc: 'Comércio e varejo: dia de 8h24, hora extra vale 1,5x e o feriado é compensado 1 por 1.'
-        },
-        servicos: {
-          holidayMult: 1.0,
-          overtimeMult: 1.0,
-          dailyMinutes: 480,
-          desc: 'Acordo individual CLT: dia de 8h e tudo compensado 1 por 1. Dá para mudar no app.'
-        }
-      };
-
-      var unionSelect = document.getElementById('demo-union');
-      var hoursInput = document.getElementById('demo-hours');
-      var minutesInput = document.getElementById('demo-minutes');
-      var demoSaveLink = document.getElementById('demo-save-link');
-      var demoGuestLink = document.getElementById('demo-guest-link');
-      var quickShiftBtns = document.querySelectorAll('.quick-shift-btn');
-      var simCatBtns = document.querySelectorAll('.sim-cat-btn');
-      var activeSimCat = 'holiday';
-      var hasActiveSession = false;
-
-      function formatHHMM(totalMinutes) {
-        var mins = Math.max(0, Math.round(Number(totalMinutes) || 0));
-        var h = Math.floor(mins / 60);
-        var m = mins % 60;
-        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-      }
-
-      function highlightQuickShift(h, m) {
-        quickShiftBtns.forEach(function (btn) {
-          btn.setAttribute('aria-pressed', String(Number(btn.dataset.quickH) === h && Number(btn.dataset.quickM) === m));
-        });
-      }
-
-      function updateDemoCalculator(animate) {
-        if (!unionSelect || !hoursInput || !minutesInput) return;
-        var preset = DEMO_PRESETS[unionSelect.value] || DEMO_PRESETS.sindpd;
-        var mult = activeSimCat === 'overtime' ? preset.overtimeMult : preset.holidayMult;
-        var h = Math.max(0, Math.min(24, parseInt(hoursInput.value, 10) || 0));
-        var m = Math.max(0, Math.min(59, parseInt(minutesInput.value, 10) || 0));
-        var workedMins = h * 60 + m;
-        var creditMins = Math.round(workedMins * mult);
-        var daysEq = (creditMins / preset.dailyMinutes).toFixed(1).replace('.', ',');
-        var multStr = String(mult).replace('.', ',');
-
-        var resultEl = document.getElementById('demo-result-time');
-        var formulaEl = document.getElementById('demo-result-formula');
-        var daysEl = document.getElementById('demo-result-days');
-        var descEl = document.getElementById('demo-rule-desc');
-
-        if (resultEl) resultEl.textContent = '+' + formatHHMM(creditMins);
-        if (formulaEl) formulaEl.textContent = formatHHMM(workedMins) + ' × ' + multStr + ' = ' + formatHHMM(creditMins);
-        if (daysEl) daysEl.textContent = daysEq + (Number(daysEq.replace(',', '.')) < 2 ? ' dia' : ' dias');
-        if (descEl) descEl.textContent = preset.desc;
-
-        highlightQuickShift(h, m);
-
-        var query = 'preset=' + encodeURIComponent(unionSelect.value) + '&cat=' + encodeURIComponent(activeSimCat) + '&h=' + h + '&m=' + m;
-        if (demoSaveLink && !hasActiveSession) {
-          demoSaveLink.href = 'app.html?mode=signup&' + query;
-        }
-        if (demoGuestLink && !hasActiveSession) {
-          demoGuestLink.href = 'app.html?mode=guest&' + query;
-        }
-
-      }
-
-      simCatBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          activeSimCat = btn.dataset.simCat === 'overtime' ? 'overtime' : 'holiday';
-          simCatBtns.forEach(function (b) {
-            var active = b.dataset.simCat === activeSimCat;
-            b.setAttribute('aria-pressed', String(active));
-          });
-          updateDemoCalculator(true);
-        });
-      });
-      if (unionSelect) unionSelect.addEventListener('change', function () { updateDemoCalculator(true); });
-      if (hoursInput) hoursInput.addEventListener('input', function () { updateDemoCalculator(false); });
-      if (minutesInput) minutesInput.addEventListener('input', function () { updateDemoCalculator(false); });
-      quickShiftBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          hoursInput.value = btn.dataset.quickH;
-          minutesInput.value = btn.dataset.quickM;
-          updateDemoCalculator(true);
-        });
-      });
-      updateDemoCalculator(false);
-
-      // =========================================================================
-      // 3. SELETOR DE INSTALAÇÃO PWA E FAQ ACESSÍVEL
-      // =========================================================================
-      var pwaBtns = document.querySelectorAll('.pwa-os-btn');
-      var pwaIos = document.getElementById('pwa-steps-ios');
-      var pwaAndroid = document.getElementById('pwa-steps-android');
-
-      pwaBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var os = btn.dataset.pwaOs;
-          pwaBtns.forEach(function (b) {
-            var active = b.dataset.pwaOs === os;
-            b.setAttribute('aria-pressed', String(active));
-          });
-          if (pwaIos) pwaIos.classList.toggle('hidden', os !== 'ios');
-          if (pwaAndroid) pwaAndroid.classList.toggle('hidden', os !== 'android');
-        });
-      });
-
-      var faqTriggers = document.querySelectorAll('.faq-trigger');
-      faqTriggers.forEach(function (trigger) {
-        trigger.addEventListener('click', function () {
-          var item = trigger.closest('.faq-item');
-          if (!item) return;
-          var wasOpen = item.classList.contains('is-open');
-          document.querySelectorAll('.faq-item.is-open').forEach(function (openItem) {
-            openItem.classList.remove('is-open');
-            var openBtn = openItem.querySelector('.faq-trigger');
-            if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
-          });
-          if (!wasOpen) {
-            item.classList.add('is-open');
-            trigger.setAttribute('aria-expanded', 'true');
-          }
-        });
-      });
-
-      // Vitrine dos manuais: só baixa quando a pessoa chega perto da seção
-      var manuais = document.getElementById('manuais');
-      function ligarVitrine() {
-        var arquivo = document.createElement('script');
-        arquivo.type = 'module';
-        arquivo.src = './js/vitrine.js';
-        document.body.appendChild(arquivo);
-      }
-      if (!window.IntersectionObserver) ligarVitrine();
-      else {
-        var vigia = new IntersectionObserver(function (entradas) {
-          if (!entradas.some(function (x) { return x.isIntersecting; })) return;
-          vigia.disconnect();
-          ligarVitrine();
-        }, { rootMargin: '600px' });
-        vigia.observe(manuais);
-      }
-      // Sem internet, as telas dos manuais não existem na cópia do app: some o ícone de imagem quebrada
-      document.querySelectorAll('.vt-fixo img').forEach(function (img) {
-        img.addEventListener('error', function () { img.style.visibility = 'hidden'; });
-      });
-
-      // =========================================================================
-      // 4. MENU MOBILE + SCROLLSPY + TOPO
-      // =========================================================================
-      var mobileMenuBtn = document.getElementById('btn-mobile-menu');
-      var mobileDrawer = document.getElementById('mobile-nav-drawer');
-      var mobileIconOpen = document.getElementById('mobile-menu-icon-open');
-      var mobileIconClose = document.getElementById('mobile-menu-icon-close');
-
-      function setMobileMenuOpen(open) {
-        if (!mobileDrawer || !mobileMenuBtn) return;
-        mobileDrawer.classList.toggle('is-open', open);
-        mobileMenuBtn.setAttribute('aria-expanded', String(open));
-        if (mobileIconOpen) mobileIconOpen.classList.toggle('hidden', open);
-        if (mobileIconClose) mobileIconClose.classList.toggle('hidden', !open);
-      }
-
-      if (mobileMenuBtn) {
-        mobileMenuBtn.addEventListener('click', function () {
-          var isOpen = mobileDrawer && mobileDrawer.classList.contains('is-open');
-          setMobileMenuOpen(!isOpen);
-        });
-      }
-      document.querySelectorAll('.mobile-nav-link').forEach(function (link) {
-        link.addEventListener('click', function () { setMobileMenuOpen(false); });
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Escape' || !mobileDrawer || !mobileDrawer.classList.contains('is-open')) return;
-        setMobileMenuOpen(false);
-        mobileMenuBtn.focus();
-      });
-
-      var desktopNavLinks = document.querySelectorAll('.nav-link[data-section]');
-      var trackedSections = Array.prototype.slice
-        .call(desktopNavLinks)
-        .map(function (link) { return document.getElementById(link.dataset.section); })
-        .filter(Boolean);
-
-      function updateScrollSpy(scrollTop) {
-        if (trackedSections.length === 0) return;
-        var doc = document.documentElement;
-        var triggerLine = Math.max(148, Math.round(window.innerHeight * 0.28));
-        var activeId = null;
-
-        if ((scrollTop + window.innerHeight) >= (doc.scrollHeight - 28)) {
-          activeId = trackedSections[trackedSections.length - 1].id;
-        } else {
-          for (var i = 0; i < trackedSections.length; i += 1) {
-            var rect = trackedSections[i].getBoundingClientRect();
-            if (rect.top <= triggerLine) {
-              activeId = trackedSections[i].id;
-            }
-          }
-        }
-
-        desktopNavLinks.forEach(function (link) {
-          link.classList.toggle('is-active', Boolean(activeId) && link.dataset.section === activeId);
-        });
-      }
-
-      var backToTopBtn = document.getElementById('btn-back-to-top');
-
-      function onScroll() {
-        var doc = document.documentElement;
-        var scrollTop = window.scrollY || doc.scrollTop || 0;
-        if (backToTopBtn) {
-          var show = scrollTop > 420;
-          backToTopBtn.classList.toggle('opacity-0', !show);
-          backToTopBtn.classList.toggle('pointer-events-none', !show);
-          backToTopBtn.classList.toggle('translate-y-3', !show);
-        }
-        updateScrollSpy(scrollTop);
-      }
-
-      window.addEventListener('scroll', onScroll, { passive: true });
-      onScroll();
-
-      if (backToTopBtn) {
-        backToTopBtn.addEventListener('click', function () {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-      }
-
-      // =========================================================================
-      // 5. SESSÃO ATIVA (lida do aparelho, sem biblioteca de login)
-      // =========================================================================
-      function applySessionUI(active) {
-        hasActiveSession = Boolean(active);
-        document.documentElement.classList.toggle('sh-has-session', hasActiveSession);
-
-        var navCta = document.getElementById('nav-cta-btn');
-        var mobileSignup = document.getElementById('mobile-signup-btn');
-        var heroSignup = document.getElementById('hero-signup-btn');
-
-        if (hasActiveSession) {
-          if (navCta) navCta.href = 'app.html';
-          if (mobileSignup) mobileSignup.href = 'app.html';
-          if (heroSignup) heroSignup.href = 'app.html';
-          if (demoSaveLink) demoSaveLink.href = 'app.html';
-        } else {
-          if (navCta) navCta.href = 'app.html?mode=login';
-          if (mobileSignup) mobileSignup.href = 'app.html?mode=signup';
-          if (heroSignup) heroSignup.href = 'app.html?mode=signup';
-          updateDemoCalculator(false);
-        }
-      }
-
-      applySessionUI(document.documentElement.classList.contains('sh-has-session'));
-
-      // A sessão fica salva neste navegador; basta reler quando ela muda em outra aba ou ao voltar pela seta
-      function refreshSessionUI() {
-        var active = false;
-        try {
-          var parsed = JSON.parse(window.localStorage.getItem('sb-opctsxkugbljvghcgnvj-auth-token'));
-          var session = parsed && (parsed.currentSession || parsed.session || parsed);
-          active = Boolean(session && session.user && (session.refresh_token || (session.access_token && (!session.expires_at || Number(session.expires_at) * 1000 > Date.now()))));
-        } catch (e) {}
-        if (active !== hasActiveSession) applySessionUI(active);
-      }
-
-      window.addEventListener('storage', refreshSessionUI);
-      window.addEventListener('pageshow', refreshSessionUI);
-    })();
-  </script>
 </body>
 </html>

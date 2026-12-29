@@ -126,3 +126,11 @@ test('janela: botão final desligado, foco seguro e opção escondida até o ban
   assert.match(read('js/excluir-conta.js'), /keepBtn\.focus\(/);
   assert.match(read('sw.js'), /'\.\/js\/excluir-conta\.js'/);
 });
+
+test('privacidade: o app e a página contam a mesma coisa sobre quem consegue ver as horas', () => {
+  for (const f of ['app.html', 'index.html']) {
+    const texto = read(f).replace(/\s+/g, ' ');
+    assert.match(texto, /O painel não mostra as horas nem as observações, mas quem cuida do servidor consegue chegar até elas\./, f);
+    assert.doesNotMatch(texto, /sem abrir lançamentos/, f);
+  }
+});

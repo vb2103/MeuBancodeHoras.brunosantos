@@ -450,9 +450,20 @@ export function initServiceWorkerUpdates({
   let waitingWorker = null;
   let allowControlledReload = false;
   let reloadingPage = false;
+  let changedElsewhere = false; // outra aba já trocou a versão: nesta falta só recarregar
   let lastAutoCheckAt = 0;
 
+  function reloadOnce() {
+    if (reloadingPage) return;
+    reloadingPage = true;
+    window.location.reload();
+  }
+
   function applyWaitingUpdate(targetWorker = waitingWorker || swRegistration?.waiting) {
+    if (changedElsewhere) {
+      reloadOnce();
+      return true;
+    }
     if (!targetWorker) return false;
     allowControlledReload = true;
     targetWorker.postMessage({ type: 'SKIP_WAITING' });
@@ -472,6 +483,10 @@ export function initServiceWorkerUpdates({
       duration: 0,
       onAction: () => applyWaitingUpdate(worker)
     });
+  }
+
+  function offerReload() {
+    onToast?.('Nova versão disponível', { actionLabel: 'Atualizar', duration: 0, onAction: reloadOnce });
   }
 
   function wireRegistration(reg) {
@@ -523,6 +538,11 @@ export function initServiceWorkerUpdates({
       return { status: 'offline' };
     }
 
+    if (changedElsewhere) {
+      offerReload();
+      return { status: 'update_available' };
+    }
+
     try {
       const reg = swRegistration || (await navigator.serviceWorker.getRegistration?.(scope));
       if (!reg) {
@@ -557,10 +577,15 @@ export function initServiceWorkerUpdates({
   }
 
   if (typeof window !== 'undefined' && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+    const openedWithVersion = Boolean(navigator.serviceWorker.controller); // falso na primeira visita
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!allowControlledReload || reloadingPage) return;
-      reloadingPage = true;
-      window.location.reload();
+      if (allowControlledReload) {
+        reloadOnce();
+        return;
+      }
+      if (!openedWithVersion) return;
+      changedElsewhere = true;
+      offerReload();
     });
 
     const registerSw = async () => {

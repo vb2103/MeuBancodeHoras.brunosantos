@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark scroll-smooth">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/manuais.test.mjs" mostra o novo hash. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Rhd15aMoyrgVLrlMaE7Wt1og7wTyDzsp2OZFiqKMTXs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#090d16" />
-  <meta name="description" content="Guias com as telas do app mostrando onde tocar: lançar hora extra, calcular pelo ponto, registrar folga, não perder o prazo das horas e mandar o resumo ao RH." />
-  <title>Manuais do SaldoHoras: como usar, passo a passo</title>
+  <!-- Proteção contra código estranho (CSP). Editou o script embutido? "node --test tests/manuais.test.mjs" mostra o novo hash. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pHrCOxdhTzcvkUgNyGPW5S2xq60KjQikY0tpmAwdXyg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="Guias com as telas do app e a seta mostrando onde tocar: anotar hora extra e folga, calcular pelo ponto, não perder o prazo e mandar o resumo ao RH." />
+  <title>Como usar o SaldoHoras, passo a passo</title>
 
   <link rel="icon" type="image/svg+xml" href="../assets/icons/icon.svg" />
   <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
@@ -18,14 +18,14 @@
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:site_name" content="SaldoHoras" />
-  <meta property="og:title" content="Manuais do SaldoHoras: como usar, passo a passo" />
-  <meta property="og:description" content="Guias com as telas do app mostrando onde tocar: lançar hora extra, calcular pelo ponto, registrar folga, não perder o prazo das horas e mandar o resumo ao RH." />
+  <meta property="og:title" content="Como usar o SaldoHoras, passo a passo" />
+  <meta property="og:description" content="Guias com as telas do app e a seta mostrando onde tocar: anotar hora extra e folga, calcular pelo ponto, não perder o prazo e mandar o resumo ao RH." />
   <meta property="og:url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/manuais/" />
   <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="SaldoHoras: seu banco de horas, sem nenhuma hora esquecida" />
+  <meta property="og:image:alt" content="Tela do SaldoHoras no celular, com o saldo de horas e a frase: Anote sua hora extra e saiba quanta folga você tem" />
   <meta name="twitter:card" content="summary_large_image" />
 
   <script type="application/ld+json">
@@ -34,7 +34,7 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "SaldoHoras", "item": "https://vb2103.github.io/MeuBancodeHoras.brunosantos/" },
-      { "@type": "ListItem", "position": 2, "name": "Manuais", "item": "https://vb2103.github.io/MeuBancodeHoras.brunosantos/manuais/" }
+      { "@type": "ListItem", "position": 2, "name": "Como usar", "item": "https://vb2103.github.io/MeuBancodeHoras.brunosantos/manuais/" }
     ]
   }
   </script>
@@ -42,17 +42,28 @@
   <link rel="preload" href="../vendor/fonts/inter-5.3.2/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../vendor/fonts/fonts.css?v=1" />
 
-  <!-- Aplica tema e estado de sessão salvos antes do primeiro paint -->
+  <!-- Antes de a página aparecer: tema, quem já usa neste aparelho e a versão celular ou computador -->
   <script>
     (function () {
       var doc = document.documentElement;
       doc.classList.add('com-js');
+      var guardado = function (n) { try { return localStorage.getItem(n); } catch (e) { return null; } };
+      // Sem escolha salva, segue o aparelho
+      var tema = guardado('saldohoras_theme') || guardado('saldohoras_landing_theme');
+      doc.classList.toggle('dark', tema ? tema !== 'light' : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+      var hasActiveSession = false;
+      try {
+        var dados = JSON.parse(guardado('sb-opctsxkugbljvghcgnvj-auth-token'));
+        var sessao = dados && (dados.currentSession || dados.session || dados);
+        hasActiveSession = Boolean(sessao && sessao.user && (sessao.refresh_token || (sessao.access_token && (!sessao.expires_at || Number(sessao.expires_at) * 1000 > Date.now()))));
+      } catch (e) {}
+      doc.classList.toggle('sh-has-session', hasActiveSession);
+      doc.classList.toggle('sh-sem-conta', !hasActiveSession && guardado('saldohoras_guest_active_v1') === '1');
       // Celular ou computador: vale o endereço, depois a última escolha, depois o tamanho da janela (o mesmo limite do app)
-      var tela = (/[?&]tela=(pc|cel)(&|$)/.exec(window.location.search) || [])[1];
-      try { tela = tela || localStorage.getItem('saldohoras_tela'); } catch (e) {}
+      var tela = (/[?&]tela=(pc|cel)(&|$)/.exec(window.location.search) || [])[1] || guardado('saldohoras_tela');
       if (tela !== 'pc' && tela !== 'cel') tela = window.matchMedia && window.matchMedia('(min-width: 768px) and (min-height: 500px)').matches ? 'pc' : 'cel';
       doc.setAttribute('data-tela', tela);
-      // Se a imagem interativa não carregar ou não funcionar neste navegador, volta a versão simples, com uma tela em cada passo
+      // Se a imagem com a seta não carregar ou não funcionar neste navegador, volta a versão simples, com uma tela em cada passo
       function simples() {
         doc.classList.remove('com-js');
         doc.removeAttribute('data-tela');
@@ -63,177 +74,100 @@
       window.addEventListener('load', function () {
         if (!doc.getAttribute('data-montado')) simples();
       });
-      try {
-        var saved = localStorage.getItem('saldohoras_theme') || localStorage.getItem('saldohoras_landing_theme');
-        // Sem escolha salva, segue o aparelho
-        var escuro = saved ? saved !== 'light' : !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
-        doc.classList.toggle('dark', escuro);
-      } catch (e) {
-        doc.classList.add('dark');
-      }
-      try {
-        var parsed = JSON.parse(localStorage.getItem('sb-opctsxkugbljvghcgnvj-auth-token'));
-        var session = parsed && (parsed.currentSession || parsed.session || parsed);
-        if (session && session.user && (session.refresh_token || (session.access_token && (!session.expires_at || Number(session.expires_at) * 1000 > Date.now())))) {
-          doc.classList.add('sh-has-session');
-        }
-      } catch (e) {}
     })();
   </script>
 
-  <link rel="stylesheet" href="../assets/landing.css?v=34" />
-  <link rel="stylesheet" href="../assets/manuais.css?v=2" />
-  <script type="module" src="../js/manuais.js?v=2"></script>
+  <link rel="stylesheet" href="../assets/landing.css?v=35" />
+  <link rel="stylesheet" href="../assets/manuais.css?v=3" />
+  <script type="module" src="../js/manuais.js?v=3"></script>
 </head>
-<body class="bg-slate-50 dark:bg-surface-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500/25 selection:text-indigo-900 dark:selection:text-indigo-200 transition-colors duration-200">
+<body id="topo">
 
-  <!-- ==================== CABEÇALHO ==================== -->
-  <header class="sh-header sticky top-0 z-40 bg-white dark:bg-surface-950 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
-    <div class="sh-header-row max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
-      <a href="../" class="flex items-center shrink-0 min-w-0">
-        <img src="../assets/icons/logo.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo dark:hidden"><img src="../assets/icons/logo-escuro.svg" alt="SaldoHoras" width="140" height="24" class="sh-logo hidden dark:block">
-      </a>
-
-      <!-- Navegação Desktop -->
-      <nav aria-label="Navegação principal" class="sh-nav-desk items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
-        <a href="../#simulador" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Simulador</a>
-        <a href="../#recursos" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">O que faz</a>
-        <a href="./" aria-current="page" class="nav-link is-active hover:text-indigo-600 dark:hover:text-white transition">Manuais</a>
-        <a href="../#instalar" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Instalar</a>
-        <a href="../#faq" class="nav-link hover:text-indigo-600 dark:hover:text-white transition">Dúvidas</a>
+  <!-- ==================== ALTO DA PÁGINA ==================== -->
+  <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+  <header>
+    <div class="caixa barra">
+      <a class="logo" href="../"><img class="so-claro" src="../assets/icons/logo.svg" alt="SaldoHoras" width="163" height="28" /><img class="so-escuro" src="../assets/icons/logo-escuro.svg" alt="SaldoHoras" width="163" height="28" /></a>
+      <nav aria-label="Páginas e partes">
+        <a href="./" aria-current="page">Como usar</a>
+        <a href="../#faq">Dúvidas</a>
       </nav>
-
-      <div class="sh-header-actions flex items-center gap-1.5 sm:gap-2">
-        <button
-          id="btn-theme-toggle"
-          type="button"
-          aria-label="Alternar modo claro e escuro"
-          title="Alternar tema"
-          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
-        >
-          <svg aria-hidden="true" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-          </svg>
-          <svg aria-hidden="true" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-          </svg>
-        </button>
-
-        <a
-          id="nav-cta-btn"
-          href="../app.html?mode=login"
-          class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 h-9 sm:h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition shrink-0 whitespace-nowrap"
-        >
-          <span id="nav-cta-text">
-            <span class="sh-session-default-label">Entrar</span>
-            <span class="sh-session-auth-label">Abrir app</span>
-          </span>
-        </a>
-
-        <button
-          id="btn-mobile-menu"
-          type="button"
-          aria-label="Abrir menu de navegação"
-          aria-expanded="false"
-          aria-controls="mobile-nav-drawer"
-          class="sh-nav-mobile w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition shrink-0 cursor-pointer"
-        >
-          <svg id="mobile-menu-icon-open" aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-          <svg id="mobile-menu-icon-close" aria-hidden="true" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Gaveta Mobile -->
-    <div id="mobile-nav-drawer" class="mobile-drawer sh-nav-mobile-drawer border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-surface-950">
-      <div>
-        <nav aria-label="Navegação mobile" class="px-4 py-3 flex flex-col gap-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          <a href="../#simulador" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Simulador</a>
-          <a href="../#recursos" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">O que faz</a>
-          <a href="./" aria-current="page" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Manuais</a>
-          <a href="../#instalar" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Instalar no celular</a>
-          <a href="../#faq" class="mobile-nav-link px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition">Dúvidas</a>
-          <div class="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-2">
-            <a id="mobile-login-btn" href="../app.html?mode=login" class="sh-session-hide py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-700 dark:text-slate-200">Entrar</a>
-            <a id="mobile-signup-btn" href="../app.html?mode=signup" class="sh-session-span-2 py-2.5 px-3 rounded-xl bg-indigo-600 text-center text-xs font-bold text-white">
-              <span class="sh-session-default-label">Criar conta</span>
-              <span class="sh-session-auth-label">Abrir o app</span>
-            </a>
-          </div>
-          <a id="mobile-guest-btn" href="../app.html?mode=guest" class="sh-session-hide mt-1 py-2 text-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-            Testar sem criar conta
-          </a>
-        </nav>
-      </div>
+      <a class="entrar novo" href="../app.html?mode=login">Entrar</a>
+      <a class="entrar ja" href="../app.html">Abrir o app</a>
     </div>
   </header>
 
-  <main id="topo">
-
-    <!-- ==================== ÍNDICE ==================== -->
-    <div class="sh-box mn-inicio">
-      <h1>Como usar o SaldoHoras</h1>
-      <p class="sh-sub">Cada guia mostra a tela do app e aponta onde tocar. Toque no lugar marcado para ir ao próximo passo. As horas e os nomes são de exemplo.</p>
-      <div class="mn-troca" role="group" aria-label="Ver as telas de">
-        <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-        <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
+  <main id="conteudo" class="usar">
+    <div class="caixa">
+      <div class="mn-cab">
+        <h1>Como usar</h1>
+        <div class="mn-troca" role="group" aria-label="Ver as telas de">
+          <button type="button" data-ir="cel" aria-pressed="true">Celular</button>
+          <button type="button" data-ir="pc" aria-pressed="false">Computador</button>
+        </div>
+        <div class="mn-esc">
+          <label for="qual">O que você quer fazer?</label>
+          <select id="qual">
+            <optgroup label="Começar">
+              <option value="comecar" data-cel="Primeiros passos" data-pc="Primeiros passos">Primeiros passos</option>
+              <option value="aviso" data-cel="Receber aviso no celular" data-pc="Receber aviso no computador">Receber aviso no celular</option>
+            </optgroup>
+            <optgroup label="Dia a dia">
+              <option value="hora-extra" data-cel="Lançar uma hora extra" data-pc="Lançar uma hora extra">Lançar uma hora extra</option>
+              <option value="ponto" data-cel="Calcular pelo ponto" data-pc="Calcular pelo ponto">Calcular pelo ponto</option>
+              <option value="folga" data-cel="Registrar uma folga" data-pc="Registrar uma folga">Registrar uma folga</option>
+              <option value="feriado" data-cel="Lançar feriado trabalhado" data-pc="Lançar feriado trabalhado">Lançar feriado trabalhado</option>
+              <option value="vencimento" data-cel="Não perder o prazo das horas" data-pc="Não perder o prazo das horas">Não perder o prazo das horas</option>
+              <option value="simular" data-cel="Simular antes de pedir folga" data-pc="Simular antes de pedir folga">Simular antes de pedir folga</option>
+              <option value="rh" data-cel="Mandar o resumo ao RH" data-pc="Mandar o resumo ao RH">Mandar o resumo ao RH</option>
+            </optgroup>
+          </select>
+        </div>
       </div>
+      <!-- Sem JavaScript, a lista fica no lugar da caixa de escolha -->
       <nav class="mn-indice" aria-label="Guias">
         <div>
           <h2>Começar</h2>
           <ul>
-            <li><a href="#comecar">Primeiros passos<svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6" /></svg></a></li>
-            <li><a href="#aviso"><span class="so-cel">Receber aviso no celular</span><span class="so-pc">Receber aviso no computador</span><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6" /></svg></a></li>
+            <li><a href="#comecar">Primeiros passos</a></li>
+            <li><a href="#aviso">Receber aviso no celular</a></li>
           </ul>
         </div>
         <div>
           <h2>Dia a dia</h2>
           <ul>
-            <li><a href="#hora-extra">Lançar uma hora extra<svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6" /></svg></a></li>
-            <li><a href="#ponto">Calcular pelo ponto<svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6" /></svg></a></li>
-            <li><a href="#folga">Registrar uma folga<svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6" /></svg></a></li>
-            <li><a href="#feriado">Lançar feriado trabalhado<svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6" /></svg></a></li>
-            <li><a href="#vencimento">Não perder o prazo das horas<svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6" /></svg></a></li>
-            <li><a href="#simular">Simular antes de pedir folga<svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6" /></svg></a></li>
-            <li><a href="#rh">Mandar o resumo ao RH<svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6" /></svg></a></li>
+            <li><a href="#hora-extra">Lançar uma hora extra</a></li>
+            <li><a href="#ponto">Calcular pelo ponto</a></li>
+            <li><a href="#folga">Registrar uma folga</a></li>
+            <li><a href="#feriado">Lançar feriado trabalhado</a></li>
+            <li><a href="#vencimento">Não perder o prazo das horas</a></li>
+            <li><a href="#simular">Simular antes de pedir folga</a></li>
+            <li><a href="#rh">Mandar o resumo ao RH</a></li>
           </ul>
         </div>
       </nav>
-    </div>
 
-    <!-- ==================== GUIAS ==================== -->
-    <section id="comecar" class="sh-section" aria-labelledby="titulo-comecar">
-      <div class="sh-box">
-        <div class="mn-topo">
-          <div>
-            <h2 id="titulo-comecar">Primeiros passos</h2>
-            <p class="sh-sub">Abra o app, escolha sua regra e informe as horas que você já tem.</p>
-          </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
-          </div>
-        </div>
+      <!-- ==================== GUIAS ==================== -->
+      <div class="mn-secoes">
+        <section id="comecar" class="mn-secao" aria-labelledby="titulo-comecar">
+        <h2 id="titulo-comecar">Primeiros passos</h2>
+        <p class="mn-frase">Abra o app, escolha sua regra e informe as horas que você já tem.</p>
         <div class="mn-guia" data-tela="cel" data-titulo="Primeiros passos" data-frase="Abra o app, escolha sua regra e informe as horas que você já tem.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Primeiros passos: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Primeiros passos: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Toque em Testar sem criar conta. Para guardar na nuvem, use Criar conta e confirme o e-mail; o resto é igual.</span>
-                <span class="mn-quadro" style="--x:50%;--y:67.15%;--w:85.13%;--h:5.21%"><img src="./img/comecar-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Toque em Testar sem criar conta. Ou em Criar conta, para guardar na internet.</span>
+                <span class="mn-quadro" data-foco="50 51.5" style="--x:50%;--y:67.15%;--w:85.13%;--h:5.21%"><img src="./img/comecar-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Escolha seu sindicato ou regra e toque em Usar esta regra. Na dúvida, deixe Não sei ainda e mude depois.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:79.15%;--y:95.73%;--w:32.99%;--h:5.21%"><img src="./img/comecar-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">Escolha sua regra e toque em Usar esta regra. Na dúvida, deixe Não sei ainda e mude depois.</span>
+                <span class="mn-quadro" data-seta="esquerda" style="--x:79.15%;--y:95.73%;--w:32.99%;--h:5.21%"><img src="./img/comecar-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Já tem horas na empresa? Toque em Informar saldo anterior. Se está começando do zero, pule para o último passo.</span>
+                <span class="mn-texto">Já tem horas na empresa? Toque em Informar saldo anterior. Se não tem, vá para o passo 6.</span>
                 <span class="mn-quadro" data-seta="baixo" style="--x:50%;--y:53.74%;--w:82.05%;--h:5.21%"><img src="./img/comecar-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
@@ -246,32 +180,32 @@
               </li>
               <li>
                 <span class="mn-texto">Pronto. Seu saldo aparece no alto da tela e muda a cada lançamento.</span>
-                <span class="mn-quadro"><img src="./img/comecar-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-quadro" data-foco="50 20"><img src="./img/comecar-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/comecar.mp4" data-duracao="48" data-legenda="./video/comecar.vtt" aria-label="Ver o vídeo: Primeiros passos"><img src="./video/comecar.webp" width="720" height="1280" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>48 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/comecar.mp4" data-duracao="48" data-legenda="./video/comecar.vtt" data-capa="./video/comecar.webp" data-nome="Vídeo: Primeiros passos">Ver o vídeo (48 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Primeiros passos" data-frase="Abra o app, escolha sua regra e informe as horas que você já tem.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Primeiros passos: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Primeiros passos: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Clique em Testar sem criar conta. Para guardar na nuvem, use Criar conta e confirme o e-mail; o resto é igual.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:67.38%;--w:31.41%;--h:4.75%"><img src="./img/pc/comecar-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Clique em Testar sem criar conta. Ou em Criar conta, para guardar na internet.</span>
+                <span class="mn-quadro" data-seta="direita" data-foco="50 52 700" style="--x:50%;--y:67.38%;--w:31.41%;--h:4.75%"><img src="./img/pc/comecar-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
                 <span class="mn-texto">Escolha sua regra e clique em Usar esta regra. Na dúvida, deixe Não sei ainda: dá para mudar depois.</span>
                 <span class="mn-quadro" data-seta="direita" data-foco="50 55" style="--x:62.08%;--y:63.19%;--w:10.05%;--h:5.5%"><img src="./img/pc/comecar-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Já tem horas na empresa? Clique em Informar saldo anterior. Se está começando do zero, pule para o último passo.</span>
+                <span class="mn-texto">Já tem horas na empresa? Clique em Informar saldo anterior. Se não tem, vá para o passo 6.</span>
                 <span class="mn-quadro" data-seta="baixo" data-foco="62 40" style="--x:64.81%;--y:51.38%;--w:9.67%;--h:6.25%"><img src="./img/pc/comecar-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
@@ -290,28 +224,18 @@
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/comecar.mp4" data-duracao="52" data-legenda="./video/pc/comecar.vtt" aria-label="Ver o vídeo: Primeiros passos"><img src="./video/pc/comecar.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>52 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/pc/comecar.mp4" data-duracao="52" data-legenda="./video/pc/comecar.vtt" data-capa="./video/pc/comecar.webp" data-nome="Vídeo: Primeiros passos">Ver o vídeo (52 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-      </div>
-    </section>
+        </section>
 
-    <section id="aviso" class="sh-section" aria-labelledby="titulo-aviso">
-      <div class="sh-box">
-        <div class="mn-topo">
-          <div>
-            <h2 id="titulo-aviso"><span class="so-cel">Receber aviso no celular</span><span class="so-pc">Receber aviso no computador</span></h2>
-            <p class="sh-sub"><span class="so-cel">O celular avisa antes de suas horas vencerem. Precisa de conta. No iPhone, só funciona com o app na tela de início.</span><span class="so-pc">O computador avisa antes de suas horas vencerem. Precisa de conta, e o navegador tem de estar aberto para o aviso chegar.</span></p>
-          </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
-          </div>
-        </div>
+        <section id="aviso" class="mn-secao" aria-labelledby="titulo-aviso">
+        <h2 id="titulo-aviso"><span class="so-cel">Receber aviso no celular</span><span class="so-pc">Receber aviso no computador</span></h2>
+        <p class="mn-frase"><span class="so-cel">O celular avisa antes de suas horas vencerem. Precisa de conta. No iPhone, só funciona com o app na tela de início.</span><span class="so-pc">O computador avisa antes de suas horas vencerem. Precisa de conta, e o navegador tem de estar aberto para o aviso chegar.</span></p>
         <div class="mn-guia" data-tela="cel" data-titulo="Receber aviso no celular" data-frase="O celular avisa antes de suas horas vencerem. Precisa de conta. No iPhone, só funciona com o app na tela de início.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Receber aviso no celular: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Receber aviso no celular: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -321,31 +245,35 @@
               </li>
               <li>
                 <span class="mn-texto">Toque em Instalar no celular. No Android, se o Chrome abrir uma janela, confirme em Instalar.</span>
-                <span class="mn-quadro" style="--x:50%;--y:68.96%;--w:99.49%;--h:5.21%"><img src="./img/aviso-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-quadro" style="--x:50%;--y:68.96%;--w:99.49%;--h:5.21%"><img src="./img/aviso-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">No iPhone, use o Safari: Compartilhar e Adicionar à Tela de Início. No Android sem janela: três pontinhos do Chrome, Instalar.</span>
-                <span class="mn-quadro"><img src="./img/aviso-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">No iPhone, abra no Safari. Toque em Compartilhar e em Adicionar à Tela de Início.</span>
+                <span class="mn-quadro" data-foco="50 84"><img src="./img/aviso-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">No Android, se a janela não abriu, toque nos três pontinhos do Chrome, acima do app. Depois, em Adicionar à tela inicial ou Instalar app.</span>
+                <span class="mn-quadro" data-foco="50 10"><img src="./img/aviso-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
                 <span class="mn-texto">Abra o app pelo ícone novo e entre na conta, se pedir. No menu, toque em Avisar antes de vencer.</span>
-                <span class="mn-quadro" style="--x:50%;--y:74.17%;--w:99.49%;--h:5.21%"><img src="./img/aviso-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-quadro" style="--x:50%;--y:74.17%;--w:99.49%;--h:5.21%"><img src="./img/aviso-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">Permita as notificações quando o celular perguntar. O aviso chega 15 e 3 dias antes e mostra só a data.</span>
-                <span class="mn-quadro"><img src="./img/aviso-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">Permita as notificações quando o celular perguntar. O aviso chega 15 e 3 dias antes.</span>
+                <span class="mn-quadro" data-foco="50 88"><img src="./img/aviso-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/aviso.mp4" data-duracao="44" data-legenda="./video/aviso.vtt" aria-label="Ver o vídeo: Receber aviso no celular"><img src="./video/aviso.webp" width="720" height="1280" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>44 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/aviso.mp4" data-duracao="44" data-legenda="./video/aviso.vtt" data-capa="./video/aviso.webp" data-nome="Vídeo: Receber aviso no celular">Ver o vídeo (44 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Receber aviso no computador" data-frase="O computador avisa antes de suas horas vencerem. Precisa de conta, e o navegador tem de estar aberto para o aviso chegar.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Receber aviso no computador: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Receber aviso no computador: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -355,7 +283,7 @@
               </li>
               <li>
                 <span class="mn-texto">No menu, clique em Avisar antes de vencer, o item com o sino.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:81.88%;--y:60.31%;--w:19.84%;--h:4.25%"><img src="./img/pc/aviso-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-quadro" data-seta="esquerda" style="--x:81.88%;--y:60.31%;--w:19.84%;--h:4.25%"><img src="./img/pc/aviso-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
                 <span class="mn-texto">Clique em Permitir quando o navegador perguntar. A confirmação aparece embaixo, à direita.</span>
@@ -363,125 +291,105 @@
               </li>
               <li>
                 <span class="mn-texto">O menu mostra Ligado. O aviso chega 15 e 3 dias antes e mostra só a data. Para desligar, clique de novo.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:81.88%;--y:60.31%;--w:19.84%;--h:4.25%"><img src="./img/pc/aviso-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-quadro" data-seta="esquerda" style="--x:81.88%;--y:60.31%;--w:19.84%;--h:4.25%"><img src="./img/pc/aviso-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/aviso.mp4" data-duracao="40" data-legenda="./video/pc/aviso.vtt" aria-label="Ver o vídeo: Receber aviso no computador"><img src="./video/pc/aviso.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>40 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/pc/aviso.mp4" data-duracao="40" data-legenda="./video/pc/aviso.vtt" data-capa="./video/pc/aviso.webp" data-nome="Vídeo: Receber aviso no computador">Ver o vídeo (40 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-      </div>
-    </section>
+        </section>
 
-    <section id="hora-extra" class="sh-section" aria-labelledby="titulo-hora-extra">
-      <div class="sh-box">
-        <div class="mn-topo">
-          <div>
-            <h2 id="titulo-hora-extra">Lançar uma hora extra</h2>
-            <p class="sh-sub">Anote o tempo que você fez a mais e confira quanto entra no banco.</p>
-          </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
-          </div>
-        </div>
-        <div class="mn-guia" data-tela="cel" data-titulo="Lançar uma hora extra" data-frase="Anote o tempo que você fez a mais e confira quanto entra no banco.">
+        <section id="hora-extra" class="mn-secao" aria-labelledby="titulo-hora-extra">
+        <h2 id="titulo-hora-extra">Lançar uma hora extra</h2>
+        <p class="mn-frase">Anote o tempo que você fez a mais e confira quanto entra no saldo.</p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Lançar uma hora extra" data-frase="Anote o tempo que você fez a mais e confira quanto entra no saldo.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Lançar uma hora extra: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Lançar uma hora extra: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
                 <span class="mn-texto">Toque em Novo, na barra de baixo.</span>
-                <span class="mn-quadro" style="--x:50%;--y:95.25%;--w:19.39%;--h:6.66%"><img src="./img/hora-extra-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-quadro" style="--x:50%;--y:95.25%;--w:19.39%;--h:6.66%"><img src="./img/hora-extra-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
                 <span class="mn-texto">Toque em Ganhei horas.</span>
-                <span class="mn-quadro" style="--x:50%;--y:81.75%;--w:91.28%;--h:9.24%"><img src="./img/hora-extra-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-quadro" style="--x:50%;--y:81.75%;--w:91.28%;--h:9.24%"><img src="./img/hora-extra-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque no tempo que você fez a mais, como 2h. Para outro tempo, digite as horas e os minutos.</span>
-                <span class="mn-quadro" style="--x:50%;--y:62.44%;--w:17.02%;--h:5.21%"><img src="./img/hora-extra-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">A data já vem com o dia de hoje; troque, se foi outro. Toque no tempo que você fez a mais, como 2h, ou digite.</span>
+                <span class="mn-quadro" data-foco="50 49" style="--x:50%;--y:62.44%;--w:17.02%;--h:5.21%"><img src="./img/hora-extra-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Confira a conta. O app já aplica a regra que você escolheu: aqui, 2 horas viram 3 horas no banco.</span>
-                <span class="mn-quadro" style="--x:50%;--y:80.21%;--w:83.59%;--h:4.03%"><img src="./img/hora-extra-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Confira quanto vai entrar no saldo. Logo abaixo, aparece a data em que essas horas vencem.</span>
+                <span class="mn-quadro" style="--x:50%;--y:80.21%;--w:83.59%;--h:4.03%"><img src="./img/hora-extra-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque em Salvar. A data já vem com o dia de hoje; se foi outro dia, troque antes.</span>
-                <span class="mn-quadro" style="--x:50%;--y:95.62%;--w:91.28%;--h:5.45%"><img src="./img/hora-extra-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">Toque em Salvar.</span>
+                <span class="mn-quadro" style="--x:50%;--y:95.62%;--w:91.28%;--h:5.45%"><img src="./img/hora-extra-5.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
                 <span class="mn-texto">A hora extra entra na lista e o saldo aumenta. Toque nela quando quiser corrigir ou apagar.</span>
-                <span class="mn-quadro"><img src="./img/hora-extra-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-quadro" data-foco="50 30"><img src="./img/hora-extra-6.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/hora-extra.mp4" data-duracao="35" data-legenda="./video/hora-extra.vtt" aria-label="Ver o vídeo: Lançar uma hora extra"><img src="./video/hora-extra.webp" width="720" height="1280" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>35 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/hora-extra.mp4?v=2" data-duracao="33" data-legenda="./video/hora-extra.vtt?v=2" data-capa="./video/hora-extra.webp?v=2" data-nome="Vídeo: Lançar uma hora extra">Ver o vídeo (33 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Lançar uma hora extra" data-frase="Anote o tempo que você fez a mais e confira quanto entra no banco.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Lançar uma hora extra" data-frase="Anote o tempo que você fez a mais e confira quanto entra no saldo.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Lançar uma hora extra: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Lançar uma hora extra: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
                 <span class="mn-texto">Clique em Novo, no alto da tela. No teclado, a tecla N faz o mesmo.</span>
-                <span class="mn-quadro" style="--x:76.24%;--y:4%;--w:6.28%;--h:4.5%"><img src="./img/pc/hora-extra-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-quadro" style="--x:78.11%;--y:5%;--w:7.84%;--h:5.63%"><img src="./img/pc/hora-extra-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
                 <span class="mn-texto">Clique em Ganhei horas.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:49.19%;--w:34.22%;--h:9.75%"><img src="./img/pc/hora-extra-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-quadro" data-seta="direita" data-foco="50 49 700" style="--x:50%;--y:48.98%;--w:42.77%;--h:12.19%"><img src="./img/pc/hora-extra-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
                 <span class="mn-texto">Clique no tempo que fez a mais, como 2h, ou digite. Se foi igual à última vez, use Repetir o último.</span>
-                <span class="mn-quadro" data-seta="baixo" style="--x:50%;--y:50.5%;--w:6.47%;--h:5.5%"><img src="./img/pc/hora-extra-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-quadro" data-seta="baixo" data-foco="50 45 700" style="--x:50%;--y:61.63%;--w:8.09%;--h:6.88%"><img src="./img/pc/hora-extra-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Confira a conta. O app já aplica a regra que você escolheu e mostra quanto entra no banco.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 62" style="--x:57.09%;--y:74.38%;--w:18%;--h:2%"><img src="./img/pc/hora-extra-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">Confira quanto vai entrar no saldo. O número aparece no botão Salvar.</span>
+                <span class="mn-quadro" data-seta="direita" data-foco="50 88 700" style="--x:50%;--y:88.06%;--w:42.77%;--h:7.19%"><img src="./img/pc/hora-extra-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
               <li>
                 <span class="mn-texto">Clique em Salvar. A data já vem com o dia de hoje; se foi outro dia, troque antes.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:89.25%;--w:34.22%;--h:5.75%"><img src="./img/pc/hora-extra-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+                <span class="mn-quadro" data-seta="direita" data-foco="50 68 700" style="--x:50%;--y:88.06%;--w:42.77%;--h:7.19%"><img src="./img/pc/hora-extra-5.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
               <li>
                 <span class="mn-texto">A hora extra entra na lista e o saldo aumenta. Clique nela quando quiser corrigir ou apagar.</span>
-                <span class="mn-quadro" data-foco="61.5 34"><img src="./img/pc/hora-extra-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-quadro" data-foco="26 30 700"><img src="./img/pc/hora-extra-6.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/hora-extra.mp4" data-duracao="36" data-legenda="./video/pc/hora-extra.vtt" aria-label="Ver o vídeo: Lançar uma hora extra"><img src="./video/pc/hora-extra.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>36 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/pc/hora-extra.mp4?v=2" data-duracao="32" data-legenda="./video/pc/hora-extra.vtt?v=2" data-capa="./video/pc/hora-extra.webp?v=2" data-nome="Vídeo: Lançar uma hora extra">Ver o vídeo (32 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-      </div>
-    </section>
+        </section>
 
-    <section id="ponto" class="sh-section" aria-labelledby="titulo-ponto">
-      <div class="sh-box">
-        <div class="mn-topo">
-          <div>
-            <h2 id="titulo-ponto">Calcular pelo ponto</h2>
-            <p class="sh-sub">Informe a entrada e a saída, e o app calcula quanto passou da sua jornada.</p>
-          </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
-          </div>
-        </div>
+        <section id="ponto" class="mn-secao" aria-labelledby="titulo-ponto">
+        <h2 id="titulo-ponto">Calcular pelo ponto</h2>
+        <p class="mn-frase">Informe a entrada e a saída, e o app calcula quanto passou da sua jornada.</p>
         <div class="mn-guia" data-tela="cel" data-titulo="Calcular pelo ponto" data-frase="Informe a entrada e a saída, e o app calcula quanto passou da sua jornada.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Calcular pelo ponto: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Calcular pelo ponto: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -495,7 +403,7 @@
               </li>
               <li>
                 <span class="mn-texto">Preencha a entrada e a saída. Se está saindo agora, toque em Saí agora. Depois escolha o intervalo.</span>
-                <span class="mn-quadro" style="--x:50%;--y:75.18%;--w:83.59%;--h:5.21%"><img src="./img/ponto-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-quadro" data-foco="50 80" style="--x:50%;--y:75.18%;--w:83.59%;--h:5.21%"><img src="./img/ponto-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
                 <span class="mn-texto">Marque O dia inteiro para descontar sua jornada, ou Só a hora extra. Depois toque em Aplicar duração calculada.</span>
@@ -507,19 +415,19 @@
               </li>
               <li>
                 <span class="mn-texto">A diferença do dia entra na lista e no saldo.</span>
-                <span class="mn-quadro"><img src="./img/ponto-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-quadro" data-foco="50 30"><img src="./img/ponto-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/ponto.mp4" data-duracao="48" data-legenda="./video/ponto.vtt" aria-label="Ver o vídeo: Calcular pelo ponto"><img src="./video/ponto.webp" width="720" height="1280" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>48 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/ponto.mp4" data-duracao="48" data-legenda="./video/ponto.vtt" data-capa="./video/ponto.webp" data-nome="Vídeo: Calcular pelo ponto">Ver o vídeo (48 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Calcular pelo ponto" data-frase="Informe a entrada e a saída, e o app calcula quanto passou da sua jornada.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Calcular pelo ponto: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Calcular pelo ponto: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -545,34 +453,24 @@
               </li>
               <li>
                 <span class="mn-texto">A diferença do dia entra na lista e no saldo.</span>
-                <span class="mn-quadro" data-foco="61.5 34"><img src="./img/pc/ponto-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-quadro" data-foco="32 30 700"><img src="./img/pc/ponto-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/ponto.mp4" data-duracao="52" data-legenda="./video/pc/ponto.vtt" aria-label="Ver o vídeo: Calcular pelo ponto"><img src="./video/pc/ponto.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>52 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/pc/ponto.mp4" data-duracao="52" data-legenda="./video/pc/ponto.vtt" data-capa="./video/pc/ponto.webp" data-nome="Vídeo: Calcular pelo ponto">Ver o vídeo (52 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-      </div>
-    </section>
+        </section>
 
-    <section id="folga" class="sh-section" aria-labelledby="titulo-folga">
-      <div class="sh-box">
-        <div class="mn-topo">
-          <div>
-            <h2 id="titulo-folga">Registrar uma folga</h2>
-            <p class="sh-sub">Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.</p>
-          </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
-          </div>
-        </div>
+        <section id="folga" class="mn-secao" aria-labelledby="titulo-folga">
+        <h2 id="titulo-folga">Registrar uma folga</h2>
+        <p class="mn-frase">Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.</p>
         <div class="mn-guia" data-tela="cel" data-titulo="Registrar uma folga" data-frase="Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Registrar uma folga: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Registrar uma folga: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -598,19 +496,19 @@
               </li>
               <li>
                 <span class="mn-texto">A folga fica como prevista. Depois de tirar, toque nela e em Marcar como Realizado: só aí o saldo atual desconta.</span>
-                <span class="mn-quadro"><img src="./img/folga-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-quadro" data-foco="50 34"><img src="./img/folga-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/folga.mp4" data-duracao="42" data-legenda="./video/folga.vtt" aria-label="Ver o vídeo: Registrar uma folga"><img src="./video/folga.webp" width="720" height="1280" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>42 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/folga.mp4" data-duracao="42" data-legenda="./video/folga.vtt" data-capa="./video/folga.webp" data-nome="Vídeo: Registrar uma folga">Ver o vídeo (42 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Registrar uma folga" data-frase="Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Registrar uma folga: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Registrar uma folga: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -636,34 +534,24 @@
               </li>
               <li>
                 <span class="mn-texto">A folga fica como prevista. Depois de tirar, clique nela e em Marcar como Realizado: só aí o saldo atual desconta.</span>
-                <span class="mn-quadro" data-foco="61.5 34"><img src="./img/pc/folga-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-quadro" data-foco="32 30 700"><img src="./img/pc/folga-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/folga.mp4" data-duracao="43" data-legenda="./video/pc/folga.vtt" aria-label="Ver o vídeo: Registrar uma folga"><img src="./video/pc/folga.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>43 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/pc/folga.mp4" data-duracao="43" data-legenda="./video/pc/folga.vtt" data-capa="./video/pc/folga.webp" data-nome="Vídeo: Registrar uma folga">Ver o vídeo (43 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-      </div>
-    </section>
+        </section>
 
-    <section id="feriado" class="sh-section" aria-labelledby="titulo-feriado">
-      <div class="sh-box">
-        <div class="mn-topo">
-          <div>
-            <h2 id="titulo-feriado">Lançar feriado trabalhado</h2>
-            <p class="sh-sub"><span class="so-cel">Os feriados de dia útil dos últimos 45 dias entram com um toque. Os outros estão na lista, em + Lançar.</span><span class="so-pc">Os feriados de dia útil dos últimos 45 dias entram com um clique. Os outros estão na lista, em + Lançar.</span></p>
-          </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
-          </div>
-        </div>
-        <div class="mn-guia" data-tela="cel" data-titulo="Lançar feriado trabalhado" data-frase="Os feriados de dia útil dos últimos 45 dias entram com um toque. Os outros estão na lista, em + Lançar.">
+        <section id="feriado" class="mn-secao" aria-labelledby="titulo-feriado">
+        <h2 id="titulo-feriado">Lançar feriado trabalhado</h2>
+        <p class="mn-frase"><span class="so-cel">Trabalhou num feriado recente? Ele entra com um toque. Os outros estão na lista, em + Lançar.</span><span class="so-pc">Trabalhou num feriado recente? Ele entra com um clique. Os outros estão na lista, em + Lançar.</span></p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Lançar feriado trabalhado" data-frase="Trabalhou num feriado recente? Ele entra com um toque. Os outros estão na lista, em + Lançar.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Lançar feriado trabalhado: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Lançar feriado trabalhado: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -676,24 +564,28 @@
                 <span class="mn-quadro" style="--x:81.54%;--y:50.95%;--w:21.54%;--h:5.21%"><img src="./img/feriado-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">O feriado foi lançado. Errou? Toque em Desfazer. Se está certo, feche no X.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:89.74%;--y:13.93%;--w:11.79%;--h:5.45%"><img src="./img/feriado-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">O feriado foi lançado. Errou? Toque em Desfazer, embaixo. O aviso fica poucos segundos.</span>
+                <span class="mn-quadro" style="--x:82.4%;--y:86.7%;--w:19.7%;--h:4.3%"><img src="./img/feriado-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Está certo? Feche no X, no alto.</span>
+                <span class="mn-quadro" data-seta="esquerda" style="--x:89.74%;--y:13.93%;--w:11.79%;--h:5.45%"><img src="./img/feriado-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
                 <span class="mn-texto">O feriado aparece na lista e as horas já estão no saldo.</span>
-                <span class="mn-quadro"><img src="./img/feriado-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-quadro" data-foco="50 30"><img src="./img/feriado-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/feriado.mp4" data-duracao="27" data-legenda="./video/feriado.vtt" aria-label="Ver o vídeo: Lançar feriado trabalhado"><img src="./video/feriado.webp" width="720" height="1280" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>27 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/feriado.mp4" data-duracao="27" data-legenda="./video/feriado.vtt" data-capa="./video/feriado.webp" data-nome="Vídeo: Lançar feriado trabalhado">Ver o vídeo (27 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Lançar feriado trabalhado" data-frase="Os feriados de dia útil dos últimos 45 dias entram com um clique. Os outros estão na lista, em + Lançar.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Lançar feriado trabalhado" data-frase="Trabalhou num feriado recente? Ele entra com um clique. Os outros estão na lista, em + Lançar.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Lançar feriado trabalhado: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Lançar feriado trabalhado: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -706,39 +598,33 @@
                 <span class="mn-quadro" data-seta="direita" data-foco="50 48" style="--x:62.81%;--y:52.38%;--w:6.56%;--h:5.5%"><img src="./img/pc/feriado-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">O feriado foi lançado. Errou? Clique em Desfazer. Se está certo, feche no X.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 20" style="--x:65.39%;--y:11.44%;--w:3.44%;--h:5.5%"><img src="./img/pc/feriado-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-texto">O feriado foi lançado. Errou? Clique em Desfazer, embaixo, à direita. O aviso fica poucos segundos.</span>
+                <span class="mn-quadro" style="--x:94.2%;--y:93.75%;--w:5.94%;--h:4.5%"><img src="./img/pc/feriado-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Está certo? Feche no X, no alto.</span>
+                <span class="mn-quadro" data-seta="direita" data-foco="50 20" style="--x:65.39%;--y:11.44%;--w:3.44%;--h:5.5%"><img src="./img/pc/feriado-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
               <li>
                 <span class="mn-texto">O feriado aparece na lista e as horas já estão no saldo.</span>
-                <span class="mn-quadro" data-foco="61.5 34"><img src="./img/pc/feriado-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-quadro" data-foco="32 30 700"><img src="./img/pc/feriado-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/feriado.mp4" data-duracao="31" data-legenda="./video/pc/feriado.vtt" aria-label="Ver o vídeo: Lançar feriado trabalhado"><img src="./video/pc/feriado.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>31 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/pc/feriado.mp4" data-duracao="31" data-legenda="./video/pc/feriado.vtt" data-capa="./video/pc/feriado.webp" data-nome="Vídeo: Lançar feriado trabalhado">Ver o vídeo (31 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-      </div>
-    </section>
+        </section>
 
-    <section id="vencimento" class="sh-section" aria-labelledby="titulo-vencimento">
-      <div class="sh-box">
-        <div class="mn-topo">
-          <div>
-            <h2 id="titulo-vencimento">Não perder o prazo das horas</h2>
-            <p class="sh-sub">Veja quais horas estão perto de vencer e marque uma folga para usá-las.</p>
-          </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
-          </div>
-        </div>
+        <section id="vencimento" class="mn-secao" aria-labelledby="titulo-vencimento">
+        <h2 id="titulo-vencimento">Não perder o prazo das horas</h2>
+        <p class="mn-frase">Veja quais horas estão perto de vencer e marque uma folga para usá-las.</p>
         <div class="mn-guia" data-tela="cel" data-titulo="Não perder o prazo das horas" data-frase="Veja quais horas estão perto de vencer e marque uma folga para usá-las.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Não perder o prazo das horas: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Não perder o prazo das horas: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -748,7 +634,7 @@
               </li>
               <li>
                 <span class="mn-texto">A lista mostra só as horas que vão vencer. Toque em Agendar folga com essas horas.</span>
-                <span class="mn-quadro" data-seta="baixo" style="--x:50%;--y:29.93%;--w:84.1%;--h:5.21%"><img src="./img/vencimento-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-quadro" data-seta="baixo" data-foco="50 40" style="--x:50%;--y:29.93%;--w:84.1%;--h:5.21%"><img src="./img/vencimento-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
                 <span class="mn-texto">A data e as horas já vêm preenchidas. Pode trocar a data, sem passar do prazo.</span>
@@ -760,19 +646,19 @@
               </li>
               <li>
                 <span class="mn-texto">A folga fica prevista e o alerta some. Se um prazo passar, as horas continuam no saldo, marcadas como vencidas.</span>
-                <span class="mn-quadro"><img src="./img/vencimento-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-quadro" data-foco="50 34"><img src="./img/vencimento-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/vencimento.mp4" data-duracao="38" data-legenda="./video/vencimento.vtt" aria-label="Ver o vídeo: Não perder o prazo das horas"><img src="./video/vencimento.webp" width="720" height="1280" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>38 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/vencimento.mp4" data-duracao="38" data-legenda="./video/vencimento.vtt" data-capa="./video/vencimento.webp" data-nome="Vídeo: Não perder o prazo das horas">Ver o vídeo (38 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Não perder o prazo das horas" data-frase="Veja quais horas estão perto de vencer e marque uma folga para usá-las.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Não perder o prazo das horas: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Não perder o prazo das horas: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -782,7 +668,7 @@
               </li>
               <li>
                 <span class="mn-texto">A lista mostra só as horas que vão vencer. Clique em Agendar folga com essas horas.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:23.68%;--y:36.75%;--w:27.83%;--h:5.5%"><img src="./img/pc/vencimento-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-quadro" data-seta="esquerda" data-foco="32 30 700" style="--x:23.68%;--y:36.75%;--w:27.83%;--h:5.5%"><img src="./img/pc/vencimento-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
                 <span class="mn-texto">A data e as horas já vêm preenchidas. Pode trocar a data, sem passar do prazo.</span>
@@ -794,34 +680,24 @@
               </li>
               <li>
                 <span class="mn-texto">A folga fica prevista e o alerta some. Se um prazo passar, as horas continuam no saldo, marcadas como vencidas.</span>
-                <span class="mn-quadro" data-foco="24 32"><img src="./img/pc/vencimento-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+                <span class="mn-quadro" data-foco="32 30 700"><img src="./img/pc/vencimento-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/vencimento.mp4" data-duracao="45" data-legenda="./video/pc/vencimento.vtt" aria-label="Ver o vídeo: Não perder o prazo das horas"><img src="./video/pc/vencimento.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>45 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/pc/vencimento.mp4" data-duracao="45" data-legenda="./video/pc/vencimento.vtt" data-capa="./video/pc/vencimento.webp" data-nome="Vídeo: Não perder o prazo das horas">Ver o vídeo (45 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-      </div>
-    </section>
+        </section>
 
-    <section id="simular" class="sh-section" aria-labelledby="titulo-simular">
-      <div class="sh-box">
-        <div class="mn-topo">
-          <div>
-            <h2 id="titulo-simular">Simular antes de pedir folga</h2>
-            <p class="sh-sub">Veja como fica o saldo antes de combinar a folga. Simular não muda nada nos seus lançamentos.</p>
-          </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
-          </div>
-        </div>
-        <div class="mn-guia" data-tela="cel" data-titulo="Simular antes de pedir folga" data-frase="Veja como fica o saldo antes de combinar a folga. Simular não muda nada nos seus lançamentos.">
+        <section id="simular" class="mn-secao" aria-labelledby="titulo-simular">
+        <h2 id="titulo-simular">Simular antes de pedir folga</h2>
+        <p class="mn-frase">Veja como fica o saldo antes de combinar a folga. Simular não muda nada do que você anotou.</p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Simular antes de pedir folga" data-frase="Veja como fica o saldo antes de combinar a folga. Simular não muda nada do que você anotou.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Simular antes de pedir folga: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Simular antes de pedir folga: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -847,19 +723,19 @@
               </li>
               <li>
                 <span class="mn-texto">O formulário abre preenchido. A folga só é gravada quando você toca em Registrar folga.</span>
-                <span class="mn-quadro"><img src="./img/simular-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-quadro" data-foco="50 100"><img src="./img/simular-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/simular.mp4" data-duracao="35" data-legenda="./video/simular.vtt" aria-label="Ver o vídeo: Simular antes de pedir folga"><img src="./video/simular.webp" width="720" height="1280" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>35 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/simular.mp4" data-duracao="35" data-legenda="./video/simular.vtt" data-capa="./video/simular.webp" data-nome="Vídeo: Simular antes de pedir folga">Ver o vídeo (35 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Simular antes de pedir folga" data-frase="Veja como fica o saldo antes de combinar a folga. Simular não muda nada nos seus lançamentos.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Simular antes de pedir folga" data-frase="Veja como fica o saldo antes de combinar a folga. Simular não muda nada do que você anotou.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Simular antes de pedir folga: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Simular antes de pedir folga: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -869,7 +745,7 @@
               </li>
               <li>
                 <span class="mn-texto">Arraste para escolher o tempo de folga, de meio dia a 15 dias.</span>
-                <span class="mn-quadro" data-seta="baixo" style="--x:29.41%;--y:29.75%;--w:39.3%;--h:5.5%"><img src="./img/pc/simular-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-quadro" data-seta="baixo" data-foco="29.4 30 700" style="--x:29.41%;--y:29.75%;--w:39.3%;--h:5.5%"><img src="./img/pc/simular-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
                 <span class="mn-texto">Se já tem um dia em mente, escolha a data. Pode deixar em branco.</span>
@@ -885,34 +761,24 @@
               </li>
               <li>
                 <span class="mn-texto">O formulário abre preenchido. A folga só é gravada quando você clica em Registrar folga.</span>
-                <span class="mn-quadro" data-foco="50 50"><img src="./img/pc/simular-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-quadro" data-foco="50 66 700"><img src="./img/pc/simular-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/simular.mp4" data-duracao="39" data-legenda="./video/pc/simular.vtt" aria-label="Ver o vídeo: Simular antes de pedir folga"><img src="./video/pc/simular.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>39 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/pc/simular.mp4" data-duracao="39" data-legenda="./video/pc/simular.vtt" data-capa="./video/pc/simular.webp" data-nome="Vídeo: Simular antes de pedir folga">Ver o vídeo (39 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-      </div>
-    </section>
+        </section>
 
-    <section id="rh" class="sh-section" aria-labelledby="titulo-rh">
-      <div class="sh-box">
-        <div class="mn-topo">
-          <div>
-            <h2 id="titulo-rh">Mandar o resumo ao RH</h2>
-            <p class="sh-sub">Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.</p>
-          </div>
-          <div class="mn-troca" role="group" aria-label="Ver as telas de">
-            <button type="button" data-ir="cel" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" /><path stroke-linecap="round" d="M11 18h2" /></svg>Celular</button>
-            <button type="button" data-ir="pc" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>Computador</button>
-          </div>
-        </div>
+        <section id="rh" class="mn-secao" aria-labelledby="titulo-rh">
+        <h2 id="titulo-rh">Mandar o resumo ao RH</h2>
+        <p class="mn-frase">Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.</p>
         <div class="mn-guia" data-tela="cel" data-titulo="Mandar o resumo ao RH" data-frase="Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Mandar o resumo ao RH: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Mandar o resumo ao RH: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -922,7 +788,7 @@
               </li>
               <li>
                 <span class="mn-texto">Escolha WhatsApp ou E-mail. O texto já vem com seu saldo e as folgas previstas.</span>
-                <span class="mn-quadro" style="--x:27.31%;--y:49.05%;--w:45.38%;--h:5.21%"><img src="./img/rh-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-quadro" data-foco="50 60" style="--x:27.31%;--y:49.05%;--w:45.38%;--h:5.21%"><img src="./img/rh-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
                 <span class="mn-texto">Leia, ajuste o que quiser e toque em Copiar. Ou toque em Abrir WhatsApp e envie por lá.</span>
@@ -934,23 +800,23 @@
               </li>
               <li>
                 <span class="mn-texto">Toque em Baixar PDF. Para deixar as folgas previstas de fora, escolha Só RH antes.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:28.85%;--y:56.82%;--w:40.26%;--h:5.21%"><img src="./img/rh-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-quadro" data-seta="direita" data-foco="50 47" style="--x:28.85%;--y:56.82%;--w:40.26%;--h:5.21%"><img src="./img/rh-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
                 <span class="mn-texto">O PDF fica nos downloads do celular. Anexe ao e-mail ou à conversa com o RH.</span>
-                <span class="mn-quadro"><img src="./img/rh-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-quadro" data-foco="50 88"><img src="./img/rh-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/rh.mp4" data-duracao="37" data-legenda="./video/rh.vtt" aria-label="Ver o vídeo: Mandar o resumo ao RH"><img src="./video/rh.webp" width="720" height="1280" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>37 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/rh.mp4" data-duracao="37" data-legenda="./video/rh.vtt" data-capa="./video/rh.webp" data-nome="Vídeo: Mandar o resumo ao RH">Ver o vídeo (37 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Mandar o resumo ao RH" data-frase="Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Mandar o resumo ao RH: imagem interativa"></div>
+          <div class="mn-demo" role="group" aria-label="Mandar o resumo ao RH: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
@@ -960,11 +826,11 @@
               </li>
               <li>
                 <span class="mn-texto">Os textos para e-mail e WhatsApp já vêm prontos, com seu saldo e as folgas previstas. Clique no texto para ajustar.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="71.4 54" style="--x:71.41%;--y:68.45%;--w:37.66%;--h:46.41%"><img src="./img/pc/rh-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-quadro" data-seta="direita" data-foco="71.4 54 700" style="--x:71.41%;--y:68.45%;--w:37.66%;--h:46.41%"><img src="./img/pc/rh-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
                 <span class="mn-texto">Mais abaixo, clique em Copiar ou em Abrir WhatsApp. Para mandar por e-mail, use o quadro ao lado.</span>
-                <span class="mn-quadro" style="--x:61.84%;--y:90.63%;--w:18.52%;--h:5.5%"><img src="./img/pc/rh-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-quadro" data-foco="71.4 80 700" style="--x:61.84%;--y:90.63%;--w:18.52%;--h:5.5%"><img src="./img/pc/rh-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
                 <span class="mn-texto">Para mandar um relatório, clique em Exportar, no alto da tela. No teclado, a tecla E faz o mesmo.</span>
@@ -982,51 +848,34 @@
           </div>
           <div class="mn-video">
             <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/rh.mp4" data-duracao="36" data-legenda="./video/pc/rh.vtt" aria-label="Ver o vídeo: Mandar o resumo ao RH"><img src="./video/pc/rh.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" /><span aria-hidden="true"><svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></a>
-            <p>36 segundos, com narração e música. As legendas podem ser ligadas no vídeo.</p>
+            <a class="mn-capa" href="./video/pc/rh.mp4" data-duracao="36" data-legenda="./video/pc/rh.vtt" data-capa="./video/pc/rh.webp" data-nome="Vídeo: Mandar o resumo ao RH">Ver o vídeo (36 segundos)</a>
+            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
+        </section>
       </div>
-    </section>
-
-    <section class="sh-section">
-      <div class="sh-box">
-        <h2>Agora no app</h2>
-        <p class="sh-sub">Dá para testar sem criar conta. Se algo ficou sem resposta, veja também as <a href="../#faq" class="sh-link">dúvidas</a>.</p>
-        <div class="mn-fim">
-          <a href="../app.html" class="sh-btn sh-btn-main">Abrir o app</a>
-          <a href="../" class="sh-btn sh-btn-line">Voltar ao site</a>
-        </div>
-      </div>
-    </section>
+      <p class="mn-nota fraca peq">As horas e os nomes das telas são de exemplo.</p>
+    </div>
   </main>
 
   <!-- ==================== RODAPÉ ==================== -->
-  <footer class="sh-footer">
-    <div class="sh-box sh-foot">
-      <p>SaldoHoras <span id="footer-year">2026</span></p>
-      <div class="sh-foot-links">
-        <a href="../">Página inicial</a>
-        <a href="../#simulador">Simulador</a>
-        <a href="../#recursos">O que faz</a>
-        <a href="./" aria-current="page">Manuais</a>
-        <a href="../quando-vence/">Quando vence</a>
-        <a href="../#instalar">Instalar no celular</a>
-        <a href="../app.html?mode=login">Entrar no app</a>
+  <footer class="capa pe">
+    <div class="caixa">
+      <div class="vez">
+        <h2>Agora é a sua vez</h2>
+        <p>Se algo ficou sem resposta, veja as <a href="../#faq">dúvidas</a>.</p>
       </div>
+      <a class="bt bt-1 novo" href="../app.html?mode=guest">Experimentar sem criar conta</a>
+      <a class="bt bt-1 ja" href="../app.html">Abrir o app</a>
+      <div class="links">
+        <a href="../">Página inicial</a>
+        <a href="./" aria-current="page">Como usar</a>
+        <a href="../#faq">Dúvidas</a>
+        <button type="button" class="bt-3 tema">Usar tela escura</button>
+        <a href="../quando-vence/">Quando vencem as minhas horas?</a>
+      </div>
+      <p class="peq">SaldoHoras é uma anotação pessoal. Não substitui o ponto da empresa.</p>
     </div>
   </footer>
-
-  <!-- Botão Flutuante Voltar ao Topo -->
-  <button
-    id="btn-back-to-top"
-    type="button"
-    aria-label="Voltar ao topo"
-    class="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center opacity-0 pointer-events-none translate-y-3 transition-all duration-300 cursor-pointer"
-  >
-    <svg aria-hidden="true" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-    </svg>
-  </button>
 </body>
 </html>
