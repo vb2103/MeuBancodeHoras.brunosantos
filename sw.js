@@ -1,4 +1,4 @@
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.7.0';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 // Cada versão instalada é um conjunto fechado: os arquivos são baixados juntos na
@@ -12,7 +12,10 @@ const APP_SHELL_ASSETS = [
   './app.html',
   './manifest.json',
   './assets/landing.css?v=35',
-  './assets/app.css?v=42',
+  './assets/app.css?v=43',
+  './assets/simples.css?v=3',
+  './assets/simples-telas1.css?v=1',
+  './assets/simples-telas2.css?v=1',
   './assets/manuais.css?v=3',
   './assets/tailwind.css?v=31',
   './vendor/fonts/fonts.css?v=1',
@@ -31,6 +34,9 @@ const APP_SHELL_ASSETS = [
   './js/db.js',
   './js/security.js',
   './js/vendor-loader.js',
+  './js/telas.js',
+  './js/telas1.js',
+  './js/telas2.js',
   './js/ui-motion.js',
   './js/auth.js',
   './js/charts.js',

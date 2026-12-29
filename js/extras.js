@@ -2,7 +2,8 @@
 import { addDaysToISO, deriveUUID, formatDateBR, isValidISODate, isWeekendISO } from './config.js';
 import { computeOfflineHolidays } from './holidays.js';
 import { getOwnerName } from './messages.js';
-import { applyMultiplierToMinutes, computeChronologicalAndFIFO, formatHHMM, formatMultiplier, isHolidayEntry } from './time.js';
+import { applyMultiplierToMinutes, computeChronologicalAndFIFO, formatHHMM, isHolidayEntry } from './time.js';
+import { formatHourWorth } from './rules-catalog.js';
 
 export const MAX_COMPANY_MINUTES = 999 * 60 + 59;
 export const MAX_GOAL_DAYS = 60;
@@ -121,7 +122,7 @@ export function findDifferenceReasons({ entries, cycles, settings, dateISO, diff
   }
   const repeated = [...byContent.values()].filter((list) => list.length > 1).slice(0, 2);
   for (const list of repeated) {
-    add('repetido', list[0].minutes === gap, 'Lançamentos com as mesmas horas no mesmo dia. Veja se algum está repetido.', list);
+    add('repetido', list[0].minutes === gap, 'Tem horas iguais no mesmo dia. Veja se alguma está repetida.', list);
   }
 
   const seen = new Set(repeated.flat().map((entry) => entry.id));
@@ -129,17 +130,17 @@ export function findDifferenceReasons({ entries, cycles, settings, dateISO, diff
   sameValue.forEach((entry) => seen.add(entry.id));
   if (sameValue.length) {
     add('valor', true, sameValue.length === 1
-      ? 'Este lançamento tem o mesmo valor da diferença. Pode não estar no sistema da empresa.'
-      : 'Estes lançamentos têm o mesmo valor da diferença. Algum pode não estar no sistema da empresa.', sameValue);
+      ? 'Esta anotação tem o mesmo tamanho da diferença. Ela pode não estar no sistema da empresa.'
+      : 'Estas anotações têm o mesmo tamanho da diferença. Alguma pode não estar no sistema da empresa.', sameValue);
   }
 
   // Folga tirada que segue prevista deixa o saldo daqui maior; crédito feito que segue previsto, menor
   const late = until.filter((entry) => entry.status === 'planned' && entry.date < todayISO && (entry.type === 'debit') === appHasMore);
   if (late.length) {
     const what = late.length === 1
-      ? 'Este lançamento ainda está como previsto, mas a data já passou.'
-      : 'Estes lançamentos ainda estão como previstos, mas as datas já passaram.';
-    add('previsto', late.some((entry) => entry.minutes === gap), `${what} Se você ${appHasMore ? 'tirou a folga' : 'fez essas horas'}, marque como realizado.`, late);
+      ? 'Isto ainda está marcado para depois, mas o dia já passou.'
+      : 'Estas anotações ainda estão marcadas para depois, mas os dias já passaram.';
+    add('previsto', late.some((entry) => entry.minutes === gap), `${what} Se você ${appHasMore ? 'tirou a folga' : 'fez essas horas'}, abra e confirme.`, late);
   }
 
   const bonusOf = (entry) => entry.minutes - Math.round(Number(entry.workedMinutes ?? entry.minutes));
@@ -148,15 +149,15 @@ export function findDifferenceReasons({ entries, cycles, settings, dateISO, diff
     const total = credits.reduce((sum, entry) => sum + Math.max(0, bonusOf(entry)), 0);
     if (single.length) {
       const [entry] = single;
-      add('adicional', true, `Sem o adicional de ${formatMultiplier(entry.multiplier)}, este lançamento valeria ${formatHHMM(entry.workedMinutes)} em vez de ${formatHHMM(entry.minutes)}. É o tamanho da diferença.`, [entry]);
+      add('adicional', true, `Aqui 1 hora vale ${formatHourWorth(entry.multiplier)}. Se cada hora valesse 1 hora, seriam ${formatHHMM(entry.workedMinutes)} em vez de ${formatHHMM(entry.minutes)}. É o tamanho da diferença.`, [entry]);
     } else if (total === gap) {
-      add('adicional', true, `Os adicionais dos seus lançamentos somam ${formatHHMM(total)}, o tamanho da diferença. A empresa pode contar as horas sem adicional.`);
+      add('adicional', true, `O que a sua regra dá a mais soma ${formatHHMM(total)}, o tamanho da diferença. A empresa pode contar cada hora como 1 hora.`);
     }
   } else {
     const withRule = (entry) => applyMultiplierToMinutes(entry.minutes, isHolidayEntry(entry) ? settings.holidayMultiplier : settings.overtimeMultiplier);
     const entry = credits.find((item) => item.notes !== CARRIED_NOTE && ['holiday', 'overtime'].includes(item.category) && bonusOf(item) === 0 && withRule(item) - item.minutes === gap);
     if (entry) {
-      add('adicional', true, `Com o adicional da sua regra, este lançamento valeria ${formatHHMM(withRule(entry))} em vez de ${formatHHMM(entry.minutes)}. É o tamanho da diferença.`, [entry]);
+      add('adicional', true, `Pela sua regra, isto valeria ${formatHHMM(withRule(entry))} em vez de ${formatHHMM(entry.minutes)}. É o tamanho da diferença.`, [entry]);
     }
   }
 
@@ -165,7 +166,7 @@ export function findDifferenceReasons({ entries, cycles, settings, dateISO, diff
     const expired = chrono.filter((entry) => entry.type === 'credit' && entry.expiry && entry.expiry < dateISO && remainingMap.get(entry.id) > 0);
     const minutes = expired.reduce((sum, entry) => sum + remainingMap.get(entry.id), 0);
     if (minutes) {
-      add('vencidas', minutes === gap, `${formatHHMM(minutes)} já tinham vencido nessa data e continuam no seu saldo. A empresa pode ter tirado.`, expired.sort(recentFirst));
+      add('vencidas', minutes === gap, `${formatHHMM(minutes)} já tinham vencido nesse dia e continuam no seu saldo. A empresa pode ter tirado.`, expired.sort(recentFirst));
     }
   } else {
     const firstDate = until.at(-1)?.date || dateISO;
@@ -179,13 +180,13 @@ export function findDifferenceReasons({ entries, cycles, settings, dateISO, diff
       .slice(0, 2);
     if (holidays.length) {
       const names = holidays.map((day) => `${formatDateBR(day.date)} (${day.name})`).join(' e ');
-      add('feriado', false, `${names}: feriado em dia de semana, sem lançamento. Se você trabalhou, falta anotar.`);
+      add('feriado', false, `${names}: feriado em dia de semana, sem nada anotado. Se você trabalhou, falta anotar.`);
     }
   }
 
   const recent = lastMatch ? suspects.filter((entry) => !seen.has(entry.id) && Date.parse(entry.createdAt || '') > lastMatch.em) : [];
   if (recent.length) {
-    add('novos', false, `Lançado depois da conferência de ${formatDateBR(lastMatch.data)}, que tinha batido.`, recent);
+    add('novos', false, `Anotado depois de ${formatDateBR(lastMatch.data)}, quando os dois saldos bateram.`, recent);
   }
   return reasons.sort((a, b) => Number(b.exact) - Number(a.exact));
 }
@@ -194,9 +195,9 @@ export function buildCheckMessage({ dateISO, companyMinutes, appMinutes, setting
   const owner = getOwnerName(settings);
   return `Olá, tudo bem?
 
-Conferi o meu banco de horas em ${formatDateBR(dateISO)}. No meu controle o saldo é ${formatHHMM(appMinutes, true)} e no sistema da empresa aparece ${formatHHMM(companyMinutes, true)}, uma diferença de ${formatHHMM(Math.abs(appMinutes - companyMinutes))}.
+Conferi o meu banco de horas em ${formatDateBR(dateISO)}. Pelas minhas anotações o saldo é ${formatHHMM(appMinutes, true)} e no sistema da empresa aparece ${formatHHMM(companyMinutes, true)}, uma diferença de ${formatHHMM(Math.abs(appMinutes - companyMinutes))}.
 
-Pode me enviar os lançamentos desse período para eu comparar com os meus, por favor?${owner ? `\n\n${owner}` : ''}`;
+Pode me enviar a lista de horas desse período para eu comparar com a minha, por favor?${owner ? `\n\n${owner}` : ''}`;
 }
 
 // ==================== META DE FOLGA ====================

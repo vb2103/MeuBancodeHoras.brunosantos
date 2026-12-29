@@ -205,10 +205,10 @@ test('lixeira: mostra só o que muda, e a mudança de horas aparece mesmo com os
   assert.deepEqual(listChanges(now, back, (m) => formatHHMM(m)), [
     { label: 'Horas', now: '02:00', back: '01:30' },
     { label: 'Horas trabalhadas', now: '02:00', back: '01:00' },
-    { label: 'Multiplicador', now: '1,0x', back: '1,5x' },
-    { label: 'Observação', now: 'vazio', back: 'projeto' }
+    { label: 'Quanto vale cada hora', now: '1 hora', back: '1h30' },
+    { label: 'Observação', now: 'nada', back: 'projeto' }
   ]);
-  assert.deepEqual(listChanges(now, back, () => '••:••').map((f) => f.label), ['Horas', 'Horas trabalhadas', 'Multiplicador', 'Observação']);
+  assert.deepEqual(listChanges(now, back, () => '••:••').map((f) => f.label), ['Horas', 'Horas trabalhadas', 'Quanto vale cada hora', 'Observação']);
   assert.deepEqual(listChanges(now, entryOf(1, { minutes: 60, worked_minutes: 60 }), (m) => formatHHMM(m)).map((f) => f.label), ['Horas']);
 });
 

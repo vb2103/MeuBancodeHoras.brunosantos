@@ -1,3 +1,5 @@
+import { applyMultiplierToMinutes, formatHHMM } from './time.js';
+
 /**
  * Catálogo de referência para Sindicatos / CCTs e Ramos da Empresa (Brasil).
  * Os parâmetros sugeridos preenchem automaticamente jornada (HH:MM), multiplicadores,
@@ -259,6 +261,18 @@ export function findUnionByCode(code) {
 
 export function findSectorByCode(code) {
   return SECTOR_CATALOG.find((s) => s.code === code) || null;
+}
+
+/** Nome da regra na tela e na mensagem. Nos arquivos e nos ciclos salvos vale getActiveRuleSummary. */
+export function getRuleNameForScreen(settings) {
+  return settings.unionMode === 'custom' ? 'Regra própria' : getActiveRuleSummary(settings);
+}
+
+/** Quanto vale 1 hora, em horas: 1 vira "1 hora", 1,4 vira "1h24". Nos arquivos vale formatMultiplier. */
+export function formatHourWorth(multiplier) {
+  const [hours, minutes] = formatHHMM(applyMultiplierToMinutes(60, Number(multiplier) || 1)).split(':');
+  if (minutes === '00') return Number(hours) === 1 ? '1 hora' : `${Number(hours)} horas`;
+  return `${Number(hours)}h${minutes}`;
 }
 
 export function getActiveRuleSummary(settings) {

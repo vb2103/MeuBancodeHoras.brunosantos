@@ -29,6 +29,11 @@ export function renderLucideIcons(root = null) {
 
 let modalSequenceCounter = 0;
 
+// Tela de dentro do app (js/telas.js): troca na hora, sem animação, e avisa quem cuida delas
+export const SCREEN_EVENT = 'sh-tela';
+const isScreen = (el) => el.classList.contains('s-tela');
+const announceScreen = (el) => el.dispatchEvent(new CustomEvent(SCREEN_EVENT, { bubbles: true }));
+
 export function isLayerOpen(el) {
   return Boolean(el && !el.classList.contains('hidden') && !el.classList.contains('is-closing'));
 }
@@ -39,10 +44,13 @@ export function openAnimatedModal(el) {
     clearTimeout(el._shCloseTimer);
     el._shCloseTimer = null;
   }
-  const wasOpen = isLayerOpen(el);
+  const wasOpen = isLayerOpen(el) && (!isScreen(el) || el.classList.contains('is-top'));
   el.dataset.shOpenSeq = String(++modalSequenceCounter);
   el.classList.remove('hidden', 'is-closing');
-  if (prefersReducedMotion()) {
+  if (isScreen(el)) {
+    el.classList.add('is-open');
+    announceScreen(el);
+  } else if (prefersReducedMotion()) {
     el.classList.add('is-open');
   } else {
     el.classList.remove('is-open');
@@ -74,9 +82,10 @@ export function closeAnimatedModal(el, onHidden = null) {
   }
 
   el.classList.remove('is-open');
-  if (prefersReducedMotion()) {
+  if (isScreen(el) || prefersReducedMotion()) {
     el.classList.remove('is-closing');
     el.classList.add('hidden');
+    if (isScreen(el)) announceScreen(el);
     if (typeof onHidden === 'function') onHidden();
     return;
   }
@@ -90,47 +99,6 @@ export function closeAnimatedModal(el, onHidden = null) {
       el.classList.add('hidden');
     }
     if (typeof onHidden === 'function') onHidden();
-  }, closeMs);
-}
-
-export function openAnimatedDropdown(el) {
-  if (!el) return;
-  if (el._shCloseTimer) {
-    clearTimeout(el._shCloseTimer);
-    el._shCloseTimer = null;
-  }
-  el.classList.remove('hidden', 'is-closing');
-  if (prefersReducedMotion()) {
-    el.classList.add('is-open');
-    return;
-  }
-  el.classList.remove('is-open');
-  void el.offsetWidth;
-  el.classList.add('is-open');
-}
-
-export function closeAnimatedDropdown(el) {
-  if (!el || el.classList.contains('hidden')) return;
-  if (el._shCloseTimer) {
-    clearTimeout(el._shCloseTimer);
-    el._shCloseTimer = null;
-  }
-
-  el.classList.remove('is-open');
-  if (prefersReducedMotion()) {
-    el.classList.remove('is-closing');
-    el.classList.add('hidden');
-    return;
-  }
-
-  el.classList.add('is-closing');
-  const closeMs = readCssMs('--dropdown-close-dur', 150) + 16;
-  el._shCloseTimer = setTimeout(() => {
-    el._shCloseTimer = null;
-    if (el.classList.contains('is-closing')) {
-      el.classList.remove('is-closing');
-      el.classList.add('hidden');
-    }
   }, closeMs);
 }
 
@@ -332,7 +300,7 @@ export function setSubtleNumberValue(el, nextText, prevMinutes = null, nextMinut
  */
 export function initBackButtonClosesLayers() {
   // A tela de login fica de fora: não se fecha com Voltar, senão a pessoa fica presa nela
-  const layers = Array.from(document.querySelectorAll('.t-modal:not(#authScreen), #userDropdown'));
+  const layers = Array.from(document.querySelectorAll('.t-modal:not(#authScreen)'));
   const countOpen = () => layers.filter(isLayerOpen).length;
   const depth = () => window.history.state?.shLayers || 0;
   let waitingBack = null;
@@ -365,4 +333,37 @@ export function initBackButtonClosesLayers() {
 
   const observer = new MutationObserver(() => setTimeout(reconcile, 0));
   layers.forEach((el) => observer.observe(el, { attributes: true, attributeFilter: ['class'] }));
+}
+
+/**
+ * Teclado do celular: no iPhone e no Chrome do Android ele cobre a parte de baixo sem encolher a página,
+ * e o Salvar das janelas ficaria atrás dele. Aqui a janela sobe para o pedaço que continua à vista.
+ */
+export function initKeyboardRoom() {
+  const view = window.visualViewport;
+  if (!view) return;
+  const layers = Array.from(document.querySelectorAll('.s-janela'));
+
+  function sync() {
+    for (const layer of layers) {
+      const box = layer.querySelector('.s-caixa');
+      const covered = Math.round(layer.getBoundingClientRect().bottom - view.offsetTop - view.height);
+      // Menos que isso é a barra do navegador; com a página ampliada ou pouca altura (celular deitado), fica como está
+      const isCovered = isLayerOpen(layer) && covered > 120 && view.scale < 1.05 && view.height >= 300;
+      const room = isCovered ? `${covered}px` : '';
+      if (!box || layer.style.getPropertyValue('padding-bottom') === room) continue;
+      if (!isCovered) {
+        layer.style.removeProperty('padding-bottom');
+        box.style.removeProperty('max-height');
+        continue;
+      }
+      layer.style.setProperty('padding-bottom', room, 'important');
+      box.style.setProperty('max-height', `${Math.round(view.height) - 12}px`, 'important');
+      if (box.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  }
+
+  view.addEventListener('resize', sync);
+  view.addEventListener('scroll', sync);
+  document.addEventListener('focusin', sync);
 }

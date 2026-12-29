@@ -2,10 +2,10 @@
 // Quem guarda é o banco (migração 016). Recuperar passa pela gravação normal do app.
 import { ENTRY_CATEGORIES, LEAVE_STAGES, addDaysToISO, escapeHtml, formatDateBR, getLeaveStage, getLocalDateISO } from './config.js';
 import { entryContentKey, normalizeEntryRow } from './db.js';
-import { formatMultiplier } from './time.js';
+import { formatHourWorth } from './rules-catalog.js';
 import { closeAnimatedModal, isLayerOpen, openAnimatedModal, renderLucideIcons } from './ui-motion.js';
 
-const OFFLINE_TEXT = 'A lixeira fica guardada na sua conta. Conecte-se à internet para abrir e recuperar.';
+const OFFLINE_TEXT = 'Sem internet. A lixeira fica na sua conta e abre quando a internet voltar.';
 
 /** Linhas do banco como itens da tela, dos mais novos para os mais antigos. */
 export function toTrashItems(rows) {
@@ -18,7 +18,7 @@ export function toTrashItems(rows) {
 }
 
 /**
- * Só o que ainda há para recuperar: fica de fora o que já está igual no extrato, o que foi para
+ * Só o que ainda há para recuperar: fica de fora o que já está igual na lista, o que foi para
  * um ciclo encerrado (as horas seguem no ciclo novo) e versões repetidas do mesmo lançamento.
  */
 export function getRecoverable(items, entries, isArchivedId) {
@@ -43,23 +43,23 @@ export function listChanges(now, back, formatHours) {
   // O terceiro item é o que decide se mudou: com as horas escondidas, os textos ficam iguais
   const fields = [
     ['Data', (e) => formatDateBR(e.date)],
-    ['Título', (e) => e.title],
-    ['Tipo', (e) => (e.type === 'debit' ? 'Folga ou saída' : 'Horas ganhas')],
+    ['Nome', (e) => e.title],
+    ['Isto é', (e) => (e.type === 'debit' ? 'Folga' : 'Horas ganhas')],
     ['Horas', (e) => formatHours(e.minutes), (e) => e.minutes],
-    // Sem multiplicador, repete a linha de cima
+    // Quando cada hora vale 1 hora, repete a linha de cima
     ...(now.workedMinutes === now.minutes && back.workedMinutes === back.minutes ? [] : [
       ['Horas trabalhadas', (e) => formatHours(e.workedMinutes), (e) => e.workedMinutes]
     ]),
-    ['Multiplicador', (e) => formatMultiplier(e.multiplier)],
-    ['Categoria', (e) => ENTRY_CATEGORIES[e.category]?.label || ''],
-    ['Situação', (e) => (e.status === 'planned' ? 'Previsto' : 'Realizado')],
-    ['Andamento', (e) => LEAVE_STAGES[getLeaveStage(e)]?.label || ''],
-    ['Vencimento', (e) => (e.type === 'credit' && e.expiry ? formatDateBR(e.expiry) : '')],
+    ['Quanto vale cada hora', (e) => formatHourWorth(e.multiplier), (e) => e.multiplier],
+    ['O que foi', (e) => ENTRY_CATEGORIES[e.category]?.label || ''],
+    ['Situação', (e) => (e.status === 'planned' ? 'Marcada' : 'Já aconteceu')],
+    ['Folga combinada', (e) => LEAVE_STAGES[getLeaveStage(e)]?.label || ''],
+    ['Vence em', (e) => (e.type === 'credit' && e.expiry ? formatDateBR(e.expiry) : '')],
     ['Observação', (e) => e.notes]
   ];
   return fields
     .filter(([, show, value = show]) => value(now) !== value(back))
-    .map(([label, show]) => ({ label, now: show(now) || 'vazio', back: show(back) || 'vazio' }));
+    .map(([label, show]) => ({ label, now: show(now) || 'nada', back: show(back) || 'nada' }));
 }
 
 function dayLabel(dateISO, todayISO = getLocalDateISO()) {
@@ -89,13 +89,13 @@ export function createTrash(ctx) {
   function render() {
     const box = byId('trashList');
     if (state !== 'ready') {
-      const text = { loading: 'Carregando…', offline: OFFLINE_TEXT, error: 'Não foi possível abrir a lixeira agora. Tente de novo.' }[state];
-      box.innerHTML = `<div class="sh-fc-empty"><p>${text}</p>${state === 'loading' ? '' : '<button type="button" data-trash-retry class="sh-fc-btn">Tentar de novo</button>'}</div>`;
+      const text = { loading: 'Abrindo...', offline: OFFLINE_TEXT, error: 'Não deu para abrir a lixeira agora. Tente de novo.' }[state];
+      box.innerHTML = `<div class="s-cartao s-p s-pilha"><p>${text}</p>${state === 'loading' ? '' : '<button type="button" data-trash-retry class="s-bt">Tentar de novo</button>'}</div>`;
       return;
     }
     const list = getRecoverable(items, ctx.getEntries(), ctx.isArchivedId);
     if (!list.length) {
-      box.innerHTML = '<div class="sh-fc-empty"><p>Nada para recuperar.</p></div>';
+      box.innerHTML = '<p class="s-cartao s-p">Nada na lixeira.</p>';
       return;
     }
     const days = new Map();
@@ -104,16 +104,16 @@ export function createTrash(ctx) {
       days.set(day, [...(days.get(day) || []), item]);
     }
     box.innerHTML = [...days].map(([day, dayItems]) => `
-      <section class="sh-fc-day">
-        <h3>${dayLabel(day)}</h3>
-        <ul>${dayItems.map((item) => `
-          <li>
-            <div>
-              <p>${item.deleted ? 'Excluído' : 'Alterado'} às ${item.savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${item.deleted ? '' : '. Antes estava assim:'}</p>
-              <p class="sh-fc-title">${escapeHtml(item.entry.title)}</p>
-              <p class="sh-fc-meta">${escapeHtml(ctx.describe(item.entry))}</p>
+      <section class="s-pilha s2-dia">
+        <h2 class="s-grupo">${dayLabel(day)}</h2>
+        <ul class="s-cartao s-linhas">${dayItems.map((item) => `
+          <li class="s-linha s2-lixo">
+            <div class="s-meio">
+              <p class="s-fraco">${item.deleted ? 'Excluída' : 'Mudou'} às ${item.savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${item.deleted ? '' : '. Antes estava assim:'}</p>
+              <b>${escapeHtml(item.entry.title)}</b>
+              <p>${escapeHtml(ctx.describe(item.entry))}</p>
             </div>
-            <button type="button" class="sh-fc-btn" data-trash-id="${escapeHtml(item.id)}" aria-label="Recuperar ${escapeHtml(item.entry.title)}, de ${formatDateBR(item.entry.date)}">Recuperar</button>
+            <button type="button" class="s-bt" data-trash-id="${escapeHtml(item.id)}" aria-label="Recuperar ${escapeHtml(item.entry.title)}, de ${formatDateBR(item.entry.date)}">Recuperar</button>
           </li>`).join('')}
         </ul>
       </section>`).join('');
@@ -144,34 +144,34 @@ export function createTrash(ctx) {
     await ctx.refresh(); // compara com o que está na conta agora, não com uma tela atrasada
     const { entry } = item;
     if (ctx.isArchivedId(entry.id)) {
-      ctx.showToast('Este lançamento já foi para um ciclo encerrado e as horas dele estão no ciclo novo. Recuperar contaria em dobro.', { duration: 9000 });
+      ctx.showToast('Isto já foi para um ciclo encerrado e as horas passaram para o ciclo novo. Recuperar contaria duas vezes.', { duration: 9000 });
       return;
     }
     const current = ctx.getEntries().find((e) => e.id === entry.id);
     if (current && entryContentKey(current) === entryContentKey(entry)) {
-      ctx.showToast('Este lançamento já está assim no extrato.');
+      ctx.showToast('Já está assim na lista');
       return;
     }
     const twin = findTwin(entry, ctx.getKnownEntries());
-    const warning = twin ? 'Já existe um lançamento igual, com a mesma data, título e horas. Se recuperar, as horas vão contar duas vezes.' : '';
+    const warning = twin ? 'Já existe uma anotação igual, com o mesmo dia, nome e horas. Se recuperar, as horas contam duas vezes.' : '';
 
     if (current) {
       const lines = listChanges(current, entry, ctx.formatHours).map(({ label, now, back }) => `${label}: agora ${now}, volta para ${back}`);
       const ok = await ctx.confirm({
-        title: 'Voltar para a versão anterior?',
+        title: 'Voltar como estava antes?',
         message: [`“${current.title}”, de ${formatDateBR(current.date)}`, ...lines, warning].filter(Boolean).join('\n'),
         confirmText: 'Recuperar',
         cancelText: 'Cancelar',
         variant: warning ? 'warning' : 'primary'
       });
       if (!ok) return;
-      if (await ctx.saveEdit({ ...entry, updatedAt: current.updatedAt })) ctx.showToast('Versão anterior recuperada');
+      if (await ctx.saveEdit({ ...entry, updatedAt: current.updatedAt })) ctx.showToast('Voltou como estava antes');
       return;
     }
 
-    const excludedLater = item.deleted ? '' : 'Este lançamento foi excluído depois da alteração. Ele volta para o extrato como estava antes dela.';
+    const excludedLater = item.deleted ? '' : 'Isto foi mudado e depois excluído. Volta para a lista como estava antes da mudança.';
     if ((warning || excludedLater) && !(await ctx.confirm({
-      title: warning ? 'Recuperar mesmo assim?' : 'Recuperar este lançamento?',
+      title: warning ? 'Recuperar mesmo assim?' : 'Recuperar esta anotação?',
       message: [excludedLater, warning].filter(Boolean).join('\n'),
       confirmText: 'Recuperar',
       cancelText: 'Cancelar',
@@ -183,7 +183,7 @@ export function createTrash(ctx) {
   async function onRecoverClick(item) {
     if (busy) return;
     if (isOffline()) {
-      ctx.showToast('Sem internet. Conecte-se para recuperar da lixeira.');
+      ctx.showToast(OFFLINE_TEXT);
       return;
     }
     busy = true;
@@ -204,7 +204,6 @@ export function createTrash(ctx) {
     if (missing) return;
     items = [];
     state = 'loading';
-    ctx.modals.captureLastFocus();
     openAnimatedModal(modal);
     renderLucideIcons(modal);
     void load();
@@ -213,7 +212,6 @@ export function createTrash(ctx) {
   function close() {
     if (!isLayerOpen(modal)) return;
     closeAnimatedModal(modal);
-    ctx.modals.restoreLastFocus();
   }
 
   /** Ao abrir a conta. Sem internet a opção aparece e explica; com o banco sem a lixeira, fica escondida. */
@@ -237,7 +235,6 @@ export function createTrash(ctx) {
   ctx.modals.registerExternalModal('trashModal', close);
   byId('closeTrashBtn').addEventListener('click', close);
   modal.addEventListener('click', (event) => {
-    if (event.target === modal) return close();
     if (event.target.closest('[data-trash-retry]')) return void load();
     const id = event.target.closest('[data-trash-id]')?.dataset.trashId;
     const item = id && items.find((candidate) => candidate.id === id);

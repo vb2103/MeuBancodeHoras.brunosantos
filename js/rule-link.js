@@ -46,14 +46,14 @@ export function setupRuleLink({ modals, getSettings, saveSettings, showToast, co
   function openShare() {
     const rule = parseRuleCode(buildRuleCode(getSettings()));
     if (!rule) {
-      showToast('Confira e salve sua regra antes de passar a um colega.');
+      showToast('Salve sua regra antes de passar a um colega');
       return;
     }
     const canShare = typeof navigator.share === 'function';
     open({
       title: 'Passar minha regra a um colega',
-      intro: 'O link leva a regra que está salva agora, e só isto:',
-      note: 'Seu nome, e-mail, saldo e lançamentos não vão. Quem abrir escolhe se quer usar.',
+      intro: 'O link leva só isto:',
+      note: 'Seu nome, e-mail, saldo e anotações não vão. Quem abrir escolhe se quer usar.',
       table: `<tbody>${describeRule(rule).map(([label, value]) => row([label, `<td>${escapeHtml(value)}</td>`])).join('')}</tbody>`,
       main: canShare ? 'Enviar link' : 'Copiar link',
       other: canShare ? 'Copiar link' : ''
@@ -72,7 +72,7 @@ export function setupRuleLink({ modals, getSettings, saveSettings, showToast, co
     try {
       await navigator.share({
         title: 'Regra de banco de horas',
-        text: 'Esta é a regra de banco de horas que eu uso no SaldoHoras. Abra para ver e decida se serve para você.',
+        text: 'Esta é a regra de banco de horas que eu uso no SaldoHoras. Abra e veja se serve para você.',
         url: buildRuleLink(getSettings(), APP_PUBLIC_URL)
       });
       close();
@@ -109,8 +109,8 @@ export function setupRuleLink({ modals, getSettings, saveSettings, showToast, co
       title: 'Um colega passou esta regra',
       intro: isNew ? 'Confira se ela é igual à do seu acordo.' : 'Compare com a sua antes de escolher.',
       note: isNew
-        ? 'Você pode mudar depois em Regra e jornada.'
-        : 'Se você usar, ela vale para os próximos lançamentos. O que já está anotado não muda.',
+        ? 'Você pode mudar depois em Regra e saldo inicial.'
+        : 'Se usar, ela vale para o que você anotar daqui em diante. O que já está anotado não muda.',
       table: isNew
         ? `<tbody>${next.map(([label, value]) => row([label, cell(value)])).join('')}</tbody>`
         : `<thead><tr><td></td><th scope="col">A sua</th><th scope="col">Do colega</th></tr></thead><tbody>${next

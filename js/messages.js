@@ -1,6 +1,6 @@
 // Mensagens prontas para o RH. Fica separado de export.js, que só é carregado quando a pessoa exporta algo.
 import { formatDateBR, getLeaveStage, getLocalDateISO } from './config.js';
-import { getActiveRuleSummary } from './rules-catalog.js';
+import { getRuleNameForScreen } from './rules-catalog.js';
 import { formatDaysFromMinutes, formatHHMM } from './time.js';
 
 /**
@@ -28,9 +28,10 @@ export function buildCommunicationTemplates(chronoEntries, settings) {
   const hasProjectedDiff = projectedMins !== realizedMins;
   const plannedDebits = chronoEntries.filter((i) => i.status === 'planned' && i.type === 'debit');
   const senderName = getOwnerName(settings);
-  const ruleLabel = getActiveRuleSummary(settings);
+  const ruleLabel = getRuleNameForScreen(settings);
 
   const hasPlannedDebits = plannedDebits.length > 0;
+  const hasPlannedCredits = chronoEntries.some((i) => i.status === 'planned' && i.type === 'credit');
   const plannedLines = plannedDebits
     .map((p) => `- ${formatDateBR(p.date)}: ${p.title} (${formatHHMM(-p.minutes)})${getLeaveStage(p) === 'approved' ? ', já aprovada' : ''}`)
     .join('\n');
@@ -39,8 +40,8 @@ export function buildCommunicationTemplates(chronoEntries, settings) {
 
   const summary = [
     `Saldo em ${today}: ${balance(realizedMins)}`,
-    hasPlannedDebits ? `\nFolgas previstas:\n${plannedLines}` : '',
-    hasProjectedDiff ? `${hasPlannedDebits ? '' : '\n'}Contando o que está previsto, o saldo fica em ${balance(projectedMins)}.` : ''
+    hasPlannedDebits ? `\nFolgas marcadas:\n${plannedLines}` : '',
+    hasProjectedDiff ? `${hasPlannedDebits ? '' : '\n'}${hasPlannedCredits ? 'Contando o que está marcado' : 'Contando essas folgas'}, o saldo fica em ${balance(projectedMins)}.` : ''
   ].filter(Boolean).join('\n');
   const needsApproval = plannedDebits.some((p) => getLeaveStage(p) !== 'approved');
   const closing = needsApproval ? 'Podemos confirmar essas datas?' : 'Pode conferir, por favor?';
@@ -52,7 +53,7 @@ Segue o meu banco de horas.
 
 ${summary}
 
-Jornada: ${formatHHMM(settings.dailyMinutes)} por dia (${ruleLabel}).
+Meu horário: ${formatHHMM(settings.dailyMinutes)} por dia (${ruleLabel}).
 
 ${closing}${senderName ? `\n\n${senderName}` : ''}`;
 

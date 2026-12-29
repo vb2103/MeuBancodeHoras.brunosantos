@@ -1,0 +1,90 @@
+/* Telas 2: Mensagem para o RH, Relatório e cópia, ajustes, primeira abertura. O que é comum fica em simples.css. */
+
+/* ---------- Mensagem para o RH ---------- */
+#companyCheckTitle { font-size: inherit; }
+.s-cartao.s-p.s-pilha.hidden { display: none; }
+.s2-texto { min-height: 9rem; }
+.s2-hm { display: flex; align-items: center; gap: .375rem; }
+.s2-hm .s-campo { text-align: center; font: 700 1.125rem var(--hora) !important; }
+#companyCheckResult:empty { display: none; }
+#companyCheckResult li > .s-cartao { margin-top: .5rem; }
+#companyCheckResult .s-fato dd { margin: 0; }
+
+/* ---------- Relatório e cópia ---------- */
+.s2-conta { font-size: 1.25rem; font-weight: 700; letter-spacing: -.015em; }
+#exportScopeHint:empty { display: none; }
+.s2-acima { margin-top: .75rem; }
+.s2-formato { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.s2-formato p { flex: 1 1 11rem; min-width: 0; }
+.s2-formato b { font-weight: 600; }
+/* O campo de arquivo fica por cima do botão: abre pelo toque e pelo teclado */
+.s2-arquivo { position: relative; overflow: hidden; }
+.s2-arquivo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+.s2-arquivo input::file-selector-button { cursor: pointer; }
+.s2-arquivo:focus-within { outline: 2px solid var(--indigo-letra); outline-offset: 2px; }
+
+/* Com a letra do aparelho em 200%, palavra comprida quebra em vez de sair do cartão */
+.s-dentro .s-marcar span { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- Conta ---------- */
+.s2-aviso { font-size: 1rem; font-weight: 600; scroll-margin: 6rem; }
+.s2-quem { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem; }
+.s2-quem > b { width: 3rem; height: 3rem; flex: none; border-radius: .75rem; background: var(--indigo); color: #fff; display: grid; place-items: center; font-size: min(1.125rem, 7vw); font-weight: 700; }
+.s2-quem .s-meio { flex: 1 1 9rem; }
+.s2-quem strong { display: block; font-size: 1.125rem; font-weight: 700; }
+.s2-quem p, .s2-quem strong { overflow-wrap: anywhere; }
+.s2-barra { height: .375rem; margin: .5rem 0; border-radius: 1rem; background: var(--linha); overflow: hidden; }
+.s2-forca ul { margin: 0; padding: 0; list-style: none; }
+.s2-forca li { font-size: 1rem; line-height: 1.6; }
+
+/* ---------- Lixeira ---------- */
+.s2-lixo { flex-wrap: wrap; padding-block: .75rem; }
+.s2-lixo .s-meio { flex: 1 1 12rem; }
+.s2-dia > .s-cartao { margin-top: .375rem; }
+
+/* ---------- Primeira abertura ---------- */
+#authAlert { font-size: 1rem; }
+#authTabs > p { padding: .25rem 0; }
+#initialSetupModal .s-hm { flex-wrap: wrap; }
+#initialSetupModal .s-hm label { flex: 1 1 7rem; }
+#initialSetupModal .s-jan-meio, #cyclesModal .s-jan-meio { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+/* Primeira regra: a tela toda, sem a página atrás */
+.s-janela.s-regra1 { background: var(--fundo); align-items: stretch; padding: 0; }
+.s-regra1 .s-caixa { width: 26rem !important; max-width: 100% !important; max-height: 100dvh !important; background: none; border: 0; box-shadow: none; border-radius: 0 !important; justify-content: center; }
+.s-regra1 .s-jan-topo { border: 0; align-items: flex-start; padding: calc(1.25rem + env(safe-area-inset-top)) .5rem 0 .75rem; }
+.s-regra1 .s-jan-topo h2 { font-size: min(2rem, 9.5vw); line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+#initialSetupModal.s-regra1 .s-jan-meio { flex: 0 1 auto; padding: .75rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom)); }
+
+/* ---------- Janelas ---------- */
+#twoStepModal { z-index: 60; }
+.s-caixa :is(strong, b) { font-weight: 650; }
+.s2-codigo { text-align: center; font: 700 1.375rem var(--hora) !important; letter-spacing: .2em; }
+.s2-apagar { background: #be123c; border-color: #be123c; color: #fff; }
+.s2-apagar:hover { background: #9f1239; border-color: #9f1239; }
+.s2-recado { padding: .75rem 1rem; border: 1px solid var(--rosa-linha); border-radius: .75rem; background: var(--rosa-fundo); color: var(--rosa); font-weight: 600; }
+.s2-teclas kbd { min-width: 2.25rem; padding: .125rem .5rem; border: 1px solid var(--borda); border-radius: .5rem; font-family: var(--hora); font-weight: 700; text-align: center; }
+.s2-teclas .s-linha { min-height: 2.75rem; }
+.s2-passo { width: 2rem; height: 2rem; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--indigo); color: #fff; }
+.s2-ciclo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
+.s2-ciclo .s-meio { flex: 1 1 11rem; }
+#currentCycleBalanceText, #cycleDetailBalance { font-size: 1.25rem; }
+.s2-modos > * + * { margin-top: .5rem; }
+.s2-encerrados .truncate { white-space: normal; overflow-wrap: anywhere; }
+.s2-encerrados > div { flex-wrap: wrap; }
+#ruleLinkTable { margin: 0; }
+#ruleLinkTable :is(th, td) { border-color: var(--linha); color: var(--tinta); }
+#ruleLinkTable .sh-fd-muda { color: var(--indigo-letra); }
+.s2-dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.875rem, 1fr)); gap: .25rem; }
+.s2-dias > .s-opcao { min-width: 0; min-height: 2.75rem; padding-inline: 0; }
+@media (max-width: 23rem) { .s2-dias { grid-template-columns: repeat(4, 1fr); } }
+/* Letra muito grande: o texto desce em vez de partir palavras */
+#iosInstallModal .s-linha { flex-wrap: wrap; }
+#iosInstallModal .s-meio { flex: 1 1 9rem; }
+#ruleLinkModal .s-pilha { container-type: inline-size; }
+@container (max-width: 13rem) {
+  #ruleLinkTable tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: .25rem; }
+  #ruleLinkTable tr > :is(:first-child, :nth-child(2):last-child) { grid-column: 1 / -1; }
+  #ruleLinkTable :is(th, td):empty { display: none; }
+  #ruleLinkTable tr > :first-child:not(:empty) { border-bottom: 0; }
+  #ruleLinkTable :is(th, td) { width: auto; padding-inline: 0; font-size: .9rem; }
+}

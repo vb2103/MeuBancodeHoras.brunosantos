@@ -56,7 +56,7 @@ test('baixa repetida depois do erro não desconta duas vezes; outra baixa depois
 
 test('feriado e saldo inicial também mantêm o número', async () => {
   const s = screen({ initHoursPart: '10', initMinutesPart: '00' }, { initBalanceMode: 'custom', initBalanceSign: 'credit' });
-  functions('modals.js', ['buildHolidayEntry'], s);
+  functions('telas1.js', ['buildHolidayEntry'], s);
   const day = { date: '2026-12-25', name: 'Natal', scope: 'Nacional' };
   assert.equal(s.buildHolidayEntry(day, 480).id, s.buildHolidayEntry(day, 480).id);
   assert.notEqual(s.buildHolidayEntry(day, 480).id, s.buildHolidayEntry({ ...day, date: '2026-11-15' }, 480).id);

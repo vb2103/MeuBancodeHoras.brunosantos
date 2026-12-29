@@ -1,0 +1,76 @@
+/* Telas 1: Feriados, Simular folga, Horas que vencem, Gráficos. O que é comum fica em simples.css. */
+.t1-lista { margin-top: .5rem; }
+
+/* ---------- Horas que vencem ---------- */
+.t1-situacao { padding: .875rem min(1rem, 4.5vw); border: 1px solid var(--linha); border-radius: 1rem; background: var(--cartao); }
+.t1-situacao h2 { font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
+.t1-situacao p:empty { display: none; }
+.t1-situacao p { margin-top: .25rem; }
+.t1-situacao.is-perto { border-color: var(--ambar-linha); background: var(--ambar-fundo); color: var(--ambar); }
+.t1-situacao.is-vencida { border-color: var(--rosa-linha); background: var(--rosa-fundo); color: var(--rosa); }
+.t1-hora { padding: .75rem min(1rem, 4.5vw) .25rem; }
+.t1-hora > div:first-child { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 1rem; }
+.t1-hora h3 { font-weight: 600; }
+.t1-hora .s-meio { flex: 1 1 9rem; }
+.t1-resta { font-size: 1.125rem; }
+.t1-hora .is-perto { color: var(--ambar); }
+.t1-hora .is-vencida:not(.s-tag) { color: var(--rosa); }
+.t1-acoes { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+
+/* ---------- Feriados ---------- */
+/* O painel do ano fica embaixo da lista: quem segura a posição dele é o telas1.js */
+#holidaysModal { overflow-anchor: none; }
+/* Desfaz o tamanho e as cores antigas, de app.css */
+html:root #recentHolidaysBox { padding: min(1rem, 4.5vw); border-color: var(--linha); border-radius: 1rem; font-size: 1rem; color: var(--tinta); }
+html:root #recentHolidaysBox li { flex-wrap: wrap; gap: .25rem .75rem; margin-top: .5rem; }
+html:root #recentHolidaysBox li > span { flex: 1 1 8rem; }
+html:root #recentHolidaysBox li b { display: block; font-weight: 600; }
+html:root #recentHolidaysBox button { min-height: var(--alto); padding: .5rem 1rem; border-color: var(--borda); border-radius: .875rem; color: var(--tinta); }
+html:root #recentHolidaysBox > p { margin-top: .5rem; }
+#holidaysListTitle { scroll-margin-top: 5rem; }
+.t1-feriado { flex-wrap: wrap; gap: .25rem min(.875rem, 3.75vw); }
+.t1-feriado .s-dia { width: 3.5rem; }
+.t1-feriado .s-meio { flex: 1 1 7.5rem; }
+.t1-feriado > .s-lk { flex: none; padding: 0 .25rem; }
+.t1-marcar input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--indigo); }
+label.t1-marcar { cursor: pointer; }
+label.t1-marcar:hover { background: var(--fundo); }
+.t1-marcar input:disabled { opacity: .45; }
+/* Com a letra a 200% os dois botões e o ano ainda cabem */
+#holidaysModal .s-passo button, #tabPanel-simulador .s-passo button { width: min(3.25rem, 17vw); }
+#holidayYearDisplay { font-size: min(1.75rem, 10vw); }
+.t1-outro { display: flex; align-items: center; gap: .5rem; }
+.t1-outro .s-campo { width: 5.5rem; min-height: 2.75rem; text-align: center; font-family: var(--hora); font-weight: 700; }
+.t1-previa { margin-top: .5rem; }
+.t1-nada { padding: 1rem min(1rem, 4.5vw); }
+
+/* ---------- Simular folga ---------- */
+#simDaysSlider.t1-dias { flex: 1 1 0; width: 0; min-width: 0; height: auto; min-height: 3.25rem; padding: 0; border: 0; border-radius: .75rem; background: none; color: var(--tinta); font-size: 2rem !important; font-weight: 700; letter-spacing: -.02em; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.t1-dias::-webkit-inner-spin-button, .t1-dias::-webkit-outer-spin-button { margin: 0; appearance: none; -webkit-appearance: none; }
+.t1-dias-texto { display: block; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.s-passo button[aria-disabled='true'] { opacity: .45; cursor: default; }
+.t1-leve { font-weight: 400; }
+#simRemainingResult > small { display: inline-block; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 1.125rem; font-weight: 600; letter-spacing: 0; }
+.t1-cabeca { font-size: 1rem; }
+#goalCard > .t1-cabeca > .s-linha { border-radius: inherit; }
+#goalView > * + * { margin-top: .5rem; }
+#goalView .t1-falta { font-size: 1.125rem; font-weight: 700; }
+
+/* ---------- Gráficos ---------- */
+.t1-escolhas { margin: .75rem 0; }
+.t1-cores { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.t1-cores .sh-key { margin-right: .375rem; }
+.t1-grafico { position: relative; height: 18rem; max-height: 75vh; margin-top: .75rem; overflow: hidden; }
+.t1-vazio { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--tinta2); }
+.t1-vazio.hidden { display: none; }
+.sh-ratio-total { font-size: 2rem; color: var(--tinta) !important; }
+.sh-ratio-list li { flex-wrap: wrap; font-size: 1rem; color: var(--tinta) !important; }
+.sh-ratio-list .t1-nome { flex: 1 1 8rem; min-width: 0; }
+.sh-ratio-list .sh-ratio-pct { width: 3rem; color: var(--tinta2) !important; }
+
+/* Campos: 16 px no mínimo, para o iPhone não aproximar a tela, e maiores quando a letra do aparelho é maior */
+#holidaysModal .s-campo, #tabPanel-simulador .s-campo { font-size: max(16px, 1rem) !important; }
+@media (max-width: 23rem) {
+  .t1-feriado { column-gap: .5rem; }
+  .t1-feriado > .s-lk { padding: 0; }
+}

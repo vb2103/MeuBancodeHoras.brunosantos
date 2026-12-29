@@ -1,6 +1,6 @@
 import { getAppRedirectUrl } from './config.js';
 import { supabaseClient } from './db.js';
-import { getActiveRuleSummary } from './rules-catalog.js';
+import { getRuleNameForScreen } from './rules-catalog.js';
 import {
   evaluatePasswordPolicy,
   formatAuthTimestampBR,
@@ -17,13 +17,11 @@ import {
   closeAnimatedModal,
   openAnimatedModal,
   renderLucideIcons,
-  syncSlidingTabs,
   triggerInlineFieldError
 } from './ui-motion.js';
+import { setFoldOpen } from './telas.js';
 
 export function createProfileManager(ctx) {
-  let activeTab = 'perfil';
-
   const modal = document.getElementById('profileModal');
   const alertBox = document.getElementById('profileAlert');
   const nameWrap = document.getElementById('profileNameWrap');
@@ -75,6 +73,8 @@ export function createProfileManager(ctx) {
       alertBox.classList.add('bg-sky-50', 'text-sky-800', 'border-sky-200', 'dark:bg-sky-950/60', 'dark:text-sky-200', 'dark:border-sky-800');
     }
     alertBox.textContent = message;
+    // O formulário pode estar bem abaixo do aviso
+    alertBox.scrollIntoView({ block: 'center' });
   }
 
   function clearProfileAlert() {
@@ -115,40 +115,30 @@ export function createProfileManager(ctx) {
     const confirmVal = confirmPwdInput.value;
     if (!confirmVal) {
       pwdMatchHint.textContent = '';
-      pwdMatchHint.className = 'text-xs min-h-[1rem]';
+      pwdMatchHint.className = '';
     } else if (val === confirmVal) {
-      pwdMatchHint.textContent = 'As senhas coincidem ✓';
-      pwdMatchHint.className = 'text-xs font-medium text-emerald-700 dark:text-emerald-400 min-h-[1rem]';
+      pwdMatchHint.textContent = 'As senhas são iguais';
+      pwdMatchHint.className = 's-forte s-ganho';
     } else {
-      pwdMatchHint.textContent = 'A confirmação não coincide com a nova senha';
-      pwdMatchHint.className = 'text-xs font-medium text-rose-600 dark:text-rose-400 min-h-[1rem]';
+      pwdMatchHint.textContent = 'As senhas estão diferentes';
+      pwdMatchHint.className = 's-forte s-folga';
     }
   }
 
-  function switchTab(tabName) {
-    activeTab = tabName;
+  const foldButton = (panelId) => modal.querySelector(`[data-dobra="${panelId}"]`);
+
+  // 'seguranca' já entra com "Trocar senha" aberto
+  function openFolds(section) {
     clearProfileAlert();
     clearAllInlineErrors(modal);
-    const tabsBar = document.getElementById('profileTabs');
-    ['perfil', 'seguranca'].forEach((t) => {
-      document.getElementById(`profilePanel-${t}`).classList.toggle('hidden', t !== tabName);
-      const btn = document.getElementById(`profileTabBtn-${t}`);
-      const selected = t === tabName;
-      btn.setAttribute('aria-selected', String(selected));
-      btn.className = selected
-        ? 'profile-tab-btn t-tab sh-touch-h44 px-3.5 py-2 text-xs font-semibold rounded-lg text-slate-900 dark:text-white'
-        : 'profile-tab-btn t-tab sh-touch-h44 px-3.5 py-2 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
-    });
-    const activeBtn = document.getElementById(`profileTabBtn-${tabName}`);
-    if (tabsBar && activeBtn && !modal.classList.contains('hidden')) {
-      syncSlidingTabs(tabsBar, activeBtn, { animate: true });
-    }
+    setFoldOpen(foldButton('profileEmailPanel'), false);
+    setFoldOpen(foldButton('profilePanel-seguranca'), section === 'seguranca');
   }
 
   function syncProfileHeaderSummary() {
     const user = ctx.getUser();
     const settings = ctx.getSettings();
-    const displayName = settings.userName || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Usuário';
+    const displayName = settings.userName || user?.user_metadata?.full_name || 'Sua conta';
 
     document.getElementById('profileModalAvatar').textContent = getUserInitials(displayName, user?.email || '');
     document.getElementById('profileModalDisplayName').textContent = displayName;
@@ -158,21 +148,17 @@ export function createProfileManager(ctx) {
 
     const statusBadge = document.getElementById('profileEmailStatusBadge');
     const isConfirmed = Boolean(user?.email_confirmed_at || user?.confirmed_at);
-    statusBadge.textContent = isConfirmed ? 'E-mail verificado' : 'Aguardando confirmação';
-    statusBadge.className = isConfirmed
-      ? 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-      : 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
+    statusBadge.textContent = isConfirmed ? 'E-mail confirmado' : 'Falta confirmar o e-mail';
 
     document.getElementById('profileCreatedAt').textContent = formatAuthTimestampBR(user?.created_at);
     document.getElementById('profileLastLoginAt').textContent = formatAuthTimestampBR(user?.last_sign_in_at);
     document.getElementById('profileRuleSummary').textContent =
-      `${getActiveRuleSummary(settings)} (${settings.stateUf || 'SP'}) • ${formatHHMM(settings.dailyMinutes)}/dia`;
+      `${getRuleNameForScreen(settings)}, dia de ${formatHHMM(settings.dailyMinutes)}`;
   }
 
-  function openProfileModal(defaultTab = 'perfil') {
+  function openProfileModal(section = 'perfil') {
     // Sem conta não há perfil: o "Sair" desta tela apagaria dados do aparelho
     if (!ctx.getUser()) return;
-    ctx.captureLastFocus();
     clearAllInlineErrors(modal);
     syncProfileHeaderSummary();
     const settings = ctx.getSettings();
@@ -180,16 +166,8 @@ export function createProfileManager(ctx) {
     newEmailInput.value = '';
     clearSensitiveInputs();
     openAnimatedModal(modal);
-    switchTab(defaultTab);
-    const tabsBar = document.getElementById('profileTabs');
-    requestAnimationFrame(() => {
-      syncSlidingTabs(tabsBar, document.getElementById(`profileTabBtn-${defaultTab}`), { animate: false });
-    });
+    openFolds(section);
     renderLucideIcons(modal);
-    if (window.innerWidth >= 768) {
-      if (defaultTab === 'seguranca') curPwdInput.focus();
-      else nameInput.focus();
-    }
   }
 
   function closeProfileModal() {
@@ -197,26 +175,11 @@ export function createProfileManager(ctx) {
     clearProfileAlert();
     clearAllInlineErrors(modal);
     closeAnimatedModal(modal);
-    ctx.restoreLastFocus();
   }
-
-  window.addEventListener('resize', () => {
-    if (!modal.classList.contains('hidden')) {
-      syncSlidingTabs(document.getElementById('profileTabs'), document.getElementById(`profileTabBtn-${activeTab}`), { animate: false });
-    }
-  });
 
   ctx.registerExternalModal('profileModal', closeProfileModal);
 
   document.getElementById('closeProfileModalBtn').addEventListener('click', closeProfileModal);
-  document.getElementById('closeProfileFooterBtn').addEventListener('click', closeProfileModal);
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeProfileModal();
-  });
-
-  document.querySelectorAll('.profile-tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.profileTab));
-  });
 
   document.getElementById('profileOpenSettingsBtn').addEventListener('click', () => {
     closeProfileModal();
@@ -236,8 +199,7 @@ export function createProfileManager(ctx) {
     if (!user) return;
     const cleanName = nameInput.value.trim();
     if (!cleanName) {
-      triggerInlineFieldError(nameWrap, nameInput, 'Informe como deseja ser chamado no app e nos relatórios.');
-      showProfileAlert('Informe um nome válido para exibição.', 'error');
+      triggerInlineFieldError(nameWrap, nameInput, 'Escreva seu nome.');
       return;
     }
 
@@ -250,13 +212,12 @@ export function createProfileManager(ctx) {
         data: { full_name: cleanName }
       });
       if (error) {
-        showProfileAlert(`Nome salvo nos parâmetros, mas houve aviso no Auth: ${mapAuthErrorMessage(error)}`, 'warning');
+        showProfileAlert(`Nome salvo aqui, mas a conta avisou: ${mapAuthErrorMessage(error)}`, 'warning');
       } else if (data?.user) {
         ctx.setUser(data.user);
       }
       syncProfileHeaderSummary();
-      showProfileAlert('Nome atualizado.', 'success');
-      ctx.showToast('Perfil atualizado');
+      ctx.showToast('Nome salvo');
     });
   });
 
@@ -272,36 +233,32 @@ export function createProfileManager(ctx) {
     const currentPwd = emailPwdInput.value;
 
     if (!nextEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
-      triggerInlineFieldError(newEmailWrap, newEmailInput, 'Digite um endereço de e-mail válido.');
-      showProfileAlert('Informe um endereço de e-mail válido.', 'error');
+      triggerInlineFieldError(newEmailWrap, newEmailInput, 'Confira o e-mail.');
       return;
     }
     if (nextEmail === user.email.toLowerCase()) {
-      triggerInlineFieldError(newEmailWrap, newEmailInput, 'Escolha um endereço diferente do atual.');
-      showProfileAlert('O novo e-mail precisa ser diferente do e-mail atual.', 'error');
+      triggerInlineFieldError(newEmailWrap, newEmailInput, 'Este já é o seu e-mail.');
       return;
     }
     if (!currentPwd) {
-      triggerInlineFieldError(emailPwdWrap, emailPwdInput, 'Digite sua senha atual para confirmar esta mudança.');
-      showProfileAlert('Por segurança, informe sua senha atual para alterar o e-mail.', 'error');
+      triggerInlineFieldError(emailPwdWrap, emailPwdInput, 'Digite sua senha para trocar o e-mail.');
       return;
     }
 
     const btn = document.getElementById('profileSaveEmailBtn');
-    await runWithButtonLoading(btn, 'Validando...', async () => {
+    await runWithButtonLoading(btn, 'Conferindo...', async () => {
       try {
         const { error: reauthErr } = await supabaseClient.auth.signInWithPassword({
           email: user.email,
           password: currentPwd
         });
         if (reauthErr) {
-          triggerInlineFieldError(emailPwdWrap, emailPwdInput, 'Senha atual incorreta.');
-          showProfileAlert('Senha atual incorreta. A alteração de e-mail foi bloqueada.', 'error');
+          triggerInlineFieldError(emailPwdWrap, emailPwdInput, 'Senha errada. O e-mail não mudou.');
           return;
         }
 
         if (!(await passSecondStep('Sua conta tem segundo código. Ele é pedido para trocar o e-mail.'))) {
-          showProfileAlert('O e-mail não foi alterado: faltou o segundo código.', 'warning');
+          showProfileAlert('O e-mail não mudou: faltou o segundo código.', 'warning');
           return;
         }
 
@@ -319,12 +276,12 @@ export function createProfileManager(ctx) {
         emailPwdInput.value = '';
         resetEmailPwdToggle?.();
         showProfileAlert(
-          `Solicitação enviada! Confirme no(s) e-mail(s) enviado(s) para concluir a troca para ${nextEmail}.`,
+          `Falta confirmar. Abra o link que mandamos por e-mail para trocar para ${nextEmail}.`,
           'success'
         );
-        ctx.showToast('Link de confirmação enviado');
+        ctx.showToast('Link enviado');
       } catch {
-        showProfileAlert('Falha de conexão ao solicitar alteração de e-mail.', 'error');
+        showProfileAlert('Sem internet. O e-mail não mudou.', 'error');
       } finally {
         emailPwdInput.value = '';
       }
@@ -345,8 +302,7 @@ export function createProfileManager(ctx) {
     const revokeOthers = Boolean(document.getElementById('profileRevokeOthersCheckbox')?.checked);
 
     if (!currentPwd) {
-      triggerInlineFieldError(curPwdWrap, curPwdInput, 'Informe sua senha atual para continuar.');
-      showProfileAlert('Informe sua senha atual para confirmar sua identidade.', 'error');
+      triggerInlineFieldError(curPwdWrap, curPwdInput, 'Digite sua senha de hoje.');
       return;
     }
 
@@ -355,19 +311,17 @@ export function createProfileManager(ctx) {
       currentPassword: currentPwd
     });
     if (!policy.valid) {
-      triggerInlineFieldError(newPwdWrap, newPwdInput, policy.reason || 'Nova senha não atende aos critérios.');
-      showProfileAlert(policy.reason || 'A nova senha não atende aos requisitos mínimos de segurança.', 'error');
+      triggerInlineFieldError(newPwdWrap, newPwdInput, policy.reason || 'A senha nova ainda está fraca. Veja o que falta abaixo.');
       return;
     }
 
     if (newPwd !== confirmPwd) {
-      triggerInlineFieldError(confirmPwdWrap, confirmPwdInput, 'As senhas digitadas não coincidem.');
-      showProfileAlert('A confirmação de senha não coincide com a nova senha.', 'error');
+      triggerInlineFieldError(confirmPwdWrap, confirmPwdInput, 'As senhas estão diferentes.');
       return;
     }
 
     const btn = document.getElementById('profileSavePasswordBtn');
-    await runWithButtonLoading(btn, 'Atualizando...', async () => {
+    await runWithButtonLoading(btn, 'Salvando...', async () => {
       try {
         // 1. Reautenticação obrigatória (protege contra sessão deixada aberta)
         const { error: reauthErr } = await supabaseClient.auth.signInWithPassword({
@@ -375,13 +329,12 @@ export function createProfileManager(ctx) {
           password: currentPwd
         });
         if (reauthErr) {
-          triggerInlineFieldError(curPwdWrap, curPwdInput, 'Senha atual incorreta.');
-          showProfileAlert('Senha atual incorreta. Nenhuma alteração foi realizada.', 'error');
+          triggerInlineFieldError(curPwdWrap, curPwdInput, 'Senha errada. Nada mudou.');
           return;
         }
 
         if (!(await passSecondStep('Sua conta tem segundo código. Ele é pedido para trocar a senha.'))) {
-          showProfileAlert('A senha não foi alterada: faltou o segundo código.', 'warning');
+          showProfileAlert('A senha não mudou: faltou o segundo código.', 'warning');
           return;
         }
 
@@ -410,7 +363,7 @@ export function createProfileManager(ctx) {
         showProfileAlert(`Senha alterada${sessionMsg}`, 'success');
         ctx.showToast('Senha alterada');
       } catch {
-        showProfileAlert('Erro de rede ao alterar a senha. Tente novamente.', 'error');
+        showProfileAlert('Sem internet. A senha não mudou.', 'error');
       }
     });
   });
@@ -419,8 +372,8 @@ export function createProfileManager(ctx) {
     const user = ctx.getUser();
     if (!user?.email) return;
     const ok = await ctx.confirmDialog({
-      title: 'Enviar redefinição por e-mail?',
-      message: `Enviaremos um link seguro de recuperação de senha para ${user.email}.`,
+      title: 'Trocar a senha por e-mail?',
+      message: `Mandamos um link para ${user.email}.`,
       confirmText: 'Enviar link',
       cancelText: 'Cancelar',
       variant: 'primary'
@@ -433,18 +386,18 @@ export function createProfileManager(ctx) {
       if (error) {
         showProfileAlert(mapAuthErrorMessage(error), 'error');
       } else {
-        showProfileAlert(`Link de recuperação enviado para ${user.email}.`, 'success');
-        ctx.showToast('E-mail de recuperação enviado');
+        showProfileAlert(`Link enviado para ${user.email}.`, 'success');
+        ctx.showToast(`Link enviado para ${user.email}`);
       }
     } catch {
-      showProfileAlert('Falha de conexão ao enviar e-mail de recuperação.', 'error');
+      showProfileAlert('Sem internet. O e-mail não foi enviado.', 'error');
     }
   });
 
   document.getElementById('profileRevokeOthersBtn').addEventListener('click', async () => {
     const ok = await ctx.confirmDialog({
       title: 'Desconectar os outros aparelhos?',
-      message: 'Sua conta sai de todos os outros celulares e navegadores. Neste aparelho você continua conectado.',
+      message: 'Os outros celulares e computadores saem da conta. Aqui você continua.',
       confirmText: 'Desconectar',
       cancelText: 'Cancelar',
       variant: 'warning'
@@ -460,15 +413,15 @@ export function createProfileManager(ctx) {
         ctx.showToast('Os outros aparelhos saíram da conta');
       }
     } catch {
-      showProfileAlert('Sem conexão. Os outros aparelhos continuam conectados.', 'error');
+      showProfileAlert('Sem internet. Os outros aparelhos continuam na conta.', 'error');
     }
   });
 
   document.getElementById('profileLogoutGlobalBtn').addEventListener('click', async () => {
     const ok = await ctx.confirmDialog({
       title: 'Sair de todos os aparelhos?',
-      message: `Sua sessão será encerrada aqui e em qualquer outro navegador ou celular logado na sua conta.`,
-      confirmText: 'Sair de tudo',
+      message: 'Você sai da conta aqui e em todos os outros aparelhos.',
+      confirmText: 'Sair de todos',
       cancelText: 'Cancelar',
       variant: 'danger'
     });
@@ -485,7 +438,7 @@ export function createProfileManager(ctx) {
   document.getElementById('profileExportJsonBtn').addEventListener('click', async () => {
     try {
       (await ctx.loadExporter()).exportJSONBackup(ctx.getSettings(), ctx.getEntries());
-      ctx.showToast('Backup baixado');
+      ctx.showToast('Cópia salva neste aparelho');
     } catch (err) {
       ctx.showToast(err.message);
     }

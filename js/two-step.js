@@ -33,7 +33,7 @@ export async function checkCode(factorIds, text) {
   return problem;
 }
 
-const WRONG_CODE = 'Código incorreto ou vencido. Use o que está aparecendo agora no aplicativo.';
+const WRONG_CODE = 'Código errado ou vencido. Use o que está aparecendo agora no aplicativo autenticador.';
 
 async function checkFactorCode(factorId, code) {
   // O servidor exige o mesmo endereço de internet nos dois passos; no celular ele pode mudar no meio
@@ -44,13 +44,13 @@ async function checkFactorCode(factorId, code) {
   }
   if (!error) return '';
   if (error.code === 'mfa_ip_address_mismatch') {
-    return 'Sua internet mudou durante a conferência. Fique no Wi-Fi ou nos dados móveis e tente de novo.';
+    return 'A internet mudou no meio da conferência. Fique só no Wi-Fi ou só nos dados do celular e tente de novo.';
   }
   if (error.status === 429) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
   if (error.code === 'mfa_verification_failed' || error.status === 422 || error.status === 400) {
     return WRONG_CODE;
   }
-  return 'Não foi possível conferir o código. Verifique a internet e tente de novo.';
+  return 'Não deu para conferir o código. Confira a internet e tente de novo.';
 }
 
 /** Autenticadores já confirmados, do mais antigo para o mais novo. */
@@ -95,7 +95,7 @@ export async function passSecondStep(reason) {
       if (submit.disabled) return;
       submit.disabled = true;
       const problem = await checkCode(factors.map((f) => f.id), input.value)
-        .catch(() => 'Não foi possível conferir o código. Verifique a internet e tente de novo.');
+        .catch(() => 'Não deu para conferir o código. Confira a internet e tente de novo.');
       submit.disabled = false;
       if (finish !== resolve) return;
       if (problem) {

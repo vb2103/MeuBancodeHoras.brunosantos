@@ -5,7 +5,7 @@ try {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: null });
 }
 
-export const APP_VERSION = '1.6.1';
+export const APP_VERSION = '1.7.0';
 export const APP_PUBLIC_URL = 'https://vb2103.github.io/MeuBancodeHoras.brunosantos/';
 export const SUPABASE_URL = 'https://opctsxkugbljvghcgnvj.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_nClSbvyd31jCHu1qpz4t-w_tUJ0RzUh';
@@ -25,6 +25,7 @@ export const STORAGE_KEYS = {
   GUEST_STATE: 'saldohoras_guest_v1',
   GUEST_ACTIVE: 'saldohoras_guest_active_v1',
   GUEST_BANNER_DISMISSED: 'saldohoras_guest_banner_dismissed_v1',
+  MORE_MOVED_SEEN: 'saldohoras_aviso_mais_v1',
   PENDING_PRESET: 'saldohoras_pending_preset_v1',
   PENDING_LINK: 'saldohoras_pending_link_v1',
   PUSH_NOTICES: 'saldohoras_avisos_v1',

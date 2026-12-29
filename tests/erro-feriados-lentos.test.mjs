@@ -16,7 +16,8 @@ function calendar() {
     },
     formatHolidayMetaSubtitle: (uf, year) => `${uf} ${year}`
   };
-  return functions('modals.js', ['refreshHolidaysView', 'ensureCalendarMonthHolidays'], scope);
+  functions('telas1.js', ['refreshHolidaysView'], scope);
+  return functions('modals.js', ['ensureCalendarMonthHolidays'], scope);
 }
 
 test('ano: a resposta atrasada de 2027 não entra embaixo de 2028', async () => {

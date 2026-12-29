@@ -98,7 +98,7 @@ test('formatHHMM e formatDaysFromMinutes calculam exatamente em minutos inteiros
   assert.equal(formatDaysFromMinutes(720, 480), '1,5 dias');
   assert.equal(applyMultiplierToMinutes(480, 1.5), 720);
   const partialExp = getExpiryBadge('2026-12-31', 240, '2026-11-24', 672);
-  assert.match(partialExp.label, /resta 04:00/);
+  assert.match(partialExp.label, /restam 04:00/);
 });
 
 test('utilitários de data local evitam desvio UTC', () => {
@@ -364,8 +364,8 @@ test('XML estruturado, Excel OOXML (.xlsx), CSV acentuado, sanitização PDF e d
   assert.match(csv, /;Débito;Previsto;/);
   assert.match(csv, /TOTAL GERAL;/);
 
-  assert.throws(() => exportCSV([]), /Nenhum lançamento encontrado/);
-  assert.throws(() => exportPDF([], settings), /Nenhum lançamento encontrado/);
+  assert.throws(() => exportCSV([]), /Nada anotado nesse período/);
+  assert.throws(() => exportPDF([], settings), /Nada anotado nesse período/);
 });
 
 test('filtros rápidos de extrato e detecção de duplicidades operam com precisão', () => {
@@ -416,17 +416,17 @@ test('buildExpiryAlertSummary e formatUrgentExpiryCardNote exibem mensagens exat
   ];
   const { chrono, remainingMap, urgentItems, summary } = computeChronologicalAndFIFO(sample, '2026-11-26');
   const alertObj = buildExpiryAlertSummary(urgentItems, { isFilteredExpiring: false, summaryProjectedMinutes: summary.projectedMinutes });
-  assert.equal(alertObj.text, '09:36 vencidas • use primeiro');
-  assert.equal(alertObj.actionLabel, 'Ver ›');
+  assert.equal(alertObj.text, '09:36 já venceram, mas continuam no seu saldo');
+  assert.equal(alertObj.actionLabel, 'Ver');
   assert.equal(alertObj.tone, 'expired');
 
   const filteredObj = buildExpiryAlertSummary(urgentItems, { isFilteredExpiring: true, summaryProjectedMinutes: summary.projectedMinutes });
-  assert.equal(filteredObj.actionLabel, 'Mostrar todos ×');
+  assert.equal(filteredObj.actionLabel, 'Mostrar tudo');
   assert.equal(filteredObj.tone, 'filtered');
 
   // Card 1 parcial expirado -> 3a linha mostra Restam 09:36 • Venceu em 03/10/2026
   const c1Note = formatUrgentExpiryCardNote(chrono[0], remainingMap.get('c1'), '2026-11-26');
-  assert.equal(c1Note.text, 'Restam 09:36 • Venceu em 03/10/2026');
+  assert.equal(c1Note.text, 'Restam 09:36. Venceu em 03/10/2026');
   assert.equal(c1Note.isExpired, true);
 
   // Card 2 no prazo longo -> null (mantém card compacto de 2 linhas)
@@ -468,7 +468,7 @@ test('buildCommunicationTemplates adapta saldo, bloco de folgas e fechamento con
   // Sem previstos: um saldo só, sem bloco vazio de folgas
   for (const text of [tplNoPlanned.emailText, tplNoPlanned.whatsappText]) {
     assert.match(text, /Saldo em \d{2}\/\d{2}\/\d{4}: \+03:12 \(0,4 dias\)/);
-    assert.doesNotMatch(text, /Folgas previstas|Contando o que está previsto|confirmar essas datas/);
+    assert.doesNotMatch(text, /Folgas marcadas|Contando|confirmar essas datas/);
     assert.match(text, /Pode conferir, por favor\?\n\nAna Souza$/);
     assert.doesNotMatch(text, /\p{Extended_Pictographic}|\*/u);
   }
@@ -481,10 +481,18 @@ test('buildCommunicationTemplates adapta saldo, bloco de folgas e fechamento con
   const tplWithPlanned = buildCommunicationTemplates(withPlanned, settings);
   for (const text of [tplWithPlanned.emailText, tplWithPlanned.whatsappText]) {
     assert.match(text, /Saldo em \d{2}\/\d{2}\/\d{4}: \+11:12/);
-    assert.match(text, /Folgas previstas:\n- 04\/12\/2026: Folga Ponte \(-08:00\)/);
-    assert.match(text, /Contando o que está previsto, o saldo fica em \+03:12/);
+    assert.match(text, /Folgas marcadas:\n- 04\/12\/2026: Folga Ponte \(-08:00\)/);
+    assert.match(text, /Contando essas folgas, o saldo fica em \+03:12/);
     assert.match(text, /Podemos confirmar essas datas\?\n\nAna Souza$/);
   }
+
+  // Hora marcada para depois também entra na conta: a frase não fala só de folga
+  const withBoth = computeChronologicalAndFIFO([
+    { id: '1', date: '2026-09-07', title: 'Independência', type: 'credit', minutes: 672, status: 'realized' },
+    { id: '2', date: '2026-12-04', title: 'Folga Ponte', type: 'debit', minutes: 480, status: 'planned' },
+    { id: '3', date: '2026-12-05', title: 'Plantão', type: 'credit', minutes: 120, status: 'planned' }
+  ]).chrono;
+  assert.match(buildCommunicationTemplates(withBoth, settings).whatsappText, /Contando o que está marcado, o saldo fica em \+05:12/);
 });
 
 test('ponto noturno (cruzando meia-noite), breakMinutes, privacidade e lançamentos especiais', () => {
@@ -639,11 +647,11 @@ test('computeCycleCarryOver preserva créditos em aberto por FIFO com vencimento
 
 test('modo teste local (guest), exemplos isDemo, migração inteligente e erros auth em PT-BR', () => {
   // 1. Erros Supabase nunca vazam em inglês
-  assert.match(mapAuthErrorMessage({ message: 'Invalid login credentials' }), /incorretos/);
-  assert.match(mapAuthErrorMessage({ message: 'Email not confirmed' }), /confirmado/);
+  assert.match(mapAuthErrorMessage({ message: 'Invalid login credentials' }), /errados/);
+  assert.match(mapAuthErrorMessage({ message: 'Email not confirmed' }), /confirmar o e-mail/);
   assert.match(mapAuthErrorMessage({ message: 'User already registered' }), /Já existe/);
-  assert.match(mapAuthErrorMessage({ message: 'Unable to validate email address: invalid format' }), /e-mail válido/);
-  assert.match(mapAuthErrorMessage({ message: 'Some unknown English error' }), /Não foi possível/);
+  assert.match(mapAuthErrorMessage({ message: 'Unable to validate email address: invalid format' }), /Confira o e-mail/);
+  assert.match(mapAuthErrorMessage({ message: 'Some unknown English error' }), /Não deu certo/);
 
   // 2. Storage isolado do modo teste + persistência entre recargas
   const store = new Map();
@@ -710,8 +718,8 @@ test('PWA offline: sw.js, manifest shortcuts, limpeza de sessão no logout e RLS
   assert.deepEqual(
     manifestJson.shortcuts.map((s) => ({ name: s.name, url: s.url })),
     [
-      { name: 'Ganhei horas', url: './app.html?atalho=ganho' },
-      { name: 'Tirei folga', url: './app.html?atalho=folga' }
+      { name: 'Ganhei horas extras', url: './app.html?atalho=ganho' },
+      { name: 'Folga', url: './app.html?atalho=folga' }
     ]
   );
 
@@ -825,7 +833,6 @@ test('Open Graph 1200x630, Desktop 1120px/modais 480px, FAQ 5 itens, Feedback e 
   // 2. Desktop layout 1120px, 2 colunas, modal centralizado 480px e navegação no header
   assert.match(css, /@media \(min-width: 768px\)[\s\S]*max-width: 480px !important/);
   assert.match(css, /@media \(min-width: 1024px\)[\s\S]*max-width: 1120px !important/);
-  assert.match(css, /38fr[\s\S]*62fr/);
   assert.match(html, /id="desktopHeaderNav"/);
   assert.match(html, /id="desktopNavBtn-extrato"/);
   assert.match(html, /id="desktopNavHolidaysBtn"/);
@@ -867,13 +874,11 @@ test('iOS PWA standalone: safe-area-inset-top sem corte, header auto, h-14 inter
   assert.match(css, /@media \(display-mode:\s*standalone\)[\s\S]*?\.sh-app-header\s*\{[\s\S]*?height:\s*auto\s*!important;[\s\S]*?padding-top:\s*env\(safe-area-inset-top\)\s*!important;[\s\S]*?backdrop-filter:\s*none\s*!important;/);
   assert.match(css, /\.sh-main\s*\{[\s\S]*?padding-top:\s*calc\(3\.5rem \+ env\(safe-area-inset-top\)/);
 
-  // 4. Desktop (>= 768px) preservado com inner h-16 (4rem), botão Perfil expandido e privacidade 36x36 (w-9 h-9)
+  // 4. Desktop (>= 768px) preservado com inner h-16 (4rem), botão do Mais
   assert.match(css, /@media \(min-width:\s*768px\)[\s\S]*?\.sh-header-inner\s*\{\s*height:\s*4rem;/);
   assert.match(css, /@media \(min-width:\s*768px\)[\s\S]*?\.sh-app-header \.sh-user-menu-btn\s*\{/);
-  const privacyBtnMatch = html.match(/<button\b[^>]*id="desktopPrivacyToggleBtn"[^>]*>/);
-  assert.ok(privacyBtnMatch, '#desktopPrivacyToggleBtn deve existir no HTML');
-  assert.match(privacyBtnMatch[0], /\bw-9 h-9\b/);
-  assert.doesNotMatch(privacyBtnMatch[0], /\bsh-touch-44\b/);
+  // Um botão só de esconder os valores, junto do saldo, em qualquer tela
+  assert.match(html, /<button\b[^>]*id="mobilePrivacyToggleBtn"/);
 });
 
 test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo Supabase e Service Worker dual', () => {
@@ -956,23 +961,24 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
   assert.match(swSource, /'\.\/assets\/landing\.css\?v=35'/);
-  assert.match(swSource, /'\.\/assets\/app\.css\?v=42'/);
+  assert.match(swSource, /'\.\/assets\/app\.css\?v=43'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.jpg'/);
   assert.match(swSource, /isAppRoute/);
 
   const appHtmlSource = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=42"/);
-  assert.match(appHtmlSource, /class="[^"]*sh-auth-card/);
-  assert.match(appHtmlSource, /id="exportScopeGrid" class="grid grid-cols-3/);
-  assert.match(appHtmlSource, /pb-\[calc\(1\.5rem\+env\(safe-area-inset-bottom\)\)\]/);
+  assert.match(appHtmlSource, /href="\.\/assets\/app\.css\?v=43"/);
+  assert.match(appHtmlSource, /id="authScreen"[^>]*class="[^"]*s-entrada/);
+  assert.match(appHtmlSource, /id="exportScopeGrid" role="radiogroup"/);
+  // O último botão da janela "Saldo inicial" não fica embaixo da barra do iPhone
+  assert.match(fs.readFileSync(new URL('../assets/simples-telas2.css', import.meta.url), 'utf8'), /#initialSetupModal \.s-jan-meio[^{]*\{[^}]*safe-area-inset-bottom/);
   // O botão flutuante de voltar ao topo cobria o que se ia tocar: não volta
   assert.doesNotMatch(landingHtml, /btn-back-to-top/);
   assert.match(authSource, /showLoadingOverlay\(\)/);
-  assert.match(authSource, /forgotBtn\?\.classList\.toggle\('hidden',\s*mode !== 'login'\)/);
+  assert.match(authSource, /forgotBtn\.classList\.toggle\('hidden',\s*mode !== 'login'\)/);
 
-  assert.equal(formatExpiringQuickPillLabel({ count: 2, hasExpired: true, hasUpcoming: false }), 'Vencidos (2)');
-  assert.equal(formatExpiringQuickPillLabel({ count: 3, hasExpired: false, hasUpcoming: true }), 'Vencendo (3)');
-  assert.equal(formatExpiringQuickPillLabel({ count: 4, hasExpired: true, hasUpcoming: true }), 'Prazos (4)');
+  assert.equal(formatExpiringQuickPillLabel({ count: 2, hasExpired: true, hasUpcoming: false }), 'Vencidas (2)');
+  assert.equal(formatExpiringQuickPillLabel({ count: 3, hasExpired: false, hasUpcoming: true }), 'Vencem logo (3)');
+  assert.equal(formatExpiringQuickPillLabel({ count: 4, hasExpired: true, hasUpcoming: true }), 'Venceram ou vencem logo (4)');
   assert.equal(
     maskPrivacyTemplateText('Saldo: +11:12 (1,4 dias)\nFolga: -08:00\nData: 20/11/2026'),
     'Saldo: ••••• (•• dias)\nFolga: •••••\nData: 20/11/2026'

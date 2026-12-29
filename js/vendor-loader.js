@@ -7,7 +7,7 @@
 export const PINNED_VENDORS = Object.freeze({
   lucide: {
     url: './vendor/lucide/1.81.0/lucide-app.js',
-    integrity: 'sha384-1fHj04W+wCGlV0SkdQZgL2da4JT6web00LuzH8Msc/to8m8G51IpVBoUf8aYo/Xs'
+    integrity: 'sha384-1w8Zxw6hrehgHlEkw5j4yOmMTc/7oXHeOP4p6+siHEbzGFiGibZ9LQYILa8iC4Wq'
   },
   supabase: {
     url: './vendor/supabase-js/2.119.2/supabase.js',
@@ -85,7 +85,7 @@ export async function ensureChartJs() {
   }
   await loadExternalScript(PINNED_VENDORS.chartjs.url, PINNED_VENDORS.chartjs.integrity);
   if (typeof window === 'undefined' || typeof window.Chart !== 'function') {
-    throw new Error('Biblioteca de gráficos indisponível.');
+    throw new Error('Os gráficos precisam de internet na primeira vez. Depois funcionam sem ela.');
   }
   return window.Chart;
 }
@@ -101,7 +101,7 @@ export async function ensureJsPdf() {
     await loadExternalScript(PINNED_VENDORS.jspdfAutotable.url, PINNED_VENDORS.jspdfAutotable.integrity);
   }
   if (!window.jspdf?.jsPDF) {
-    const err = new Error('Biblioteca jsPDF indisponível offline no momento.');
+    const err = new Error('O PDF precisa de internet na primeira vez');
     err.code = 'JSPDF_UNAVAILABLE';
     throw err;
   }

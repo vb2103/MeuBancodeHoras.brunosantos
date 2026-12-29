@@ -29,7 +29,11 @@
 - `js/two-step.js`: Segundo código (aplicativo autenticador), pedido no painel e ao trocar senha ou e-mail de quem o ativou.
 - `painel/painel.js`: Painel de quem administra. Fica fora de `js/` e da lista do `sw.js` de propósito: só é baixado na conta de administrador. O acesso é decidido no banco (migração 008), nunca na tela.
 - `js/inicio.js`: Entrada (o `js/app.js` só aponta para ele, por causa de páginas antigas): confere se página e arquivos são da mesma versão e abre o `main.js`.
-- `js/main.js`: Orquestração da UI, filtros, abas e estado da aplicação.
+- `js/main.js`: Orquestração da UI, filtros e estado da aplicação.
+- `js/telas.js`: Telas de dentro do app (`.s-tela`): abrir, fechar, Voltar, barra Início/Anotar/Mais e dobras. O Início fica sempre embaixo.
+- `js/telas1.js`: Feriados, Simular folga, Horas que vencem e Gráficos. CSS em `assets/simples-telas1.css`.
+- `js/telas2.js`: Mensagem para o RH, Regra e saldo inicial, primeira configuração e Ajuda. CSS em `assets/simples-telas2.css`.
+- `assets/simples.css`: Estilo comum das telas (classes `s-`).
 
 ## Site: inicial (`index.html`), Como usar (`manuais/`) e prazo (`quando-vence/`)
 - **Páginas simples:** o texto está todo no HTML e aparece sem JavaScript; dúvidas em `<details>`, vídeo como link para o arquivo. `js/cabecalho.js` cuida de tema e de quem já usa nas três; `js/inicial.js`, do vídeo da inicial; `js/video.js`, do vídeo com legenda; `js/guia.js` e `js/manuais.js`, só de `manuais/`.
