@@ -87,6 +87,7 @@ import {
   getExpiryBadge,
   isHolidayEntry,
   isInitialBalanceEntry,
+  getWriteOffTitle,
   isWriteOffEntry,
   getDebitsLabel,
   maskPrivacyDays,
@@ -1272,11 +1273,7 @@ function getCategoryName(item) {
 
 function getMobileCompactTitle(item) {
   const raw = String(item.title || '').trim();
-  // O título gravado não muda: é por ele que o app reconhece as horas encerradas
-  if (isWriteOffEntry(item)) {
-    return raw.replace(/^Baixa por vencimento(?:\s+—\s+(?=\S)|$)/i, (part) => (/—/.test(part) ? 'Venceram sem usar: ' : 'Venceram sem usar'))
-      .replace(/^Fechamento de ciclo(?:\s+—\s+(?=\S)|$)/i, (part) => (/—/.test(part) ? 'A empresa pagou: ' : 'A empresa pagou'));
-  }
+  if (isWriteOffEntry(item)) return getWriteOffTitle(raw);
   if (item.category === 'holiday') {
     const cleaned = raw.replace(/\s*\((?:plant[ãa]o\/)?feriado\)\s*$/i, '').trim();
     // Lançamento sem nome próprio ("Feriado trabalhado") mostra o feriado daquele dia
@@ -1758,11 +1755,11 @@ async function loadExporter() {
 }
 
 /** Baixa o relatório em PDF; se o gerador não carregar, abre a impressão do aparelho. */
-async function savePdfReport(rows, reportSettings, { scopeLabel, globalChrono, remainingMap, doneMessage }) {
+async function savePdfReport(rows, reportSettings, { scopeLabel, globalChrono, remainingMap, closedOn, doneMessage }) {
   try {
     const exporter = await loadExporter();
     const integrityCode = await exporter.computeIntegrityDigest(rows, reportSettings, scopeLabel);
-    const opts = { userEmail: currentUser?.email, scopeLabel, globalChrono, remainingMap, integrityCode };
+    const opts = { userEmail: currentUser?.email, scopeLabel, globalChrono, remainingMap, closedOn, integrityCode };
     if (!(await ensureJsPdf().then(() => true, () => false))) {
       (await loadExportModal()).triggerNativePrint(rows, opts);
       return;
@@ -2768,6 +2765,7 @@ document.getElementById('cycleDetailPdfBtn')?.addEventListener('click', () => {
     scopeLabel: `Ciclo encerrado “${c.name}”, de ${formatDateBR(c.startedAt)} até ${formatDateBR(c.closedAt)}`,
     globalChrono: rows,
     remainingMap,
+    closedOn: c.closedAt,
     doneMessage: 'PDF do ciclo baixado'
   });
 });
@@ -2778,8 +2776,9 @@ document.getElementById('cycleDetailExcelBtn')?.addEventListener('click', async 
   try {
     (await loadExporter()).exportExcelXLSX(rows, remainingMap, reportSettings, {
       userEmail: currentUser?.email,
-      scopeLabel: `Ciclo encerrado “${c.name}”`,
-      globalChrono: rows
+      scopeLabel: `Ciclo encerrado “${c.name}”, de ${formatDateBR(c.startedAt)} até ${formatDateBR(c.closedAt)}`,
+      globalChrono: rows,
+      closedOn: c.closedAt
     });
     showToast('Excel do ciclo baixado');
   } catch (err) {

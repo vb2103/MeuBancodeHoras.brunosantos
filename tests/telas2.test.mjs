@@ -26,13 +26,13 @@ test('toda parte que abre aponta para um corpo que existe e começa fechado', ()
   }
 });
 
-test('relatório: restaurar cópia recebe o teclado e as opções do PDF começam como antes', () => {
+test('relatório: restaurar cópia recebe o teclado e as opções do PDF começam ligadas, com o papel em pé', () => {
   const html = part('relatorio');
   const input = html.match(/<input type="file"[^>]*>/)[0];
   assert.doesNotMatch(input, /hidden|tabindex/);
   assert.match(html, /id="exportOptIncludeFifo" checked/);
   assert.match(html, /id="exportOptIncludeSignatures" checked/);
-  assert.ok(html.indexOf('value="landscape"') < html.indexOf('value="portrait"'));
+  assert.ok(html.indexOf('value="portrait"') < html.indexOf('value="landscape"'));
   // Estes nomes entram no código que confere o PDF e a cópia
   const source = read('js/export-modal.js');
   assert.match(source, /scopeLabel/);
