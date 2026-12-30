@@ -1,4 +1,4 @@
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.7.1';
 const CACHE_NAME = `saldohoras-static-${APP_VERSION}`;
 
 // Cada versão instalada é um conjunto fechado: os arquivos são baixados juntos na
@@ -11,12 +11,12 @@ const APP_SHELL_ASSETS = [
   './index.html',
   './app.html',
   './manifest.json',
-  './assets/landing.css?v=35',
+  './assets/landing.css?v=36',
   './assets/app.css?v=43',
   './assets/simples.css?v=3',
   './assets/simples-telas1.css?v=1',
   './assets/simples-telas2.css?v=1',
-  './assets/manuais.css?v=3',
+  './assets/manuais.css?v=4',
   './assets/tailwind.css?v=31',
   './vendor/fonts/fonts.css?v=1',
   './vendor/fonts/inter-5.3.2/inter-latin-wght-normal.woff2',
@@ -57,11 +57,11 @@ const APP_SHELL_ASSETS = [
   './js/usage.js',
   './js/app.js',
   './js/inicio.js',
-  './js/cabecalho.js?v=3',
-  './js/inicial.js?v=3',
-  './js/video.js?v=3',
-  './js/guia.js?v=3',
-  './js/manuais.js?v=3',
+  './js/cabecalho.js?v=4',
+  './js/inicial.js?v=4',
+  './js/video.js?v=4',
+  './js/guia.js?v=4',
+  './js/manuais.js?v=4',
   `./js/main.js?v=${APP_VERSION}`, // o mesmo endereço que js/inicio.js pede
   // Bibliotecas externas guardadas no próprio site (versão na pasta)
   './vendor/lucide/1.81.0/lucide-app.js',
@@ -74,18 +74,18 @@ const APP_SHELL_ASSETS = [
 // Imagens: a falta delas não impede a instalação.
 const OPTIONAL_ASSETS = [
   './assets/og-cover.jpg',
-  './assets/shots/anotar-claro-480.webp',
-  './assets/shots/anotar-claro-780.webp',
-  './assets/shots/anotar-escuro-480.webp',
-  './assets/shots/anotar-escuro-780.webp',
-  './assets/shots/somou-claro-480.webp',
-  './assets/shots/somou-claro-780.webp',
-  './assets/shots/somou-escuro-480.webp',
-  './assets/shots/somou-escuro-780.webp',
-  './assets/shots/pediu-claro-480.webp',
-  './assets/shots/pediu-claro-780.webp',
-  './assets/shots/pediu-escuro-480.webp',
-  './assets/shots/pediu-escuro-780.webp',
+  './assets/shots/anotar-claro-480.webp?v=2',
+  './assets/shots/anotar-claro-780.webp?v=2',
+  './assets/shots/anotar-escuro-480.webp?v=2',
+  './assets/shots/anotar-escuro-780.webp?v=2',
+  './assets/shots/somou-claro-480.webp?v=2',
+  './assets/shots/somou-claro-780.webp?v=2',
+  './assets/shots/somou-escuro-480.webp?v=2',
+  './assets/shots/somou-escuro-780.webp?v=2',
+  './assets/shots/pediu-claro-480.webp?v=2',
+  './assets/shots/pediu-claro-780.webp?v=2',
+  './assets/shots/pediu-escuro-480.webp?v=2',
+  './assets/shots/pediu-escuro-780.webp?v=2',
   './assets/icons/icon.svg',
   './assets/icons/logo.svg',
   './assets/icons/logo-escuro.svg',

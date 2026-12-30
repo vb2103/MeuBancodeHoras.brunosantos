@@ -77,9 +77,9 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="../assets/landing.css?v=35" />
-  <link rel="stylesheet" href="../assets/manuais.css?v=3" />
-  <script type="module" src="../js/manuais.js?v=3"></script>
+  <link rel="stylesheet" href="../assets/landing.css?v=36" />
+  <link rel="stylesheet" href="../assets/manuais.css?v=4" />
+  <script type="module" src="../js/manuais.js?v=4"></script>
 </head>
 <body id="topo">
 
@@ -113,13 +113,20 @@
               <option value="aviso" data-cel="Receber aviso no celular" data-pc="Receber aviso no computador">Receber aviso no celular</option>
             </optgroup>
             <optgroup label="Dia a dia">
-              <option value="hora-extra" data-cel="Lançar uma hora extra" data-pc="Lançar uma hora extra">Lançar uma hora extra</option>
+              <option value="hora-extra" data-cel="Anotar uma hora extra" data-pc="Anotar uma hora extra">Anotar uma hora extra</option>
               <option value="ponto" data-cel="Calcular pelo ponto" data-pc="Calcular pelo ponto">Calcular pelo ponto</option>
-              <option value="folga" data-cel="Registrar uma folga" data-pc="Registrar uma folga">Registrar uma folga</option>
-              <option value="feriado" data-cel="Lançar feriado trabalhado" data-pc="Lançar feriado trabalhado">Lançar feriado trabalhado</option>
+              <option value="folga" data-cel="Anotar uma folga" data-pc="Anotar uma folga">Anotar uma folga</option>
+              <option value="feriado" data-cel="Anotar um feriado trabalhado" data-pc="Anotar um feriado trabalhado">Anotar um feriado trabalhado</option>
               <option value="vencimento" data-cel="Não perder o prazo das horas" data-pc="Não perder o prazo das horas">Não perder o prazo das horas</option>
               <option value="simular" data-cel="Simular antes de pedir folga" data-pc="Simular antes de pedir folga">Simular antes de pedir folga</option>
-              <option value="rh" data-cel="Mandar o resumo ao RH" data-pc="Mandar o resumo ao RH">Mandar o resumo ao RH</option>
+              <option value="rh" data-cel="Mandar o saldo ao RH" data-pc="Mandar o saldo ao RH">Mandar o saldo ao RH</option>
+            </optgroup>
+            <optgroup label="Saiba mais">
+              <option value="regra" data-cel="Ajustar sua regra" data-pc="Ajustar sua regra">Ajustar sua regra</option>
+              <option value="copia" data-cel="Guardar uma cópia" data-pc="Guardar uma cópia">Guardar uma cópia</option>
+              <option value="ciclo" data-cel="Virar o ano ou mudar de empresa" data-pc="Virar o ano ou mudar de empresa">Virar o ano ou mudar de empresa</option>
+              <option value="ordem" data-cel="Qual hora sai primeiro" data-pc="Qual hora sai primeiro">Qual hora sai primeiro</option>
+              <option value="dados" data-cel="Seus dados" data-pc="Seus dados">Seus dados</option>
             </optgroup>
           </select>
         </div>
@@ -136,13 +143,23 @@
         <div>
           <h2>Dia a dia</h2>
           <ul>
-            <li><a href="#hora-extra">Lançar uma hora extra</a></li>
+            <li><a href="#hora-extra">Anotar uma hora extra</a></li>
             <li><a href="#ponto">Calcular pelo ponto</a></li>
-            <li><a href="#folga">Registrar uma folga</a></li>
-            <li><a href="#feriado">Lançar feriado trabalhado</a></li>
+            <li><a href="#folga">Anotar uma folga</a></li>
+            <li><a href="#feriado">Anotar um feriado trabalhado</a></li>
             <li><a href="#vencimento">Não perder o prazo das horas</a></li>
             <li><a href="#simular">Simular antes de pedir folga</a></li>
-            <li><a href="#rh">Mandar o resumo ao RH</a></li>
+            <li><a href="#rh">Mandar o saldo ao RH</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Saiba mais</h2>
+          <ul>
+            <li><a href="#regra">Ajustar sua regra</a></li>
+            <li><a href="#copia">Guardar uma cópia</a></li>
+            <li><a href="#ciclo">Virar o ano ou mudar de empresa</a></li>
+            <li><a href="#ordem">Qual hora sai primeiro</a></li>
+            <li><a href="#dados">Seus dados</a></li>
           </ul>
         </div>
       </nav>
@@ -159,35 +176,30 @@
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Toque em Testar sem criar conta. Ou em Criar conta, para guardar na internet.</span>
-                <span class="mn-quadro" data-foco="50 51.5" style="--x:50%;--y:67.15%;--w:85.13%;--h:5.21%"><img src="./img/comecar-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Toque em Experimentar sem criar conta. Se quiser guardar na internet, toque em Criar conta grátis.</span>
+                <span class="mn-quadro" style="--x:50%;--y:41.35%;--w:89.74%;--h:7.11%"><img src="./img/comecar-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Escolha sua regra e toque em Usar esta regra. Na dúvida, deixe Não sei ainda e mude depois.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:79.15%;--y:95.73%;--w:32.99%;--h:5.21%"><img src="./img/comecar-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">Aqui você escolhe a sua regra. Na dúvida, deixe Não sei ainda e toque em Começar. Dá para mudar depois.</span>
+                <span class="mn-quadro" style="--x:50%;--y:69.2%;--w:89.74%;--h:7.11%"><img src="./img/comecar-2.webp?v=3" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Já tem horas na empresa? Toque em Informar saldo anterior. Se não tem, vá para o passo 6.</span>
-                <span class="mn-quadro" data-seta="baixo" style="--x:50%;--y:53.74%;--w:82.05%;--h:5.21%"><img src="./img/comecar-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">Já tem horas guardadas? Toque em Já tenho horas na empresa. Se não tem, pode parar aqui.</span>
+                <span class="mn-quadro" style="--x:35.24%;--y:57.86%;--w:53.55%;--h:5.21%"><img src="./img/comecar-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque em Informar saldo atual para abrir os campos de horas.</span>
-                <span class="mn-quadro" style="--x:50%;--y:85.78%;--w:91.28%;--h:9.95%"><img src="./img/comecar-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Toque em Já tenho horas ou devo horas.</span>
+                <span class="mn-quadro" style="--x:50%;--y:84.55%;--w:91.79%;--h:9.09%"><img src="./img/comecar-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Digite as horas que você já tem e toque em Salvar e concluir. Se você deve horas, escolha Negativo.</span>
-                <span class="mn-quadro" style="--x:50%;--y:95.73%;--w:91.28%;--h:5.21%"><img src="./img/comecar-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">Escreva o saldo que a empresa mostra e toque em Salvar. Se você deve horas, marque Devo horas.</span>
+                <span class="mn-quadro" style="--x:50%;--y:94.55%;--w:91.79%;--h:7.11%"><img src="./img/comecar-5.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">Pronto. Seu saldo aparece no alto da tela e muda a cada lançamento.</span>
-                <span class="mn-quadro" data-foco="50 20"><img src="./img/comecar-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-texto">Pronto. Seu Saldo aparece no alto da tela e muda a cada anotação.</span>
+                <span class="mn-quadro" data-foco="50 28.6"><img src="./img/comecar-6.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/comecar.mp4" data-duracao="48" data-legenda="./video/comecar.vtt" data-capa="./video/comecar.webp" data-nome="Vídeo: Primeiros passos">Ver o vídeo (48 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Primeiros passos" data-frase="Abra o app, escolha sua regra e informe as horas que você já tem.">
@@ -197,424 +209,361 @@
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Clique em Testar sem criar conta. Ou em Criar conta, para guardar na internet.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 52 700" style="--x:50%;--y:67.38%;--w:31.41%;--h:4.75%"><img src="./img/pc/comecar-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Clique em Experimentar sem criar conta. Para guardar suas horas na internet, use Criar conta grátis.</span>
+                <span class="mn-quadro" style="--x:50%;--y:41.12%;--w:29.38%;--h:7.5%"><img src="./img/pc/comecar-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Escolha sua regra e clique em Usar esta regra. Na dúvida, deixe Não sei ainda: dá para mudar depois.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 55" style="--x:62.08%;--y:63.19%;--w:10.05%;--h:5.5%"><img src="./img/pc/comecar-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-texto">Escolha sua regra e clique em Começar. Na dúvida, deixe Não sei ainda: dá para mudar depois.</span>
+                <span class="mn-quadro" style="--x:50%;--y:70.26%;--w:29.38%;--h:7.5%"><img src="./img/pc/comecar-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Já tem horas na empresa? Clique em Informar saldo anterior. Se não tem, vá para o passo 6.</span>
-                <span class="mn-quadro" data-seta="baixo" data-foco="62 40" style="--x:64.81%;--y:51.38%;--w:9.67%;--h:6.25%"><img src="./img/pc/comecar-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-texto">Já tem horas? Clique em Já tenho horas na empresa. Se não tem, pode parar aqui.</span>
+                <span class="mn-quadro" style="--x:46.99%;--y:30.63%;--w:16.32%;--h:5.5%"><img src="./img/pc/comecar-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Clique em Informar saldo atual para abrir os campos de horas.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:58.69%;--w:34.22%;--h:8.5%"><img src="./img/pc/comecar-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">Clique em Já tenho horas ou devo horas para abrir os campos.</span>
+                <span class="mn-quadro" style="--x:50%;--y:57.31%;--w:37.5%;--h:9.59%"><img src="./img/pc/comecar-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Digite as horas que você já tem e clique em Salvar e concluir. Se você deve horas, escolha Negativo.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:77.19%;--w:34.22%;--h:5.5%"><img src="./img/pc/comecar-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+                <span class="mn-texto">Escreva quantas horas você tem e clique em Salvar. Se você deve horas, escolha antes Devo horas.</span>
+                <span class="mn-quadro" style="--x:50%;--y:75.73%;--w:37.5%;--h:7.5%"><img src="./img/pc/comecar-5.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">Pronto. Seu saldo aparece à esquerda e muda a cada lançamento.</span>
-                <span class="mn-quadro" data-foco="24 27"><img src="./img/pc/comecar-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-texto">Pronto. O saldo fica à esquerda e muda a cada anotação.</span>
+                <span class="mn-quadro" data-foco="20.6 33.3"><img src="./img/pc/comecar-6.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/comecar.mp4" data-duracao="52" data-legenda="./video/pc/comecar.vtt" data-capa="./video/pc/comecar.webp" data-nome="Vídeo: Primeiros passos">Ver o vídeo (52 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         </section>
 
         <section id="aviso" class="mn-secao" aria-labelledby="titulo-aviso">
         <h2 id="titulo-aviso"><span class="so-cel">Receber aviso no celular</span><span class="so-pc">Receber aviso no computador</span></h2>
-        <p class="mn-frase"><span class="so-cel">O celular avisa antes de suas horas vencerem. Precisa de conta. No iPhone, só funciona com o app na tela de início.</span><span class="so-pc">O computador avisa antes de suas horas vencerem. Precisa de conta, e o navegador tem de estar aberto para o aviso chegar.</span></p>
-        <div class="mn-guia" data-tela="cel" data-titulo="Receber aviso no celular" data-frase="O celular avisa antes de suas horas vencerem. Precisa de conta. No iPhone, só funciona com o app na tela de início.">
+        <p class="mn-frase"><span class="so-cel">O celular avisa antes de suas horas vencerem. Precisa de conta e do app instalado no celular.</span><span class="so-pc">Saiba antes de suas horas vencerem. Precisa de conta e do navegador aberto para o aviso chegar.</span></p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Receber aviso no celular" data-frase="O celular avisa antes de suas horas vencerem. Precisa de conta e do app instalado no celular.">
           <h3 class="mn-versao">No celular</h3>
           <div class="mn-demo" role="group" aria-label="Receber aviso no celular: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Com sua conta aberta, toque no botão com suas iniciais, no alto da tela.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:90.77%;--y:3.32%;--w:11.28%;--h:5.21%"><img src="./img/aviso-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Entre na sua conta. Toque em Mais e depois em Conta e aparelho.</span>
+                <span class="mn-quadro" style="--x:50%;--y:75%;--w:91.28%;--h:6.73%"><img src="./img/aviso-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque em Instalar no celular. No Android, se o Chrome abrir uma janela, confirme em Instalar.</span>
-                <span class="mn-quadro" style="--x:50%;--y:68.96%;--w:99.49%;--h:5.21%"><img src="./img/aviso-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">Toque em Instalar no celular. Se abrir uma janela, confirme em Instalar.</span>
+                <span class="mn-quadro" style="--x:50%;--y:32.66%;--w:91.28%;--h:6.16%"><img src="./img/aviso-2.webp?v=3" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">No iPhone, abra no Safari. Toque em Compartilhar e em Adicionar à Tela de Início.</span>
-                <span class="mn-quadro" data-foco="50 84"><img src="./img/aviso-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">No iPhone, abra pelo Safari e siga os 3 passos da tela. No Android, use o menu de três pontinhos do Chrome.</span>
+                <span class="mn-quadro" data-foco="50 75.9"><img src="./img/aviso-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">No Android, se a janela não abriu, toque nos três pontinhos do Chrome, acima do app. Depois, em Adicionar à tela inicial ou Instalar app.</span>
-                <span class="mn-quadro" data-foco="50 10"><img src="./img/aviso-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Abra o app pelo ícone novo. Toque em Mais e depois em Avisos no celular.</span>
+                <span class="mn-quadro" style="--x:50%;--y:68.55%;--w:91.28%;--h:6.16%"><img src="./img/aviso-4.webp?v=3" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Abra o app pelo ícone novo e entre na conta, se pedir. No menu, toque em Avisar antes de vencer.</span>
-                <span class="mn-quadro" style="--x:50%;--y:74.17%;--w:99.49%;--h:5.21%"><img src="./img/aviso-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">Toque em Aviso de prazo. Quando o celular perguntar, permita as notificações.</span>
+                <span class="mn-quadro" style="--x:50%;--y:19.49%;--w:91.28%;--h:10.31%"><img src="./img/aviso-5.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">Permita as notificações quando o celular perguntar. O aviso chega 15 e 3 dias antes.</span>
-                <span class="mn-quadro" data-foco="50 88"><img src="./img/aviso-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-texto">Pronto, o aviso está Ligado. Ele chega 15 e 3 dias antes de vencer.</span>
+                <span class="mn-quadro" data-foco="50 19.5"><img src="./img/aviso-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/aviso.mp4" data-duracao="44" data-legenda="./video/aviso.vtt" data-capa="./video/aviso.webp" data-nome="Vídeo: Receber aviso no celular">Ver o vídeo (44 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
-          </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Receber aviso no computador" data-frase="O computador avisa antes de suas horas vencerem. Precisa de conta, e o navegador tem de estar aberto para o aviso chegar.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Receber aviso no computador" data-frase="Saiba antes de suas horas vencerem. Precisa de conta e do navegador aberto para o aviso chegar.">
           <h3 class="mn-versao">No computador</h3>
           <div class="mn-demo" role="group" aria-label="Receber aviso no computador: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Com sua conta aberta, clique no seu nome, no alto da tela, à direita.</span>
-                <span class="mn-quadro" style="--x:88.17%;--y:4%;--w:7.42%;--h:4.5%"><img src="./img/pc/aviso-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Com sua conta aberta, clique em Mais, no alto da tela, à direita.</span>
+                <span class="mn-quadro" style="--x:88.34%;--y:4%;--w:7.07%;--h:5.5%"><img src="./img/pc/aviso-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">No menu, clique em Avisar antes de vencer, o item com o sino.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:81.88%;--y:60.31%;--w:19.84%;--h:4.25%"><img src="./img/pc/aviso-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-texto">Clique em Avisos no celular. O nome é esse, mas serve também para o computador.</span>
+                <span class="mn-quadro" style="--x:69.22%;--y:24.15%;--w:36.41%;--h:6.5%"><img src="./img/pc/aviso-2.webp?v=3" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Clique em Permitir quando o navegador perguntar. A confirmação aparece embaixo, à direita.</span>
-                <span class="mn-quadro" data-foco="82 80"><img src="./img/pc/aviso-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-texto">Clique em Aviso de prazo.</span>
+                <span class="mn-quadro" data-foco="50 21.24 600" style="--x:50%;--y:21.24%;--w:52.34%;--h:7.98%"><img src="./img/pc/aviso-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">O menu mostra Ligado. O aviso chega 15 e 3 dias antes e mostra só a data. Para desligar, clique de novo.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:81.88%;--y:60.31%;--w:19.84%;--h:4.25%"><img src="./img/pc/aviso-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">Se o navegador perguntar, clique em Permitir. O aviso fica Ligado e chega 15 e 3 dias antes de vencer.</span>
+                <span class="mn-quadro" data-foco="50 21.24 600" style="--x:50%;--y:21.24%;--w:52.34%;--h:7.98%"><img src="./img/pc/aviso-4.webp?v=3" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/aviso.mp4" data-duracao="40" data-legenda="./video/pc/aviso.vtt" data-capa="./video/pc/aviso.webp" data-nome="Vídeo: Receber aviso no computador">Ver o vídeo (40 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         </section>
 
         <section id="hora-extra" class="mn-secao" aria-labelledby="titulo-hora-extra">
-        <h2 id="titulo-hora-extra">Lançar uma hora extra</h2>
+        <h2 id="titulo-hora-extra">Anotar uma hora extra</h2>
         <p class="mn-frase">Anote o tempo que você fez a mais e confira quanto entra no saldo.</p>
-        <div class="mn-guia" data-tela="cel" data-titulo="Lançar uma hora extra" data-frase="Anote o tempo que você fez a mais e confira quanto entra no saldo.">
+        <div class="mn-guia" data-tela="cel" data-titulo="Anotar uma hora extra" data-frase="Anote o tempo que você fez a mais e confira quanto entra no saldo.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Lançar uma hora extra: imagem com a seta"></div>
+          <div class="mn-demo" role="group" aria-label="Anotar uma hora extra: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Toque em Novo, na barra de baixo.</span>
-                <span class="mn-quadro" style="--x:50%;--y:95.25%;--w:19.39%;--h:6.66%"><img src="./img/hora-extra-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Toque em Anotar.</span>
+                <span class="mn-quadro" style="--x:50%;--y:95.73%;--w:39.34%;--h:6.64%"><img src="./img/hora-extra-1.webp?v=3" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque em Ganhei horas.</span>
-                <span class="mn-quadro" style="--x:50%;--y:81.75%;--w:91.28%;--h:9.24%"><img src="./img/hora-extra-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">Toque em Ganhei horas extras.</span>
+                <span class="mn-quadro" style="--x:50%;--y:71.67%;--w:91.79%;--h:9.09%"><img src="./img/hora-extra-2.webp?v=3" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">A data já vem com o dia de hoje; troque, se foi outro. Toque no tempo que você fez a mais, como 2h, ou digite.</span>
-                <span class="mn-quadro" data-foco="50 49" style="--x:50%;--y:62.44%;--w:17.02%;--h:5.21%"><img src="./img/hora-extra-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">Toque no tempo que você fez a mais, como 2h. Para outro tempo, escreva as horas e os minutos.</span>
+                <span class="mn-quadro" style="--x:43.84%;--y:51.5%;--w:13.43%;--h:5.69%"><img src="./img/hora-extra-3.webp?v=3" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Confira quanto vai entrar no saldo. Logo abaixo, aparece a data em que essas horas vencem.</span>
-                <span class="mn-quadro" style="--x:50%;--y:80.21%;--w:83.59%;--h:4.03%"><img src="./img/hora-extra-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Em Vai entrar, confira quanto soma no saldo. Logo abaixo, aparece a data em que essas horas vencem.</span>
+                <span class="mn-quadro" style="--x:50%;--y:76.46%;--w:83.08%;--h:5.84%"><img src="./img/hora-extra-4.webp?v=3" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque em Salvar.</span>
-                <span class="mn-quadro" style="--x:50%;--y:95.62%;--w:91.28%;--h:5.45%"><img src="./img/hora-extra-5.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">Toque em Salvar. A data já vem com o dia de hoje; se foi outro dia, troque antes.</span>
+                <span class="mn-quadro" style="--x:50%;--y:95.02%;--w:91.79%;--h:7.11%"><img src="./img/hora-extra-5.webp?v=3" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">A hora extra entra na lista e o saldo aumenta. Toque nela quando quiser corrigir ou apagar.</span>
-                <span class="mn-quadro" data-foco="50 30"><img src="./img/hora-extra-6.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-texto">Pronto. O saldo foi de 14 para 16 horas. Para corrigir ou apagar, toque na anotação.</span>
+                <span class="mn-quadro" style="--x:50%;--y:46.61%;--w:91.28%;--h:6.66%"><img src="./img/hora-extra-6.webp?v=3" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/hora-extra.mp4?v=2" data-duracao="33" data-legenda="./video/hora-extra.vtt?v=2" data-capa="./video/hora-extra.webp?v=2" data-nome="Vídeo: Lançar uma hora extra">Ver o vídeo (33 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
-          </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Lançar uma hora extra" data-frase="Anote o tempo que você fez a mais e confira quanto entra no saldo.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Anotar uma hora extra" data-frase="Anote o tempo que você fez a mais e confira quanto entra no saldo.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Lançar uma hora extra: imagem com a seta"></div>
+          <div class="mn-demo" role="group" aria-label="Anotar uma hora extra: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Clique em Novo, no alto da tela. No teclado, a tecla N faz o mesmo.</span>
-                <span class="mn-quadro" style="--x:78.11%;--y:5%;--w:7.84%;--h:5.63%"><img src="./img/pc/hora-extra-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Clique em Anotar, no alto da tela.</span>
+                <span class="mn-quadro" style="--x:79.71%;--y:4%;--w:8.98%;--h:6.5%"><img src="./img/pc/hora-extra-1.webp?v=3" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Clique em Ganhei horas.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 49 700" style="--x:50%;--y:48.98%;--w:42.77%;--h:12.19%"><img src="./img/pc/hora-extra-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-texto">Clique em Ganhei horas extras.</span>
+                <span class="mn-quadro" style="--x:50%;--y:42.27%;--w:37.5%;--h:9.59%"><img src="./img/pc/hora-extra-2.webp?v=3" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Clique no tempo que fez a mais, como 2h, ou digite. Se foi igual à última vez, use Repetir o último.</span>
-                <span class="mn-quadro" data-seta="baixo" data-foco="50 45 700" style="--x:50%;--y:61.63%;--w:8.09%;--h:6.88%"><img src="./img/pc/hora-extra-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-texto">Escolha quanto tempo foi, como 2h, ou escreva as horas. Se não foi hoje, troque o dia.</span>
+                <span class="mn-quadro" style="--x:48.12%;--y:45.63%;--w:6%;--h:6%"><img src="./img/pc/hora-extra-3.webp?v=3" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Confira quanto vai entrar no saldo. O número aparece no botão Salvar.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 88 700" style="--x:50%;--y:88.06%;--w:42.77%;--h:7.19%"><img src="./img/pc/hora-extra-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">Confira em Vai entrar quantas horas somam no seu saldo.</span>
+                <span class="mn-quadro" style="--x:50%;--y:73.6%;--w:37.5%;--h:9.25%"><img src="./img/pc/hora-extra-4.webp?v=3" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Clique em Salvar. A data já vem com o dia de hoje; se foi outro dia, troque antes.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 68 700" style="--x:50%;--y:88.06%;--w:42.77%;--h:7.19%"><img src="./img/pc/hora-extra-5.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+                <span class="mn-texto">Clique em Salvar.</span>
+                <span class="mn-quadro" style="--x:50%;--y:93.18%;--w:37.5%;--h:7.5%"><img src="./img/pc/hora-extra-5.webp?v=3" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
               <li>
                 <span class="mn-texto">A hora extra entra na lista e o saldo aumenta. Clique nela quando quiser corrigir ou apagar.</span>
-                <span class="mn-quadro" data-foco="26 30 700"><img src="./img/pc/hora-extra-6.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-quadro" data-foco="20.6 23.1"><img src="./img/pc/hora-extra-6.webp?v=3" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/hora-extra.mp4?v=2" data-duracao="32" data-legenda="./video/pc/hora-extra.vtt?v=2" data-capa="./video/pc/hora-extra.webp?v=2" data-nome="Vídeo: Lançar uma hora extra">Ver o vídeo (32 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         </section>
 
         <section id="ponto" class="mn-secao" aria-labelledby="titulo-ponto">
         <h2 id="titulo-ponto">Calcular pelo ponto</h2>
-        <p class="mn-frase">Informe a entrada e a saída, e o app calcula quanto passou da sua jornada.</p>
-        <div class="mn-guia" data-tela="cel" data-titulo="Calcular pelo ponto" data-frase="Informe a entrada e a saída, e o app calcula quanto passou da sua jornada.">
+        <p class="mn-frase">Informe a entrada e a saída, e o app calcula quanto passou do seu horário.</p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Calcular pelo ponto" data-frase="Informe a entrada e a saída, e o app calcula quanto passou do seu horário.">
           <h3 class="mn-versao">No celular</h3>
           <div class="mn-demo" role="group" aria-label="Calcular pelo ponto: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Toque em Novo e escolha Ganhei horas.</span>
-                <span class="mn-quadro" style="--x:50%;--y:81.75%;--w:91.28%;--h:9.24%"><img src="./img/ponto-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Toque em Anotar, em Ganhei horas extras e em Calcular pelo ponto.</span>
+                <span class="mn-quadro" style="--x:76.64%;--y:45.57%;--w:38.51%;--h:5.21%"><img src="./img/ponto-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque em Calcular pelo ponto, ao lado de Duração.</span>
-                <span class="mn-quadro" style="--x:78.38%;--y:51.07%;--w:37.6%;--h:5.21%"><img src="./img/ponto-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">Escreva a hora da Entrada e a hora da Saída. Depois, marque o Intervalo.</span>
+                <span class="mn-quadro" style="--x:50%;--y:24.95%;--w:91.79%;--h:6.16%"><img src="./img/ponto-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Preencha a entrada e a saída. Se está saindo agora, toque em Saí agora. Depois escolha o intervalo.</span>
-                <span class="mn-quadro" data-foco="50 80" style="--x:50%;--y:75.18%;--w:83.59%;--h:5.21%"><img src="./img/ponto-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">Escolha Do meu dia inteiro. O app desconta o seu horário e anota só o que passou.</span>
+                <span class="mn-quadro" style="--x:50%;--y:56.96%;--w:91.79%;--h:10.85%"><img src="./img/ponto-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Marque O dia inteiro para descontar sua jornada, ou Só a hora extra. Depois toque em Aplicar duração calculada.</span>
-                <span class="mn-quadro" data-seta="baixo" style="--x:50%;--y:70.86%;--w:83.59%;--h:5.21%"><img src="./img/ponto-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Confira a conta e toque em Usar. Neste exemplo, passou 2 horas.</span>
+                <span class="mn-quadro" style="--x:50%;--y:58.56%;--w:91.79%;--h:6.16%"><img src="./img/ponto-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Confira a duração e toque em Salvar. O app já faz a conta da sua regra.</span>
-                <span class="mn-quadro" style="--x:50%;--y:95.62%;--w:91.28%;--h:5.45%"><img src="./img/ponto-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">O tempo já vem preenchido. Toque em Salvar.</span>
+                <span class="mn-quadro" style="--x:50%;--y:95.02%;--w:91.79%;--h:7.11%"><img src="./img/ponto-5.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">A diferença do dia entra na lista e no saldo.</span>
-                <span class="mn-quadro" data-foco="50 30"><img src="./img/ponto-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-texto">Pronto. As 2 horas entraram na lista e no saldo.</span>
+                <span class="mn-quadro" style="--x:50%;--y:46.61%;--w:91.28%;--h:6.66%"><img src="./img/ponto-6.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/ponto.mp4" data-duracao="48" data-legenda="./video/ponto.vtt" data-capa="./video/ponto.webp" data-nome="Vídeo: Calcular pelo ponto">Ver o vídeo (48 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
-          </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Calcular pelo ponto" data-frase="Informe a entrada e a saída, e o app calcula quanto passou da sua jornada.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Calcular pelo ponto" data-frase="Informe a entrada e a saída, e o app calcula quanto passou do seu horário.">
           <h3 class="mn-versao">No computador</h3>
           <div class="mn-demo" role="group" aria-label="Calcular pelo ponto: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Clique em Novo, no alto da tela, e escolha Ganhei horas.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:49.19%;--w:34.22%;--h:9.75%"><img src="./img/pc/ponto-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Clique em Anotar, no alto da tela, e escolha Ganhei horas extras.</span>
+                <span class="mn-quadro" style="--x:50%;--y:42.27%;--w:37.5%;--h:9.59%"><img src="./img/pc/ponto-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Clique em Calcular pelo ponto, ao lado de Duração.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 34" style="--x:61.85%;--y:38.5%;--w:11.46%;--h:5.5%"><img src="./img/pc/ponto-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-texto">Clique em Calcular pelo ponto.</span>
+                <span class="mn-quadro" style="--x:62.88%;--y:39.38%;--w:11.73%;--h:5.5%"><img src="./img/pc/ponto-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Preencha a entrada e a saída. Se está saindo agora, clique em Saí agora. Depois, confira o intervalo.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:38.88%;--w:31.87%;--h:5.5%"><img src="./img/pc/ponto-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-texto">Preencha a entrada e a saída. Se está saindo agora, clique em Saí agora. Confira o intervalo.</span>
+                <span class="mn-quadro" style="--x:50%;--y:22.57%;--w:37.5%;--h:6.5%"><img src="./img/pc/ponto-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Escolha O dia inteiro, para descontar a jornada, ou Só a hora extra. Depois, clique em Aplicar duração calculada.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:50.07%;--w:31.87%;--h:5.5%"><img src="./img/pc/ponto-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">Escolha Do meu dia inteiro para descontar seu horário, ou Só da hora extra. Depois, clique em Usar.</span>
+                <span class="mn-quadro" style="--x:50%;--y:54.78%;--w:37.5%;--h:6.5%"><img src="./img/pc/ponto-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Confira a duração e clique em Salvar. A sua regra já está na conta.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:89.25%;--w:34.22%;--h:5.75%"><img src="./img/pc/ponto-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+                <span class="mn-texto">Confira o tempo que passou do seu horário e clique em Salvar.</span>
+                <span class="mn-quadro" style="--x:50%;--y:93.18%;--w:37.5%;--h:7.5%"><img src="./img/pc/ponto-5.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">A diferença do dia entra na lista e no saldo.</span>
-                <span class="mn-quadro" data-foco="32 30 700"><img src="./img/pc/ponto-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-texto">O que passou do seu horário entra na lista e no saldo.</span>
+                <span class="mn-quadro" data-foco="20.6 23.1"><img src="./img/pc/ponto-6.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/ponto.mp4" data-duracao="52" data-legenda="./video/pc/ponto.vtt" data-capa="./video/pc/ponto.webp" data-nome="Vídeo: Calcular pelo ponto">Ver o vídeo (52 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         </section>
 
         <section id="folga" class="mn-secao" aria-labelledby="titulo-folga">
-        <h2 id="titulo-folga">Registrar uma folga</h2>
+        <h2 id="titulo-folga">Anotar uma folga</h2>
         <p class="mn-frase">Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.</p>
-        <div class="mn-guia" data-tela="cel" data-titulo="Registrar uma folga" data-frase="Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.">
+        <div class="mn-guia" data-tela="cel" data-titulo="Anotar uma folga" data-frase="Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Registrar uma folga: imagem com a seta"></div>
+          <div class="mn-demo" role="group" aria-label="Anotar uma folga: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Toque em Novo e escolha Tirei folga. Serve também para a folga que ainda vai acontecer.</span>
-                <span class="mn-quadro" style="--x:50%;--y:93.07%;--w:91.28%;--h:10.55%"><img src="./img/folga-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Toque em Anotar e depois em Folga. Serve para a que já tirou e para a que ainda vai tirar.</span>
+                <span class="mn-quadro" style="--x:50%;--y:93.56%;--w:91.79%;--h:9.09%"><img src="./img/folga-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Escolha a data da folga. Se for mais de um dia, toque antes em Vários dias.</span>
-                <span class="mn-quadro" style="--x:50%;--y:47.04%;--w:91.28%;--h:5.21%"><img src="./img/folga-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">Escolha o dia da folga. Se for mais de um, toque em São vários dias.</span>
+                <span class="mn-quadro" style="--x:70.87%;--y:31.68%;--w:50.06%;--h:5.69%"><img src="./img/folga-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Confira a duração. O app já marca 1 dia; para sair mais cedo, toque em Meio dia ou digite as horas.</span>
-                <span class="mn-quadro" data-seta="baixo" style="--x:87.13%;--y:53.26%;--w:17.03%;--h:5.21%"><img src="./img/folga-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">Confira o tempo. Já vem marcado 1 dia. Para sair mais cedo, toque em Meio dia ou escreva as horas.</span>
+                <span class="mn-quadro" style="--x:87.3%;--y:37.74%;--w:17.2%;--h:5.69%"><img src="./img/folga-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Anote se já pediu a folga ou se foi aprovada. É só uma anotação sua: o app não avisa ninguém.</span>
-                <span class="mn-quadro" style="--x:50%;--y:72.22%;--w:91.28%;--h:5.21%"><img src="./img/folga-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Marque se já pediu a folga. É só uma anotação sua: o app não avisa ninguém.</span>
+                <span class="mn-quadro" style="--x:55.4%;--y:67.65%;--w:22.85%;--h:5.69%"><img src="./img/folga-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque em Registrar folga.</span>
-                <span class="mn-quadro" style="--x:50%;--y:95.62%;--w:91.28%;--h:5.45%"><img src="./img/folga-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">Toque em Salvar folga.</span>
+                <span class="mn-quadro" style="--x:50%;--y:95.02%;--w:91.79%;--h:7.11%"><img src="./img/folga-5.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">A folga fica como prevista. Depois de tirar, toque nela e em Marcar como Realizado: só aí o saldo atual desconta.</span>
-                <span class="mn-quadro" data-foco="50 34"><img src="./img/folga-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-texto">A folga fica marcada e ainda não sai do saldo. Depois do dia, toque nela e em Já tirei.</span>
+                <span class="mn-quadro" style="--x:50%;--y:51.08%;--w:91.28%;--h:7.73%"><img src="./img/folga-6.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/folga.mp4" data-duracao="42" data-legenda="./video/folga.vtt" data-capa="./video/folga.webp" data-nome="Vídeo: Registrar uma folga">Ver o vídeo (42 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Registrar uma folga" data-frase="Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Anotar uma folga" data-frase="Anote uma folga que já tirou ou que vai tirar, de um dia ou de algumas horas.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Registrar uma folga: imagem com a seta"></div>
+          <div class="mn-demo" role="group" aria-label="Anotar uma folga: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Clique em Novo, no alto da tela, e escolha Tirei folga. Serve também para folga futura.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:60.44%;--w:34.22%;--h:9.75%"><img src="./img/pc/folga-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Clique em Anotar, no alto da tela, e escolha Folga. Serve para a que já tirou e a que vai tirar.</span>
+                <span class="mn-quadro" style="--x:50%;--y:65.36%;--w:37.5%;--h:9.59%"><img src="./img/pc/folga-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Escolha a data da folga. Se for mais de um dia, clique antes em Vários dias.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:33.75%;--w:34.22%;--h:5.5%"><img src="./img/pc/folga-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-texto">Escolha o dia. Se a folga for de mais de um dia, clique em São vários dias.</span>
+                <span class="mn-quadro" style="--x:56.36%;--y:22.1%;--w:24.79%;--h:6%"><img src="./img/pc/folga-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Confira a duração. O app já marca 1 dia; para sair mais cedo, clique em Meio dia ou digite as horas.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 48" style="--x:63.87%;--y:52.25%;--w:6.47%;--h:5.5%"><img src="./img/pc/folga-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-texto">Confira o tempo. Já vem 1 dia; se vai sair mais cedo, use Meio dia ou escreva as horas.</span>
+                <span class="mn-quadro" style="--x:65.18%;--y:38.32%;--w:7.15%;--h:6%"><img src="./img/pc/folga-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Anote se já pediu a folga ou se foi aprovada. É só uma anotação sua: o app não avisa ninguém.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:72.25%;--w:34.22%;--h:5.5%"><img src="./img/pc/folga-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">Clique em Salvar folga. O app só anota: o pedido à empresa é com você.</span>
+                <span class="mn-quadro" style="--x:50%;--y:93.25%;--w:37.5%;--h:7.5%"><img src="./img/pc/folga-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Clique em Registrar folga.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:89.25%;--w:34.22%;--h:5.75%"><img src="./img/pc/folga-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
-              </li>
-              <li>
-                <span class="mn-texto">A folga fica como prevista. Depois de tirar, clique nela e em Marcar como Realizado: só aí o saldo atual desconta.</span>
-                <span class="mn-quadro" data-foco="32 30 700"><img src="./img/pc/folga-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-texto">A folga fica como Marcada. Depois do dia dela, o app pergunta se você tirou e só então desconta do saldo.</span>
+                <span class="mn-quadro" data-foco="20.6 25.1"><img src="./img/pc/folga-5.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/folga.mp4" data-duracao="43" data-legenda="./video/pc/folga.vtt" data-capa="./video/pc/folga.webp" data-nome="Vídeo: Registrar uma folga">Ver o vídeo (43 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         </section>
 
         <section id="feriado" class="mn-secao" aria-labelledby="titulo-feriado">
-        <h2 id="titulo-feriado">Lançar feriado trabalhado</h2>
-        <p class="mn-frase"><span class="so-cel">Trabalhou num feriado recente? Ele entra com um toque. Os outros estão na lista, em + Lançar.</span><span class="so-pc">Trabalhou num feriado recente? Ele entra com um clique. Os outros estão na lista, em + Lançar.</span></p>
-        <div class="mn-guia" data-tela="cel" data-titulo="Lançar feriado trabalhado" data-frase="Trabalhou num feriado recente? Ele entra com um toque. Os outros estão na lista, em + Lançar.">
+        <h2 id="titulo-feriado">Anotar um feriado trabalhado</h2>
+        <p class="mn-frase"><span class="so-cel">Trabalhou no feriado? Um toque anota o dia inteiro.</span><span class="so-pc">Trabalhou no feriado? Um clique anota o dia inteiro.</span></p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Anotar um feriado trabalhado" data-frase="Trabalhou no feriado? Um toque anota o dia inteiro.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Lançar feriado trabalhado: imagem com a seta"></div>
+          <div class="mn-demo" role="group" aria-label="Anotar um feriado trabalhado: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Toque em Feriados, na barra de baixo.</span>
-                <span class="mn-quadro" style="--x:30.61%;--y:95.25%;--w:19.38%;--h:6.66%"><img src="./img/feriado-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Toque em Mais e depois em Feriados.</span>
+                <span class="mn-quadro" style="--x:50%;--y:20.88%;--w:91.28%;--h:6.16%"><img src="./img/feriado-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Ao lado do feriado, toque em Trabalhei. O app lança 1 dia inteiro, já com a sua regra.</span>
-                <span class="mn-quadro" style="--x:81.54%;--y:50.95%;--w:21.54%;--h:5.21%"><img src="./img/feriado-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">Ao lado do feriado em que você trabalhou, toque em Trabalhei. O app anota 1 dia inteiro.</span>
+                <span class="mn-quadro" style="--x:77.95%;--y:26.18%;--w:27.18%;--h:6.16%"><img src="./img/feriado-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">O feriado foi lançado. Errou? Toque em Desfazer, embaixo. O aviso fica poucos segundos.</span>
-                <span class="mn-quadro" style="--x:82.4%;--y:86.7%;--w:19.7%;--h:4.3%"><img src="./img/feriado-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">O feriado foi anotado. Se errou, toque em Desfazer.</span>
+                <span class="mn-quadro" style="--x:82.06%;--y:86%;--w:23.05%;--h:5.21%"><img src="./img/feriado-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Está certo? Feche no X, no alto.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:89.74%;--y:13.93%;--w:11.79%;--h:5.45%"><img src="./img/feriado-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Toque em Início para ver o saldo.</span>
+                <span class="mn-quadro" style="--x:16.19%;--y:95.73%;--w:26.23%;--h:6.64%"><img src="./img/feriado-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">O feriado aparece na lista e as horas já estão no saldo.</span>
-                <span class="mn-quadro" data-foco="50 30"><img src="./img/feriado-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">O feriado está na lista e as horas entraram no saldo.</span>
+                <span class="mn-quadro" data-foco="50 19.9"><img src="./img/feriado-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/feriado.mp4" data-duracao="27" data-legenda="./video/feriado.vtt" data-capa="./video/feriado.webp" data-nome="Vídeo: Lançar feriado trabalhado">Ver o vídeo (27 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Lançar feriado trabalhado" data-frase="Trabalhou num feriado recente? Ele entra com um clique. Os outros estão na lista, em + Lançar.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Anotar um feriado trabalhado" data-frase="Trabalhou no feriado? Um clique anota o dia inteiro.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Lançar feriado trabalhado: imagem com a seta"></div>
+          <div class="mn-demo" role="group" aria-label="Anotar um feriado trabalhado: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Clique em Feriados, no menu do alto. No teclado, a tecla F faz o mesmo.</span>
-                <span class="mn-quadro" style="--x:41.07%;--y:4%;--w:8.14%;--h:4.5%"><img src="./img/pc/feriado-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Clique em Feriados, no alto da tela.</span>
+                <span class="mn-quadro" style="--x:42.13%;--y:4%;--w:7.18%;--h:5.5%"><img src="./img/pc/feriado-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Ao lado do feriado, clique em Trabalhei. O app lança 1 dia inteiro, já com a sua regra.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 48" style="--x:62.81%;--y:52.38%;--w:6.56%;--h:5.5%"><img src="./img/pc/feriado-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-texto">Ao lado do feriado em que você trabalhou, clique em Trabalhei. O app anota 1 dia inteiro.</span>
+                <span class="mn-quadro" style="--x:70.78%;--y:24.42%;--w:8.28%;--h:6.5%"><img src="./img/pc/feriado-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">O feriado foi lançado. Errou? Clique em Desfazer, embaixo, à direita. O aviso fica poucos segundos.</span>
-                <span class="mn-quadro" style="--x:94.2%;--y:93.75%;--w:5.94%;--h:4.5%"><img src="./img/pc/feriado-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
-              </li>
-              <li>
-                <span class="mn-texto">Está certo? Feche no X, no alto.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 20" style="--x:65.39%;--y:11.44%;--w:3.44%;--h:5.5%"><img src="./img/pc/feriado-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">O feriado foi anotado. Se errou, clique em Desfazer. Para ver o saldo, clique em Início.</span>
+                <span class="mn-quadro" style="--x:35.57%;--y:4%;--w:5.23%;--h:5.5%"><img src="./img/pc/feriado-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
                 <span class="mn-texto">O feriado aparece na lista e as horas já estão no saldo.</span>
-                <span class="mn-quadro" data-foco="32 30 700"><img src="./img/pc/feriado-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+                <span class="mn-quadro" data-foco="20.6 23.1"><img src="./img/pc/feriado-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/feriado.mp4" data-duracao="31" data-legenda="./video/pc/feriado.vtt" data-capa="./video/pc/feriado.webp" data-nome="Vídeo: Lançar feriado trabalhado">Ver o vídeo (31 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         </section>
@@ -629,31 +578,26 @@
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Quando há horas perto do prazo, um alerta aparece embaixo do saldo. Toque em Ver.</span>
-                <span class="mn-quadro" style="--x:50%;--y:23.77%;--w:84.1%;--h:5.21%"><img src="./img/vencimento-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Quando há horas perto do prazo, aparece um alerta no Início. Toque em Ver.</span>
+                <span class="mn-quadro" style="--x:50%;--y:29.04%;--w:83.08%;--h:6.16%"><img src="./img/vencimento-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">A lista mostra só as horas que vão vencer. Toque em Agendar folga com essas horas.</span>
-                <span class="mn-quadro" data-seta="baixo" data-foco="50 40" style="--x:50%;--y:29.93%;--w:84.1%;--h:5.21%"><img src="./img/vencimento-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">A lista mostra só essas horas. Toque em Agendar folga com essas horas.</span>
+                <span class="mn-quadro" style="--x:50%;--y:43.58%;--w:83.08%;--h:6.16%"><img src="./img/vencimento-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">A data e as horas já vêm preenchidas. Pode trocar a data, sem passar do prazo.</span>
-                <span class="mn-quadro" style="--x:50%;--y:35.73%;--w:91.28%;--h:5.21%"><img src="./img/vencimento-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">O dia e as horas já vêm preenchidos. Se quiser, troque por um dia antes do prazo.</span>
+                <span class="mn-quadro" style="--x:70.81%;--y:18.27%;--w:50.18%;--h:5.69%"><img src="./img/vencimento-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque em Registrar folga. Isso só anota no app: o pedido à empresa é com você.</span>
-                <span class="mn-quadro" style="--x:50%;--y:95.62%;--w:91.28%;--h:5.45%"><img src="./img/vencimento-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Toque em Salvar folga. Isso só anota no app: o pedido à empresa é com você.</span>
+                <span class="mn-quadro" style="--x:50%;--y:95.02%;--w:91.79%;--h:7.11%"><img src="./img/vencimento-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">A folga fica prevista e o alerta some. Se um prazo passar, as horas continuam no saldo, marcadas como vencidas.</span>
-                <span class="mn-quadro" data-foco="50 34"><img src="./img/vencimento-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">A folga fica Marcada e o alerta some. Se um prazo passar, as horas continuam no saldo.</span>
+                <span class="mn-quadro" data-foco="50 21.8"><img src="./img/vencimento-5.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/vencimento.mp4" data-duracao="38" data-legenda="./video/vencimento.vtt" data-capa="./video/vencimento.webp" data-nome="Vídeo: Não perder o prazo das horas">Ver o vídeo (38 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Não perder o prazo das horas" data-frase="Veja quais horas estão perto de vencer e marque uma folga para usá-las.">
@@ -663,193 +607,515 @@
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Quando há horas perto do prazo, um alerta aparece embaixo do saldo. Clique em Ver.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:23.68%;--y:30.25%;--w:27.83%;--h:5.5%"><img src="./img/pc/vencimento-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Quando há horas perto do prazo, um aviso aparece no saldo. Clique em Ver.</span>
+                <span class="mn-quadro" style="--x:21.88%;--y:32.76%;--w:24.84%;--h:6.5%"><img src="./img/pc/vencimento-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">A lista mostra só as horas que vão vencer. Clique em Agendar folga com essas horas.</span>
-                <span class="mn-quadro" data-seta="esquerda" data-foco="32 30 700" style="--x:23.68%;--y:36.75%;--w:27.83%;--h:5.5%"><img src="./img/pc/vencimento-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-texto">A lista mostra só as horas que vencem logo. Clique em Agendar folga com essas horas.</span>
+                <span class="mn-quadro" style="--x:21.88%;--y:45.98%;--w:24.84%;--h:6.5%"><img src="./img/pc/vencimento-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">A data e as horas já vêm preenchidas. Pode trocar a data, sem passar do prazo.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:33.75%;--w:34.22%;--h:5.5%"><img src="./img/pc/vencimento-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-texto">O dia e as horas já vêm preenchidos. Pode trocar o dia, sem passar do prazo.</span>
+                <span class="mn-quadro" style="--x:56.34%;--y:17.77%;--w:24.82%;--h:6%"><img src="./img/pc/vencimento-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Clique em Registrar folga. Isso só anota no app: o pedido à empresa é com você.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:50%;--y:89.25%;--w:34.22%;--h:5.75%"><img src="./img/pc/vencimento-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">Clique em Salvar folga. O app só anota: o pedido à empresa é com você.</span>
+                <span class="mn-quadro" style="--x:50%;--y:93.25%;--w:37.5%;--h:7.5%"><img src="./img/pc/vencimento-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">A folga fica prevista e o alerta some. Se um prazo passar, as horas continuam no saldo, marcadas como vencidas.</span>
-                <span class="mn-quadro" data-foco="32 30 700"><img src="./img/pc/vencimento-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+                <span class="mn-texto">A folga fica como Marcada e vai usar essas horas. Se um prazo passar, elas continuam no seu saldo.</span>
+                <span class="mn-quadro" data-foco="20.6 25.1"><img src="./img/pc/vencimento-5.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/vencimento.mp4" data-duracao="45" data-legenda="./video/pc/vencimento.vtt" data-capa="./video/pc/vencimento.webp" data-nome="Vídeo: Não perder o prazo das horas">Ver o vídeo (45 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         </section>
 
         <section id="simular" class="mn-secao" aria-labelledby="titulo-simular">
         <h2 id="titulo-simular">Simular antes de pedir folga</h2>
-        <p class="mn-frase">Veja como fica o saldo antes de combinar a folga. Simular não muda nada do que você anotou.</p>
-        <div class="mn-guia" data-tela="cel" data-titulo="Simular antes de pedir folga" data-frase="Veja como fica o saldo antes de combinar a folga. Simular não muda nada do que você anotou.">
+        <p class="mn-frase">Veja com quanto você fica antes de combinar a folga. Simular não muda nada no seu saldo.</p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Simular antes de pedir folga" data-frase="Veja com quanto você fica antes de combinar a folga. Simular não muda nada no seu saldo.">
           <h3 class="mn-versao">No celular</h3>
           <div class="mn-demo" role="group" aria-label="Simular antes de pedir folga: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Toque em Simular, na barra de baixo.</span>
-                <span class="mn-quadro" style="--x:69.38%;--y:95.25%;--w:19.38%;--h:6.66%"><img src="./img/simular-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Toque em Mais e depois em Simular folga.</span>
+                <span class="mn-quadro" style="--x:50%;--y:27.04%;--w:91.28%;--h:6.16%"><img src="./img/simular-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Arraste para escolher o tempo de folga, de meio dia a 15 dias.</span>
-                <span class="mn-quadro" style="--x:50%;--y:39.22%;--w:84.1%;--h:5.21%"><img src="./img/simular-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">Escolha quantos dias quer, no botão de mais ou no de menos. Vai de meio em meio dia.</span>
+                <span class="mn-quadro" style="--x:50%;--y:32.06%;--w:83.08%;--h:6.16%"><img src="./img/simular-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Se já tem um dia em mente, escolha a data. Pode deixar em branco.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:69.74%;--y:45.62%;--w:44.62%;--h:5.21%"><img src="./img/simular-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">Em Quando?, escolha o dia, se já souber. Pode deixar em branco.</span>
+                <span class="mn-quadro" style="--x:50%;--y:46.32%;--w:83.08%;--h:6.16%"><img src="./img/simular-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Veja o saldo depois da folga. Se faltar hora, o app mostra quanto você ficaria devendo.</span>
-                <span class="mn-quadro" style="--x:50%;--y:56.1%;--w:75.9%;--h:3.91%"><img src="./img/simular-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Veja com quanto você fica depois da folga. Se faltar hora, o app avisa.</span>
+                <span class="mn-quadro" style="--x:50%;--y:58.88%;--w:83.08%;--h:4.69%"><img src="./img/simular-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Gostou da conta? Toque em Agendar folga. Até aqui nada foi gravado.</span>
-                <span class="mn-quadro" data-seta="baixo" style="--x:30.51%;--y:64.69%;--w:36.92%;--h:5.21%"><img src="./img/simular-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">Até aqui nada foi anotado. Se quiser marcar, toque em Agendar folga.</span>
+                <span class="mn-quadro" style="--x:28.72%;--y:66.46%;--w:40.51%;--h:6.68%"><img src="./img/simular-5.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">O formulário abre preenchido. A folga só é gravada quando você toca em Registrar folga.</span>
-                <span class="mn-quadro" data-foco="50 100"><img src="./img/simular-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-texto">Os dados já vêm preenchidos. A folga só fica marcada quando você toca em Salvar folga.</span>
+                <span class="mn-quadro" style="--x:50%;--y:95.02%;--w:91.79%;--h:7.11%"><img src="./img/simular-6.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/simular.mp4" data-duracao="35" data-legenda="./video/simular.vtt" data-capa="./video/simular.webp" data-nome="Vídeo: Simular antes de pedir folga">Ver o vídeo (35 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
-          </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Simular antes de pedir folga" data-frase="Veja como fica o saldo antes de combinar a folga. Simular não muda nada do que você anotou.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Simular antes de pedir folga" data-frase="Veja com quanto você fica antes de combinar a folga. Simular não muda nada no seu saldo.">
           <h3 class="mn-versao">No computador</h3>
           <div class="mn-demo" role="group" aria-label="Simular antes de pedir folga: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Clique em Simular, no menu do alto.</span>
-                <span class="mn-quadro" style="--x:49.26%;--y:4%;--w:7.62%;--h:4.5%"><img src="./img/pc/simular-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Clique em Simular folga, no alto da tela.</span>
+                <span class="mn-quadro" style="--x:50.95%;--y:4%;--w:9.88%;--h:5.5%"><img src="./img/pc/simular-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Arraste para escolher o tempo de folga, de meio dia a 15 dias.</span>
-                <span class="mn-quadro" data-seta="baixo" data-foco="29.4 30 700" style="--x:29.41%;--y:29.75%;--w:39.3%;--h:5.5%"><img src="./img/pc/simular-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-texto">Escolha quantos dias quer, no botão de mais ou no de menos. Vai de meio em meio dia.</span>
+                <span class="mn-quadro" style="--x:50%;--y:35.2%;--w:50%;--h:10.6%"><img src="./img/pc/simular-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Se já tem um dia em mente, escolha a data. Pode deixar em branco.</span>
-                <span class="mn-quadro" data-seta="esquerda" style="--x:43.55%;--y:36.5%;--w:11.02%;--h:5.5%"><img src="./img/pc/simular-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-texto">Se já sabe o dia, escolha a data. Pode deixar em branco.</span>
+                <span class="mn-quadro" data-foco="50 48.79 600" style="--x:50%;--y:48.79%;--w:49.84%;--h:6.5%"><img src="./img/pc/simular-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Veja o saldo depois da folga. Se faltar hora, o app mostra quanto você ficaria devendo.</span>
-                <span class="mn-quadro" data-seta="direita" style="--x:70.59%;--y:23.06%;--w:36.8%;--h:4.13%"><img src="./img/pc/simular-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">Veja com quantas horas você fica depois da folga. Até aqui, nada foi anotado.</span>
+                <span class="mn-quadro" style="--x:34.84%;--y:62.04%;--w:19.53%;--h:4.95%"><img src="./img/pc/simular-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Gostou da conta? Clique em Agendar folga. Até aqui nada foi gravado.</span>
-                <span class="mn-quadro" data-seta="baixo" style="--x:61.23%;--y:32.13%;--w:18.09%;--h:5.5%"><img src="./img/pc/simular-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+                <span class="mn-texto">Gostou da conta? Clique em Agendar folga.</span>
+                <span class="mn-quadro" style="--x:37.38%;--y:69.76%;--w:24.61%;--h:6.5%"><img src="./img/pc/simular-5.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">O formulário abre preenchido. A folga só é gravada quando você clica em Registrar folga.</span>
-                <span class="mn-quadro" data-foco="50 66 700"><img src="./img/pc/simular-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-texto">A folga abre preenchida. Ela só é anotada quando você clica em Salvar folga.</span>
+                <span class="mn-quadro" style="--x:50%;--y:93.25%;--w:37.5%;--h:7.5%"><img src="./img/pc/simular-6.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
               </li>
             </ol>
-          </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/simular.mp4" data-duracao="39" data-legenda="./video/pc/simular.vtt" data-capa="./video/pc/simular.webp" data-nome="Vídeo: Simular antes de pedir folga">Ver o vídeo (39 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
           </div>
         </div>
         </section>
 
         <section id="rh" class="mn-secao" aria-labelledby="titulo-rh">
-        <h2 id="titulo-rh">Mandar o resumo ao RH</h2>
+        <h2 id="titulo-rh">Mandar o saldo ao RH</h2>
         <p class="mn-frase">Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.</p>
-        <div class="mn-guia" data-tela="cel" data-titulo="Mandar o resumo ao RH" data-frase="Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.">
+        <div class="mn-guia" data-tela="cel" data-titulo="Mandar o saldo ao RH" data-frase="Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.">
           <h3 class="mn-versao">No celular</h3>
-          <div class="mn-demo" role="group" aria-label="Mandar o resumo ao RH: imagem com a seta"></div>
+          <div class="mn-demo" role="group" aria-label="Mandar o saldo ao RH: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Toque em RH, na barra de baixo.</span>
-                <span class="mn-quadro" style="--x:88.77%;--y:95.25%;--w:19.38%;--h:6.66%"><img src="./img/rh-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+                <span class="mn-texto">Toque em Mais e depois em Mensagem para o RH.</span>
+                <span class="mn-quadro" style="--x:50%;--y:44.71%;--w:91.28%;--h:6.16%"><img src="./img/rh-1.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Escolha WhatsApp ou E-mail. O texto já vem com seu saldo e as folgas previstas.</span>
-                <span class="mn-quadro" data-foco="50 60" style="--x:27.31%;--y:49.05%;--w:45.38%;--h:5.21%"><img src="./img/rh-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+                <span class="mn-texto">A mensagem já vem pronta, com o seu saldo e as folgas marcadas. Mude o que quiser.</span>
+                <span class="mn-quadro" style="--x:50%;--y:24.94%;--w:91.79%;--h:11.2%"><img src="./img/rh-2.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Leia, ajuste o que quiser e toque em Copiar. Ou toque em Abrir WhatsApp e envie por lá.</span>
-                <span class="mn-quadro" style="--x:28.46%;--y:84.04%;--w:41.03%;--h:5.21%"><img src="./img/rh-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+                <span class="mn-texto">Toque em Abrir WhatsApp e escolha para quem mandar. Para e-mail, toque em Mandar por e-mail.</span>
+                <span class="mn-quadro" style="--x:73.46%;--y:62.25%;--w:44.87%;--h:6.16%"><img src="./img/rh-3.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Para mandar um relatório, volte ao alto da tela e toque em Exportar.</span>
-                <span class="mn-quadro" data-seta="baixo" style="--x:50%;--y:19.08%;--w:92.31%;--h:7.11%"><img src="./img/rh-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+                <span class="mn-texto">Pediram um documento? Desça a tela e toque em Relatório e cópia.</span>
+                <span class="mn-quadro" style="--x:50%;--y:83.72%;--w:91.28%;--h:7.68%"><img src="./img/rh-4.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Toque em Baixar PDF. Para deixar as folgas previstas de fora, escolha Só RH antes.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="50 47" style="--x:28.85%;--y:56.82%;--w:40.26%;--h:5.21%"><img src="./img/rh-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+                <span class="mn-texto">Toque em Baixar PDF.</span>
+                <span class="mn-quadro" style="--x:50%;--y:34.31%;--w:83.08%;--h:6.16%"><img src="./img/rh-5.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
               </li>
               <li>
-                <span class="mn-texto">O PDF fica nos downloads do celular. Anexe ao e-mail ou à conversa com o RH.</span>
-                <span class="mn-quadro" data-foco="50 88"><img src="./img/rh-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+                <span class="mn-texto">O PDF fica nos downloads do celular. Mande junto com a mensagem.</span>
+                <span class="mn-quadro" data-foco="51 87.2"><img src="./img/rh-6.webp?v=2" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
               </li>
             </ol>
           </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/rh.mp4" data-duracao="37" data-legenda="./video/rh.vtt" data-capa="./video/rh.webp" data-nome="Vídeo: Mandar o resumo ao RH">Ver o vídeo (37 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
-          </div>
         </div>
-        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Mandar o resumo ao RH" data-frase="Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.">
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Mandar o saldo ao RH" data-frase="Envie uma mensagem pronta com seu saldo ou baixe o relatório em PDF.">
           <h3 class="mn-versao">No computador</h3>
-          <div class="mn-demo" role="group" aria-label="Mandar o resumo ao RH: imagem com a seta"></div>
+          <div class="mn-demo" role="group" aria-label="Mandar o saldo ao RH: imagem com a seta"></div>
           <div class="mn-lista">
             <h3>Passo a passo</h3>
             <ol class="mn-passos">
               <li>
-                <span class="mn-texto">Clique em RH, no menu do alto.</span>
-                <span class="mn-quadro" style="--x:56.05%;--y:4%;--w:5.33%;--h:4.5%"><img src="./img/pc/rh-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+                <span class="mn-texto">Clique em Para o RH, no alto da tela.</span>
+                <span class="mn-quadro" style="--x:60.12%;--y:4%;--w:7.86%;--h:5.5%"><img src="./img/pc/rh-1.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
               </li>
               <li>
-                <span class="mn-texto">Os textos para e-mail e WhatsApp já vêm prontos, com seu saldo e as folgas previstas. Clique no texto para ajustar.</span>
-                <span class="mn-quadro" data-seta="direita" data-foco="71.4 54 700" style="--x:71.41%;--y:68.45%;--w:37.66%;--h:46.41%"><img src="./img/pc/rh-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+                <span class="mn-texto">A mensagem já vem pronta, com seu saldo. Clique no texto se quiser mudar alguma coisa.</span>
+                <span class="mn-quadro" style="--x:36.64%;--y:25.7%;--w:25.78%;--h:10.75%"><img src="./img/pc/rh-2.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
               </li>
               <li>
-                <span class="mn-texto">Mais abaixo, clique em Copiar ou em Abrir WhatsApp. Para mandar por e-mail, use o quadro ao lado.</span>
-                <span class="mn-quadro" data-foco="71.4 80 700" style="--x:61.84%;--y:90.63%;--w:18.52%;--h:5.5%"><img src="./img/pc/rh-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+                <span class="mn-texto">Clique em Copiar e cole onde quiser, ou em Abrir WhatsApp. Para e-mail, use Mandar por e-mail.</span>
+                <span class="mn-quadro" style="--x:36.72%;--y:65.6%;--w:25.94%;--h:6.5%"><img src="./img/pc/rh-3.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
               </li>
               <li>
-                <span class="mn-texto">Para mandar um relatório, clique em Exportar, no alto da tela. No teclado, a tecla E faz o mesmo.</span>
-                <span class="mn-quadro" style="--x:68.69%;--y:4%;--w:7.58%;--h:4.5%"><img src="./img/pc/rh-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+                <span class="mn-texto">Precisa de um relatório? Clique em Relatório e cópia.</span>
+                <span class="mn-quadro" data-foco="50 89.85 600" style="--x:50%;--y:89.85%;--w:52.34%;--h:8.1%"><img src="./img/pc/rh-4.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
               </li>
               <li>
-                <span class="mn-texto">Clique em Baixar PDF. Para deixar as folgas previstas de fora, escolha Só realizados antes.</span>
-                <span class="mn-quadro" data-seta="esquerda" data-foco="50 50" style="--x:44.64%;--y:55.31%;--w:20.83%;--h:5.5%"><img src="./img/pc/rh-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+                <span class="mn-texto">Clique em Baixar PDF.</span>
+                <span class="mn-quadro" data-foco="50 38.32 600" style="--x:50%;--y:38.32%;--w:49.84%;--h:6.5%"><img src="./img/pc/rh-5.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
               </li>
               <li>
                 <span class="mn-texto">O PDF fica na pasta Downloads do computador. Anexe ao e-mail ou à conversa com o RH.</span>
-                <span class="mn-quadro" data-foco="80 80"><img src="./img/pc/rh-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+                <span class="mn-quadro" data-foco="46.3 94"><img src="./img/pc/rh-6.webp?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
               </li>
             </ol>
           </div>
-          <div class="mn-video">
-            <h3>Em vídeo</h3>
-            <a class="mn-capa" href="./video/pc/rh.mp4" data-duracao="36" data-legenda="./video/pc/rh.vtt" data-capa="./video/pc/rh.webp" data-nome="Vídeo: Mandar o resumo ao RH">Ver o vídeo (36 segundos)</a>
-            <p class="peq">Vídeo com narração e música.</p>
+        </div>
+        </section>
+
+        <section id="regra" class="mn-secao" aria-labelledby="titulo-regra">
+        <h2 id="titulo-regra">Ajustar sua regra</h2>
+        <p class="mn-frase">Diga quantas horas você trabalha por dia e confira o prazo para usar as horas.</p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Ajustar sua regra" data-frase="Diga quantas horas você trabalha por dia e confira o prazo para usar as horas.">
+          <h3 class="mn-versao">No celular</h3>
+          <div class="mn-demo" role="group" aria-label="Ajustar sua regra: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Toque em Mais e depois em Regra e saldo inicial.</span>
+                <span class="mn-quadro" style="--x:50%;--y:62.39%;--w:91.28%;--h:6.16%"><img src="./img/regra-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Em Sua regra, escolha a que vale para você. Para usar seus números, escolha Preencher à mão.</span>
+                <span class="mn-quadro" style="--x:50%;--y:27.41%;--w:83.08%;--h:6.16%"><img src="./img/regra-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Em Seu horário por dia, escreva quantas horas você trabalha. Neste exemplo, muda de 8 para 6 horas.</span>
+                <span class="mn-quadro" style="--x:28.46%;--y:75.79%;--w:40%;--h:6.16%"><img src="./img/regra-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">O campo Prazo, em dias diz até quando dá para usar as horas. O app avisa antes de vencer.</span>
+                <span class="mn-quadro" style="--x:71.54%;--y:75.79%;--w:40%;--h:6.16%"><img src="./img/regra-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Toque em Salvar regra.</span>
+                <span class="mn-quadro" style="--x:50%;--y:61.92%;--w:83.08%;--h:6.16%"><img src="./img/regra-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">A regra nova vale para o que você anotar daqui em diante. As horas que já estão na lista não mudam.</span>
+                <span class="mn-quadro" data-foco="50 57.2"><img src="./img/regra-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Ajustar sua regra" data-frase="Diga quantas horas você trabalha por dia e confira o prazo para usar as horas.">
+          <h3 class="mn-versao">No computador</h3>
+          <div class="mn-demo" role="group" aria-label="Ajustar sua regra: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Clique em Mais, no alto da tela, e escolha Regra e saldo inicial.</span>
+                <span class="mn-quadro" style="--x:69.22%;--y:17.65%;--w:36.41%;--h:6.5%"><img src="./img/pc/regra-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Em Sua regra, escolha a que vale para você. Para usar seus números, escolha Preencher à mão.</span>
+                <span class="mn-quadro" data-foco="50 31.05 600" style="--x:50%;--y:31.05%;--w:49.84%;--h:6.5%"><img src="./img/pc/regra-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Em Ajustar à mão, escreva quantas horas você trabalha por dia. Neste exemplo, muda de 8 para 6 horas.</span>
+                <span class="mn-quadro" style="--x:30.96%;--y:76.29%;--w:11.76%;--h:6.5%"><img src="./img/pc/regra-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Confira o prazo para usar as horas, em dias. É por ele que o app avisa antes de vencer.</span>
+                <span class="mn-quadro" style="--x:43.65%;--y:76.29%;--w:11.76%;--h:6.5%"><img src="./img/pc/regra-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Clique em Salvar regra.</span>
+                <span class="mn-quadro" data-foco="50 96.38 600" style="--x:50%;--y:96.38%;--w:49.84%;--h:6.5%"><img src="./img/pc/regra-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">A regra nova vale para o que você anotar de agora em diante. O que já está na lista não muda.</span>
+                <span class="mn-quadro" data-foco="20.6 23.1"><img src="./img/pc/regra-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        </section>
+
+        <section id="copia" class="mn-secao" aria-labelledby="titulo-copia">
+        <h2 id="titulo-copia">Guardar uma cópia</h2>
+        <p class="mn-frase">Salve um arquivo com tudo o que você anotou e traga de volta quando precisar.</p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Guardar uma cópia" data-frase="Salve um arquivo com tudo o que você anotou e traga de volta quando precisar.">
+          <h3 class="mn-versao">No celular</h3>
+          <div class="mn-demo" role="group" aria-label="Guardar uma cópia: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Toque em Mais e depois em Relatório e cópia.</span>
+                <span class="mn-quadro" style="--x:50%;--y:50.87%;--w:91.28%;--h:6.16%"><img src="./img/copia-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Em Guardar uma cópia, toque em Salvar cópia.</span>
+                <span class="mn-quadro" style="--x:28.72%;--y:82.56%;--w:40.51%;--h:6.16%"><img src="./img/copia-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">O arquivo fica nos downloads do celular. Guarde num lugar seguro: ele tem tudo o que você anotou.</span>
+                <span class="mn-quadro" data-foco="51 87.2"><img src="./img/copia-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Para trazer de volta, toque em Mais, Relatório e cópia e Restaurar cópia. Depois, escolha o arquivo.</span>
+                <span class="mn-quadro" style="--x:71.28%;--y:82.56%;--w:40.51%;--h:6.16%"><img src="./img/copia-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Confira quantas anotações entram e toque em Restaurar.</span>
+                <span class="mn-quadro" style="--x:73.46%;--y:95.5%;--w:44.87%;--h:6.16%"><img src="./img/copia-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Pronto. As anotações voltaram para a lista. O que já estava aqui não se perde nem se repete.</span>
+                <span class="mn-quadro" data-foco="50 57.2"><img src="./img/copia-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Guardar uma cópia" data-frase="Salve um arquivo com tudo o que você anotou e traga de volta quando precisar.">
+          <h3 class="mn-versao">No computador</h3>
+          <div class="mn-demo" role="group" aria-label="Guardar uma cópia: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Clique em Mais, no alto da tela, e escolha Relatório e cópia.</span>
+                <span class="mn-quadro" style="--x:30.78%;--y:55.8%;--w:36.41%;--h:6.5%"><img src="./img/pc/copia-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Em Guardar uma cópia, clique em Salvar cópia.</span>
+                <span class="mn-quadro" style="--x:37.38%;--y:93.07%;--w:24.61%;--h:6.5%"><img src="./img/pc/copia-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">O arquivo fica na pasta Downloads. Guarde num lugar seguro: ele tem tudo o que você anotou.</span>
+                <span class="mn-quadro" data-foco="46.3 94"><img src="./img/pc/copia-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Para trazer de volta, abra essa tela de novo, clique em Restaurar cópia e escolha o arquivo.</span>
+                <span class="mn-quadro" style="--x:62.62%;--y:93.07%;--w:24.61%;--h:6.5%"><img src="./img/pc/copia-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Confira quantas anotações entram e clique em Restaurar.</span>
+                <span class="mn-quadro" style="--x:59.53%;--y:56.82%;--w:18.44%;--h:6.5%"><img src="./img/pc/copia-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Pronto. O que já estava no app não se perde nem se repete.</span>
+                <span class="mn-quadro" data-foco="20.6 23.1"><img src="./img/pc/copia-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        </section>
+
+        <section id="ciclo" class="mn-secao" aria-labelledby="titulo-ciclo">
+        <h2 id="titulo-ciclo">Virar o ano ou mudar de empresa</h2>
+        <p class="mn-frase">Encerre o período que terminou e comece outro, com o saldo que você já tem ou do zero.</p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Virar o ano ou mudar de empresa" data-frase="Encerre o período que terminou e comece outro, com o saldo que você já tem ou do zero.">
+          <h3 class="mn-versao">No celular</h3>
+          <div class="mn-demo" role="group" aria-label="Virar o ano ou mudar de empresa: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Toque em Mais, em Regra e saldo inicial e, no fim da tela, em Ciclos.</span>
+                <span class="mn-quadro" style="--x:50%;--y:78.27%;--w:91.28%;--h:6.16%"><img src="./img/ciclo-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Um ciclo junta o que você anotou num período. Para encerrar o atual, toque em Começar outro ciclo.</span>
+                <span class="mn-quadro" style="--x:50%;--y:81.45%;--w:83.08%;--h:6.16%"><img src="./img/ciclo-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Dê um nome ao ciclo que termina, para achar depois.</span>
+                <span class="mn-quadro" style="--x:50%;--y:50.22%;--w:91.79%;--h:6.16%"><img src="./img/ciclo-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Mudou o ano? Toque em Continuar com minhas horas. Mudou de empresa? Toque em Começar do zero.</span>
+                <span class="mn-quadro" style="--x:50%;--y:65.73%;--w:91.79%;--h:15.1%"><img src="./img/ciclo-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Leia o resumo e toque em Encerrar o ciclo. O app não tem botão para desfazer.</span>
+                <span class="mn-quadro" style="--x:73.46%;--y:95.5%;--w:44.87%;--h:6.16%"><img src="./img/ciclo-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">O período antigo fica em Ciclos encerrados. Toque nele para ver o que anotou ou baixar em PDF.</span>
+                <span class="mn-quadro" style="--x:50%;--y:92.23%;--w:91.79%;--h:11.75%"><img src="./img/ciclo-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Virar o ano ou mudar de empresa" data-frase="Encerre o período que terminou e comece outro, com o saldo que você já tem ou do zero.">
+          <h3 class="mn-versao">No computador</h3>
+          <div class="mn-demo" role="group" aria-label="Virar o ano ou mudar de empresa: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Clique em Mais, depois em Regra e saldo inicial e, no fim da tela, em Ciclos.</span>
+                <span class="mn-quadro" data-foco="50 84.13 600" style="--x:50%;--y:84.13%;--w:52.34%;--h:6.5%"><img src="./img/pc/ciclo-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Um ciclo junta as anotações de um período. Para encerrar o atual, clique em Começar outro ciclo.</span>
+                <span class="mn-quadro" style="--x:50%;--y:55.26%;--w:34.84%;--h:6.5%"><img src="./img/pc/ciclo-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Dê um nome ao ciclo que termina. Ele fica guardado com esse nome.</span>
+                <span class="mn-quadro" style="--x:50%;--y:50.29%;--w:37.5%;--h:6.5%"><img src="./img/pc/ciclo-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Mudou o ano? Clique em Continuar com minhas horas. Mudou de empresa? Clique em Começar do zero.</span>
+                <span class="mn-quadro" style="--x:50%;--y:63.49%;--w:37.5%;--h:9.59%"><img src="./img/pc/ciclo-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Leia o resumo e clique em Encerrar o ciclo. Não há botão para desfazer.</span>
+                <span class="mn-quadro" style="--x:59.53%;--y:58.27%;--w:18.44%;--h:6.5%"><img src="./img/pc/ciclo-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">O período antigo fica em Ciclos encerrados. Clique nele para ver o que anotou ou baixar em PDF.</span>
+                <span class="mn-quadro" style="--x:50%;--y:69.31%;--w:37.5%;--h:12.4%"><img src="./img/pc/ciclo-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        </section>
+
+        <section id="ordem" class="mn-secao" aria-labelledby="titulo-ordem">
+        <h2 id="titulo-ordem">Qual hora sai primeiro</h2>
+        <p class="mn-frase">A folga desconta primeiro das horas que vencem antes. Hora vencida continua no saldo.</p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Qual hora sai primeiro" data-frase="A folga desconta primeiro das horas que vencem antes. Hora vencida continua no saldo.">
+          <h3 class="mn-versao">No celular</h3>
+          <div class="mn-demo" role="group" aria-label="Qual hora sai primeiro: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Toque em Mais e depois em Horas que vencem.</span>
+                <span class="mn-quadro" style="--x:50%;--y:14.71%;--w:91.28%;--h:6.16%"><img src="./img/ordem-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">A primeira da lista vence antes. Aqui, 3 horas vencem em março e 5 horas em junho.</span>
+                <span class="mn-quadro" style="--x:50%;--y:45.1%;--w:91.79%;--h:25.56%"><img src="./img/ordem-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Agora, toque em Anotar e em Folga. Neste exemplo, Meio dia: 4 horas. Toque em Salvar folga.</span>
+                <span class="mn-quadro" style="--x:50%;--y:95.02%;--w:91.79%;--h:7.11%"><img src="./img/ordem-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Toque em Mais e em Horas que vencem. As 3 horas de março saíram primeiro. Das 5 de junho, saiu só 1.</span>
+                <span class="mn-quadro" style="--x:50%;--y:40.11%;--w:91.79%;--h:15.59%"><img src="./img/ordem-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Se o prazo passar, as horas continuam no saldo, marcadas como vencidas. São as primeiras a sair.</span>
+                <span class="mn-quadro" style="--x:50%;--y:29.95%;--w:83.08%;--h:8.16%"><img src="./img/ordem-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Qual hora sai primeiro" data-frase="A folga desconta primeiro das horas que vencem antes. Hora vencida continua no saldo.">
+          <h3 class="mn-versao">No computador</h3>
+          <div class="mn-demo" role="group" aria-label="Qual hora sai primeiro: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Clique em Mais, no alto da tela, e escolha Horas que vencem.</span>
+                <span class="mn-quadro" style="--x:30.78%;--y:17.65%;--w:36.41%;--h:6.5%"><img src="./img/pc/ordem-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">A primeira da lista é a que vence antes. Aqui, 3 horas em março e 5 horas em junho.</span>
+                <span class="mn-quadro" style="--x:50%;--y:49.75%;--w:52.4%;--h:26.5%"><img src="./img/pc/ordem-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Agora anote uma folga, em Anotar e Folga. Neste exemplo, ela é de 4 horas.</span>
+                <span class="mn-quadro" style="--x:50%;--y:88.93%;--w:37.5%;--h:7.5%"><img src="./img/pc/ordem-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Veja a lista outra vez. Saíram as 3 horas de março e só 1 hora de junho.</span>
+                <span class="mn-quadro" style="--x:50%;--y:43.1%;--w:52.4%;--h:13.4%"><img src="./img/pc/ordem-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Se o prazo passar, o app avisa que as horas venceram, mas elas continuam no seu saldo.</span>
+                <span class="mn-quadro" style="--x:21.88%;--y:33.79%;--w:24.84%;--h:8.55%"><img src="./img/pc/ordem-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        </section>
+
+        <section id="dados" class="mn-secao" aria-labelledby="titulo-dados">
+        <h2 id="titulo-dados">Seus dados</h2>
+        <p class="mn-frase">Saiba quem pode ver suas horas, como recuperar o que apagou e como excluir a conta.</p>
+        <div class="mn-guia" data-tela="cel" data-titulo="Seus dados" data-frase="Saiba quem pode ver suas horas, como recuperar o que apagou e como excluir a conta.">
+          <h3 class="mn-versao">No celular</h3>
+          <div class="mn-demo" role="group" aria-label="Seus dados: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Quem vê o que você anota? Toque em Mais, em Ajuda e em Meus dados são privados?</span>
+                <span class="mn-quadro" style="--x:50%;--y:23.7%;--w:91.28%;--h:6.16%"><img src="./img/dados-1.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Outras pessoas não veem nada seu. Aqui está também o que vê quem administra o app.</span>
+                <span class="mn-quadro" data-foco="50 38.2"><img src="./img/dados-2.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Apagou sem querer? Toque em Mais e depois em Lixeira.</span>
+                <span class="mn-quadro" style="--x:50%;--y:80.38%;--w:91.28%;--h:6.16%"><img src="./img/dados-3.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Toque em Recuperar, e a anotação volta para a lista. A Lixeira guarda por 90 dias.</span>
+                <span class="mn-quadro" style="--x:76.92%;--y:32.45%;--w:29.23%;--h:6.16%"><img src="./img/dados-4.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Para excluir a conta, toque em Mais, Conta e aparelho, Perfil e senha e Excluir minha conta.</span>
+                <span class="mn-quadro" style="--x:50%;--y:77.09%;--w:91.28%;--h:6.16%"><img src="./img/dados-5.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 5" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Digite sua senha e toque em Excluir para sempre. Apaga tudo e não dá para desfazer.</span>
+                <span class="mn-quadro" style="--x:26.54%;--y:95.24%;--w:44.87%;--h:6.68%"><img src="./img/dados-6.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Tela do app no celular, passo 6" /></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div class="mn-guia mn-pc" data-tela="pc" data-titulo="Seus dados" data-frase="Saiba quem pode ver suas horas, como recuperar o que apagou e como excluir a conta.">
+          <h3 class="mn-versao">No computador</h3>
+          <div class="mn-demo" role="group" aria-label="Seus dados: imagem com a seta"></div>
+          <div class="mn-lista">
+            <h3>Passo a passo</h3>
+            <ol class="mn-passos">
+              <li>
+                <span class="mn-texto">Para saber quem vê o quê, clique em Mais, depois em Ajuda e em Meus dados são privados?</span>
+                <span class="mn-quadro" data-foco="50 27.13 600" style="--x:50%;--y:27.13%;--w:52.34%;--h:6.5%"><img src="./img/pc/dados-1.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 1" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Outras pessoas que usam o app não veem nada seu. A resposta conta o que quem cuida do app consegue ver.</span>
+                <span class="mn-quadro" data-foco="50 24 600"><img src="./img/pc/dados-2.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 2" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Apagou sem querer? Em Mais, clique em Lixeira. O que você apaga ou muda fica nela por 90 dias.</span>
+                <span class="mn-quadro" style="--x:69.22%;--y:37.75%;--w:36.41%;--h:6.5%"><img src="./img/pc/dados-3.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 3" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Clique em Recuperar, e a anotação volta para a lista. A lixeira precisa de conta e de internet.</span>
+                <span class="mn-quadro" style="--x:70.47%;--y:31.92%;--w:8.91%;--h:6.5%"><img src="./img/pc/dados-4.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 4" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Para excluir a conta, clique em Mais, Conta e aparelho, Perfil e senha e Excluir minha conta.</span>
+                <span class="mn-quadro" data-foco="50 82.83 600" style="--x:50%;--y:82.83%;--w:52.34%;--h:6.5%"><img src="./img/pc/dados-5.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 5" /></span>
+              </li>
+              <li>
+                <span class="mn-texto">Digite sua senha e clique em Excluir para sempre. Apaga tudo e não dá para desfazer.</span>
+                <span class="mn-quadro" style="--x:50%;--y:67.89%;--w:37.5%;--h:6.5%"><img src="./img/pc/dados-6.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Tela do app no computador, passo 6" /></span>
+              </li>
+            </ol>
           </div>
         </div>
         </section>

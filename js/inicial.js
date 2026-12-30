@@ -1,6 +1,6 @@
 // Página inicial: vídeo no lugar da capa, a dúvida pedida pelo endereço e a troca de versão.
-import { montarCabecalho } from './cabecalho.js?v=3';
-import { AVISO_SEM_VIDEO, criarVideo, tocar } from './video.js?v=3';
+import { montarCabecalho } from './cabecalho.js?v=4';
+import { AVISO_SEM_VIDEO, criarVideo, tocar } from './video.js?v=4';
 
 let mexeu = false; // a pessoa já rolou, tocou, digitou ou abriu algo
 

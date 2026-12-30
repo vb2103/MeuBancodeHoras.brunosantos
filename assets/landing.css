@@ -129,9 +129,9 @@ html:not(.com-js) .tema { display: none; }
 /* A foto inteira desliza por trás da janela. --de e --ate em pixels da foto, que tem 780 de largura */
 .pedaco { aspect-ratio: 780 / calc(var(--ate) - var(--de)); }
 .pedaco > img { margin-top: calc(var(--de) / 780 * -100%); }
-.p-anotar { --de: 838; --ate: 1400; }
-.p-somou { --de: 160; --ate: 780; }
-.p-pediu { --de: 460; --ate: 1085; }
+.p-anotar { --de: 684; --ate: 1386; }
+.p-somou { --de: 124; --ate: 844; }
+.p-pediu { --de: 436; --ate: 1122; }
 .fecha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3); margin-top: var(--e3); }
 
 .ver { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); }
@@ -143,6 +143,10 @@ html:not(.com-js) .tema { display: none; }
 .guias { order: 2; }
 .guias a { display: flex; align-items: center; min-height: 3rem; padding: .5rem 0; border-top: 1px solid var(--linha); font-weight: 500; text-decoration: none; }
 .guias li:last-child a { border-bottom: 1px solid var(--linha); font-weight: 650; }
+/* Sem vídeo, os guias ficam numa lista ao lado do título, como as dúvidas */
+.passo-a-passo { margin-top: var(--e1); color: var(--tinta2); }
+.passo-a-passo .guias { margin-top: var(--e3); }
+.passo-a-passo a { color: var(--tinta); }
 .sem-rede { order: 2; font-weight: 600; }
 .sem-rede:empty { display: none; }
 .guias a:hover { text-decoration: underline; }
@@ -193,9 +197,9 @@ details[open] > summary::after { transform: rotate(225deg); margin-top: .25rem; 
 @media (min-width: 40em) {
   .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--vao); grid-template-rows: auto auto auto; }
   .tres li { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; }
-  .p-anotar { --de: 631; --ate: 1686; }
-  .p-somou { --de: 0; --ate: 1055; }
-  .p-pediu { --de: 445; --ate: 1500; }
+  .p-anotar { --de: 588; --ate: 1672; }
+  .p-somou { --de: 0; --ate: 1084; }
+  .p-pediu { --de: 290; --ate: 1374; }
 }
 @media (min-width: 40em) and (max-width: 59.99em) { .tres h3 { font-size: 1.75rem; } .tres p { font-size: var(--peq); } }
 @media (min-width: 60em) {

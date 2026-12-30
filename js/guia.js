@@ -1,7 +1,7 @@
 // Guia com imagem interativa da página Como usar (manuais/).
 // O texto dos passos vem do HTML da página; aqui só se monta a tela que avança,
 // a troca entre celular e computador e o vídeo.
-import { AVISO_SEM_VIDEO, criarVideo, tocar } from './video.js?v=3';
+import { AVISO_SEM_VIDEO, criarVideo, tocar } from './video.js?v=4';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const GUARDADO = 'saldohoras_tela';
@@ -79,6 +79,7 @@ export function calcularSeta(alvo, largura, altura, preferido) {
 // Em tela estreita, a tela do computador aparece aproximada, com esta largura, centrada no lugar do toque.
 // O terceiro número de data-foco troca a largura, quando a frase cita duas partes da tela.
 const LARGURA_APROXIMADA = 860;
+const LARGURA_MINIMA = 560;
 const ESTREITO = 600;
 
 // opcoes.fim: { texto, acao } do botão principal no último passo (sem isso, recomeça).
@@ -208,7 +209,9 @@ export function montarGuia(guia, opcoes = {}) {
     const aproxima = pc && L > 0 && L < ESTREITO && !guia.classList.contains('inteira');
     guia.classList.toggle('aproximado', aproxima);
     const { alvo, foco } = passos[atual];
-    const PL = aproxima ? (foco?.[2] || LARGURA_APROXIMADA) : L;
+    // Botão largo: a imagem afasta só o bastante para o contorno inteiro caber
+    const cabe = alvo ? (L - 24) * 100 / alvo.w : LARGURA_APROXIMADA;
+    const PL = aproxima ? Math.min(foco?.[2] || LARGURA_APROXIMADA, Math.max(cabe, LARGURA_MINIMA)) : L;
     const PA = pc ? PL / 1.6 : PL * 1688 / 780;
     const y = foco ? foco[1] : alvo?.y;
     camera = foco || (alvo ? [alvo.x, alvo.y] : camera || [50, 50]);

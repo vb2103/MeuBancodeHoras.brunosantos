@@ -139,10 +139,10 @@ test('capturas do app: existem, têm texto alternativo e não impedem a instala�
   const html = paginas['index.html'];
   const opcionais = sw.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\n\];/)[1];
   const essenciais = sw.match(/const APP_SHELL_ASSETS = \[([\s\S]*?)\n\];/)[1];
-  const arquivos = new Set([...html.matchAll(/\.\/assets\/shots\/[a-z0-9-]+\.webp/g)].map((m) => m[0]));
+  const arquivos = new Set([...html.matchAll(/\.\/assets\/shots\/[a-z0-9-]+\.webp(?:\?v=\d+)?/g)].map((m) => m[0]));
   assert.ok(arquivos.size >= 8);
   for (const f of arquivos) {
-    assert.ok(fs.existsSync(new URL(f, raiz)), f);
+    assert.ok(fs.existsSync(new URL(f.split('?')[0], raiz)), f);
     assert.ok(opcionais.includes(`'${f}'`), `${f} deve ser opcional no sw.js`);
     assert.ok(!essenciais.includes(f), f);
   }

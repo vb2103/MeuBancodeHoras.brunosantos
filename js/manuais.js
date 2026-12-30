@@ -1,6 +1,6 @@
 // Página Como usar: um guia aberto por vez, a troca entre celular e computador e a montagem dos guias.
-import { montarCabecalho } from './cabecalho.js?v=3';
-import { irAte, ligarTroca, montarGuia, telaAtual } from './guia.js?v=3';
+import { montarCabecalho } from './cabecalho.js?v=4';
+import { irAte, ligarTroca, montarGuia, telaAtual } from './guia.js?v=4';
 
 const raiz = document.documentElement;
 const escolha = document.getElementById('qual');

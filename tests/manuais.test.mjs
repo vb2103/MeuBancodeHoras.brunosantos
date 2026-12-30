@@ -14,7 +14,8 @@ const sw = ler('sw.js');
 
 const GRUPOS = {
   'Começar': ['comecar', 'aviso'],
-  'Dia a dia': ['hora-extra', 'ponto', 'folga', 'feriado', 'vencimento', 'simular', 'rh']
+  'Dia a dia': ['hora-extra', 'ponto', 'folga', 'feriado', 'vencimento', 'simular', 'rh'],
+  'Saiba mais': ['regra', 'copia', 'ciclo', 'ordem', 'dados']
 };
 const IDS = Object.values(GRUPOS).flat();
 const TELAS = { cel: { pasta: '', medida: [780, 1688] }, pc: { pasta: 'pc/', medida: [1600, 1000] } };
@@ -41,7 +42,7 @@ function medidaWebp(url) {
 const listar = (trecho, regra) => Object.fromEntries(trecho.split(/<h[23]>/).slice(1)
   .map((g) => [g.slice(0, g.indexOf('<')), [...g.matchAll(regra)].map((m) => m[1])]));
 
-test('os nove guias aparecem na mesma ordem e nos mesmos grupos na página, no índice e na caixa de escolha', () => {
+test('os 14 guias aparecem na mesma ordem e nos mesmos grupos na página, no índice e na caixa de escolha', () => {
   assert.deepEqual(secoes.map((g) => g.id), IDS);
   assert.deepEqual(listar(html.match(/<nav class="mn-indice"[\s\S]*?<\/nav>/)[0], /href="#([^"]+)"/g), GRUPOS);
   const escolha = html.match(/<select id="qual">[\s\S]*?<\/select>/)[0];
@@ -54,7 +55,8 @@ test('os nove guias aparecem na mesma ordem e nos mesmos grupos na página, no �
   }
   // Os guias que a inicial indica: três na lista e o do aviso, na dúvida sobre o prazo
   const daInicial = [...inicial.matchAll(/href="\.\/manuais\/#([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(daInicial, ['comecar', 'folga', 'rh', 'aviso']);
+  // Sem o vídeo de hora extra, a inicial indica o guia dela na lista
+  assert.deepEqual(daInicial, inicial.includes('class="moldura video') ? ['comecar', 'folga', 'rh', 'aviso'] : ['comecar', 'hora-extra', 'folga', 'rh', 'aviso']);
   assert.ok(inicial.includes('<a href="./manuais/">Ver todos os guias</a>'));
 });
 
@@ -144,14 +146,17 @@ test('a seta não cobre o alvo nem sai da tela', () => {
   }
 });
 
-test('cada guia tem vídeo e capa, que só baixa e toca quando a pessoa pede', () => {
+test('o vídeo do guia só baixa e toca quando a pessoa pede, e guia sem vídeo não fala dele', () => {
   assert.doesNotMatch(html + inicial, /<video|autoplay/, 'o vídeo é criado no toque');
-  const temPc = fs.existsSync(new URL('video/pc/', pasta));
   for (const { id, tela, nome, html: g } of guias) {
-    if (tela === 'pc' && !temPc) { assert.ok(!g.includes('mn-capa'), `${nome}: capa sem vídeo`); continue; }
     const arq = `video/${TELAS[tela].pasta}${id}`;
     const capa = g.match(/<a class="mn-capa"[^>]*>/)?.[0];
-    assert.ok(capa, `${nome} sem vídeo`);
+    if (!capa) {
+      // Guia sem vídeo: nem título, nem botão, nem arquivo esquecido na pasta
+      assert.doesNotMatch(g, /mn-video|Em vídeo|Ver o vídeo|narração/, `${nome}: fala de um vídeo que não tem`);
+      for (const fim of ['mp4', 'webp', 'vtt']) assert.ok(!fs.existsSync(new URL(`${arq}.${fim}`, pasta)), `${nome}: ${arq}.${fim} sobrou na pasta`);
+      continue;
+    }
     // Vídeo, capa e legenda mudam juntos: mesmo número nos três
     const v = capa.match(/\.mp4(\?v=\d+)?"/)?.[1] || '';
     assert.ok(capa.includes(`href="./${arq}.mp4${v}"`) && capa.includes(`data-capa="./${arq}.webp${v}"`) && /data-nome="[^"]+"/.test(capa), nome);
@@ -171,7 +176,14 @@ test('a inicial só mostra a capa do vídeo, sem segurar a página, e funciona s
   const parte = inicial.match(/<section class="s" id="manuais">[\s\S]*?<\/section>/)[0];
   assert.doesNotMatch(inicial, /<script[^>]*src="[^"]*(?:guia|manuais)\.js/);
   assert.ok(!inicial.includes('manuais.css'), 'o estilo dos guias não segura a inicial');
-  const imagens = parte.match(/<img[^>]*>/g);
+  const imagens = parte.match(/<img[^>]*>/g) || [];
+  // Dúvidas abrem sem JavaScript
+  assert.equal((inicial.match(/<div class="duvidas">[\s\S]*<\/section>/)[0].match(/<summary>/g) || []).length >= 6, true);
+  if (!parte.includes('class="moldura video')) {
+    assert.equal(imagens.length, 0);
+    assert.doesNotMatch(parte, /vídeo/i, 'sem vídeo, a inicial não fala dele');
+    return;
+  }
   assert.equal(imagens.length, 2, 'só a capa de cada versão');
   for (const img of imagens) assert.match(img, /loading="lazy"/);
   // Mesmo arquivo, mesma versão e mesma duração do guia
@@ -183,8 +195,6 @@ test('a inicial só mostra a capa do vídeo, sem segurar a página, e funciona s
     assert.ok(capa.includes(`data-legenda="./manuais/${arquivo.replace('.mp4', '.vtt')}"`));
     assert.ok(capa.includes(`Ver o vídeo (${segundos} segundos)`));
   }
-  // Dúvidas abrem sem JavaScript
-  assert.equal((inicial.match(/<div class="duvidas">[\s\S]*<\/section>/)[0].match(/<summary>/g) || []).length >= 6, true);
 });
 
 test('alto e rodapé iguais nas três páginas', () => {
@@ -273,6 +283,16 @@ test('links e arquivos internos existem', () => {
   const url = 'https://vb2103.github.io/MeuBancodeHoras.brunosantos/manuais/';
   assert.ok(html.includes(`<link rel="canonical" href="${url}" />`));
   assert.ok(ler('sitemap.xml').includes(`<loc>${url}</loc>`));
+});
+
+test('nenhuma tela ou vídeo sem uso na pasta dos guias', () => {
+  const usados = new Set([...html.matchAll(/(?:src|href|data-legenda|data-capa)="\.\/((?:img|video)\/[^"?]+)/g)].map((m) => m[1]));
+  for (const sub of ['img/', 'img/pc/', 'video/', 'video/pc/']) {
+    if (!fs.existsSync(new URL(sub, pasta))) continue;
+    for (const f of fs.readdirSync(new URL(sub, pasta), { withFileTypes: true })) {
+      if (f.isFile()) assert.ok(usados.has(sub + f.name), `manuais/${sub}${f.name} não aparece em nenhum guia`);
+    }
+  }
 });
 
 test('CSP da página de manuais confere com os scripts embutidos', () => {
