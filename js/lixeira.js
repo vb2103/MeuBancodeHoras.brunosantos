@@ -144,7 +144,7 @@ export function createTrash(ctx) {
     await ctx.refresh(); // compara com o que está na conta agora, não com uma tela atrasada
     const { entry } = item;
     if (ctx.isArchivedId(entry.id)) {
-      ctx.showToast('Isto já foi para um ciclo encerrado e as horas passaram para o ciclo novo. Recuperar contaria duas vezes.', { duration: 9000 });
+      ctx.showToast('Esta anotação já foi para um ciclo encerrado e as horas passaram para o ciclo novo. Recuperar contaria duas vezes.', { duration: 9000 });
       return;
     }
     const current = ctx.getEntries().find((e) => e.id === entry.id);
@@ -169,7 +169,7 @@ export function createTrash(ctx) {
       return;
     }
 
-    const excludedLater = item.deleted ? '' : 'Isto foi mudado e depois excluído. Volta para a lista como estava antes da mudança.';
+    const excludedLater = item.deleted ? '' : 'Esta anotação foi mudada e depois excluída. Volta para a lista como estava antes da mudança.';
     if ((warning || excludedLater) && !(await ctx.confirm({
       title: warning ? 'Recuperar mesmo assim?' : 'Recuperar esta anotação?',
       message: [excludedLater, warning].filter(Boolean).join('\n'),

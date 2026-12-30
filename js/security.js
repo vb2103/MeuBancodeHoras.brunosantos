@@ -69,9 +69,9 @@ export function evaluatePasswordPolicy(password, { email = '', currentPassword =
 
   let reason = '';
   if (!minLength) reason = 'Use pelo menos 8 caracteres.';
-  else if (!differsFromCurrent) reason = 'A senha nova precisa ser diferente da de hoje.';
+  else if (!differsFromCurrent) reason = 'A senha nova precisa ser diferente da atual.';
   else if (!checks.notTrivial) reason = 'Evite senha fácil, repetida ou com parte do seu e-mail.';
-  else if (!checks.hasVariety) reason = 'Misture letras grandes, pequenas, números e símbolos, ou use 12 caracteres ou mais.';
+  else if (!checks.hasVariety) reason = 'Misture letras maiúsculas, minúsculas, números e símbolos, ou use 12 caracteres ou mais.';
 
   return {
     score,
@@ -96,10 +96,10 @@ export function renderPasswordStrengthUI({ barEl, labelEl, listEl }, evaluation,
   if (listEl) {
     const items = [
       { ok: evaluation.checks.minLength, text: 'Pelo menos 8 caracteres' },
-      { ok: evaluation.checks.hasUpperLower, text: 'Letras grandes e pequenas' },
+      { ok: evaluation.checks.hasUpperLower, text: 'Letras maiúsculas e minúsculas' },
       { ok: evaluation.checks.hasDigit, text: 'Pelo menos 1 número' },
       { ok: evaluation.checks.hasSymbol || evaluation.valid, text: 'Um símbolo ou 12 caracteres ou mais' },
-      { ok: evaluation.checks.notTrivial && evaluation.checks.differsFromCurrent, text: 'Nada fácil de adivinhar nem igual à de hoje' }
+      { ok: evaluation.checks.notTrivial && evaluation.checks.differsFromCurrent, text: 'Difícil de adivinhar' }
     ];
     listEl.innerHTML = items.map((item) => `
       <li class="flex items-center gap-1.5 ${hasValue && item.ok ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-slate-500 dark:text-slate-400'}">
@@ -156,7 +156,7 @@ export function mapAuthErrorMessage(error, fallback = 'Não deu certo. Tente de 
     return 'Falta confirmar o e-mail. Veja sua caixa de entrada e o spam.';
   }
   if (msg.includes('same_password') || msg.includes('new password should be different')) {
-    return 'A senha nova precisa ser diferente da de hoje.';
+    return 'A senha nova precisa ser diferente da atual.';
   }
   if (msg.includes('password') && (msg.includes('weak') || msg.includes('at least') || msg.includes('length'))) {
     return 'A senha está fraca. Escolha outra.';
@@ -180,7 +180,7 @@ export function mapAuthErrorMessage(error, fallback = 'Não deu certo. Tente de 
     return 'Sem internet. Confira e tente de novo.';
   }
   if (msg.includes('reauthentication')) {
-    return 'Digite sua senha de hoje antes de continuar.';
+    return 'Digite sua senha atual antes de continuar.';
   }
   return fallback;
 }

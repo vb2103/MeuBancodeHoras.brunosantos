@@ -43,10 +43,10 @@ export function readDeleteAnswer({ data, error, status }) {
 
 const REFUSALS = {
   BH003: 'Esta conta administra o app e não pode ser excluída por aqui. Nada foi excluído.',
-  PGRST202: 'A exclusão não está disponível agora. Nada foi excluído.'
+  PGRST202: 'Não dá para excluir a conta agora. Nada foi excluído. Tente de novo mais tarde.'
 };
 const OFFLINE_TEXT = 'Para excluir a conta é preciso internet. Nada foi excluído.';
-const FAILED_TEXT = 'Não foi possível falar com o servidor. Nada foi excluído. Tente de novo daqui a pouco.';
+const FAILED_TEXT = 'Não deu para excluir a conta agora. Nada foi excluído. Tente de novo daqui a pouco.';
 const UNSURE_TEXT = 'A conexão caiu no meio do pedido e ainda não dá para saber se a conta foi excluída. Quando a internet voltar, o app confere e avisa aqui.';
 const STILL_HERE_TEXT = 'A conexão falhou, mas já conferimos: sua conta continua aqui. Tente de novo.';
 
@@ -223,7 +223,7 @@ export function createAccountDeletion(ctx) {
       askCode();
       triggerInlineFieldError(codeWrap, code, 'Digite o código para continuar. Nada foi excluído.');
     } else {
-      showAlert(REFUSALS[answer] || 'O servidor não aceitou o pedido. Nada foi excluído. Digite a senha e tente de novo.');
+      showAlert(REFUSALS[answer] || 'O pedido não foi aceito. Nada foi excluído. Digite a senha e tente de novo.');
     }
   }
 

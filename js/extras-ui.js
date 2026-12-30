@@ -137,7 +137,7 @@ export function createExtrasPanel(ctx) {
     }
     const date = byId('companyCheckDate').value;
     if (!isValidISODate(date) || date > getLocalDateISO()) {
-      triggerInlineFieldError('companyCheckDateWrap', 'companyCheckDate', 'Escolha um dia até hoje.');
+      triggerInlineFieldError('companyCheckDateWrap', 'companyCheckDate', 'Escolha hoje ou um dia que já passou.');
       return;
     }
     const { settings, entries, cycles } = ctx.getState();
@@ -161,7 +161,7 @@ export function createExtrasPanel(ctx) {
     if (!e.target.closest('#companyCheckCopyBtn')) return undefined;
     const check = readCheck();
     const message = buildCheckMessage({ dateISO: check.data, companyMinutes: check.empresa, appMinutes: check.app, settings: ctx.getState().settings });
-    return ctx.showToast((await ctx.copyText(message)) ? 'Mensagem copiada' : 'Não deu para copiar. Selecione o texto e copie.');
+    return ctx.showToast((await ctx.copyText(message)) ? 'Mensagem copiada' : 'Não deu para copiar. Tente de novo.');
   });
 
   // ==================== META DE FOLGA ====================
@@ -293,7 +293,7 @@ export function createExtrasPanel(ctx) {
     clearAllInlineErrors(e.currentTarget);
     const days = Number(byId('goalDays').value.trim().replace(',', '.'));
     if (!(days >= 0.5 && days <= MAX_GOAL_DAYS) || !Number.isInteger(days * 2)) {
-      triggerInlineFieldError('goalDaysWrap', 'goalDays', `Escolha de meio dia a ${MAX_GOAL_DAYS} dias.`);
+      triggerInlineFieldError('goalDaysWrap', 'goalDays', `Escreva um número de 0,5 a ${MAX_GOAL_DAYS}, de meio em meio dia.`);
       return;
     }
     const date = byId('goalDate').value;

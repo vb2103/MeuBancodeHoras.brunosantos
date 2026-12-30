@@ -56,7 +56,7 @@
 - **Alvo:** `--x`, `--y`, `--w` e `--h` são o centro e o tamanho do botão, em porcentagem da tela. A seta escolhe o lado com espaço; `data-seta` (cima, baixo, esquerda, direita) indica o lado que tapa menos texto. Em janela estreita a tela do computador aparece aproximada no alvo; `data-foco="x y"` escolhe outro centro, e um terceiro número (de 600 a 1000) afasta a imagem, quando a frase cita duas partes da tela. **Todo passo sem alvo precisa de `data-foco`**, nas duas versões: o que a frase cita tem de aparecer.
 - **Mudou um botão ou uma tela do app?** Refaça a imagem e o texto do passo nas duas versões. `node --test tests/manuais.test.mjs` confere arquivos, alvos, vídeos e links.
 - **Trocou um vídeo ou uma tela com o mesmo nome?** Suba o `?v=` do arquivo na página (vídeo, capa e legenda juntos) e, no caso de hora extra, também na inicial. Acerte os segundos no texto do botão e em `data-duracao`.
-- **Fora da cópia instalada:** telas e vídeos não entram na lista do `sw.js`; sem conexão, o endereço dos manuais abre a página inicial, que diz "Os guias precisam de internet".
+- **Fora da cópia instalada:** telas e vídeos não entram na lista do `sw.js`; sem conexão, o endereço dos manuais abre a página inicial, que diz "Sem internet, os guias não abrem".
 
 ## Página de prazo (`quando-vence/`)
 - **Conta:** `pagina.js` usa `addDaysToISO` do app (dias corridos; 4 meses = 120, 6 meses = 180, 12 meses = 365). Mudou a conta do app, confira a página.

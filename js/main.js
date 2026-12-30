@@ -58,7 +58,7 @@ import { createTrash } from './lixeira.js';
 import { cancelSecondStep } from './two-step.js';
 import { reportUsage, watchErrors } from './usage.js';
 import { getHolidayNameForDate } from './holidays.js';
-import { findUnionByCode, formatHourWorth, getActiveRuleSummary, getRuleNameForScreen } from './rules-catalog.js';
+import { findUnionByCode, formatHourWorth, getRuleNameForScreen } from './rules-catalog.js';
 import { getUserInitials } from './security.js';
 import {
   addConflict,
@@ -80,7 +80,7 @@ import {
 import {
   buildExpiryAlertSummary,
   computeChronologicalAndFIFO,
-  formatDaysFromMinutes,
+  formatDaysForScreen,
   formatExpiringQuickPillLabel,
   formatHHMM,
   formatUrgentExpiryCardNote,
@@ -91,7 +91,8 @@ import {
   getDebitsLabel,
   maskPrivacyDays,
   maskPrivacyHours,
-  suggestLeaveForUrgentHours
+  suggestLeaveForUrgentHours,
+  withDeltaMinutes
 } from './time.js';
 import {
   closeAnimatedModal,
@@ -168,14 +169,18 @@ function formatVisibleHHMM(mins, showPlus = false) {
   return privacyMode ? maskPrivacyHours(formatted) : formatted;
 }
 
+// Os ciclos já guardados trazem o nome antigo da regra preenchida à mão
+const cycleRuleName = (cycle) => cycle.ruleSummary.replace('Regra Personalizada', 'Regra própria');
+
 function formatVisibleDays(mins, dailyMins) {
-  const base = formatDaysFromMinutes(mins, dailyMins);
+  const base = formatDaysForScreen(mins, dailyMins);
   return privacyMode ? maskPrivacyDays(base) : base;
 }
 
 /** Frase embaixo do saldo: "Dá 2,3 dias de folga" ou "Faltam 1,5 dias". */
 function formatBalanceDays(mins) {
-  const days = formatVisibleDays(Math.abs(mins), settings.dailyMinutes).replace(/^1,0 dias$/, '1 dia').replace(',0 ', ' ');
+  const days = formatVisibleDays(Math.abs(mins), settings.dailyMinutes);
+  if (!privacyMode && mins > 0 && mins < settings.dailyMinutes) return mins * 2 >= settings.dailyMinutes ? 'Dá meio dia de folga' : 'Ainda não dá meio dia de folga';
   if (mins >= 0) return `Dá ${days} de folga`;
   return `${days === '1 dia' ? 'Falta' : 'Faltam'} ${days}`;
 }
@@ -356,9 +361,9 @@ function keepConflict(userId, conflict) {
   conflictCount += 1;
 }
 
-const CHANGED_ELSEWHERE = 'Isto mudou em outro aparelho. Feche para ficar com a outra versão ou salve de novo para ficar com a sua.';
-const DELETED_ELSEWHERE = 'Isto foi excluído em outro aparelho. Feche para deixar assim ou salve de novo para anotar outra vez.';
-const ARCHIVED_ELSEWHERE = 'Isto já está num ciclo encerrado e as horas passaram para o ciclo novo. Feche sem salvar. Se precisar corrigir, anote só a diferença.';
+const CHANGED_ELSEWHERE = 'Esta anotação mudou em outro aparelho. Feche para ficar com a outra versão ou salve de novo para ficar com a sua.';
+const DELETED_ELSEWHERE = 'Esta anotação foi excluída em outro aparelho. Feche para deixar assim ou salve de novo para anotar outra vez.';
+const ARCHIVED_ELSEWHERE = 'Esta anotação já está num ciclo encerrado e as horas passaram para o ciclo novo. Feche sem salvar. Se precisar corrigir, anote só a diferença.';
 
 /** Depois de recusar uma gravação com o formulário aberto: o próximo "salvar" parte da versão atual. */
 function explainRefusedSave(id) {
@@ -429,7 +434,7 @@ document.getElementById('dismissSyncConflictBtn')?.addEventListener('click', () 
 
 function announceConflicts() {
   renderConflictBanner();
-  showToast('Uma mudança não entrou, porque outro aparelho mudou antes. Veja o aviso no alto da tela.', { duration: 8000 });
+  showToast('Uma mudança não entrou, porque outro aparelho mudou antes. Veja o aviso no alto do Início.', { duration: 8000 });
   // Mesmo com uma janela aberta (ex.: ciclos): a tela não pode ficar com o que foi recusado
   refreshSoon();
 }
@@ -890,7 +895,7 @@ async function persistSettings(nextSettings, { silentToast = false } = {}) {
     updateHeaderUserInfo();
     setSyncStatus('local');
     renderAll();
-    if (!silentToast) showToast('Configuração salva neste aparelho');
+    if (!silentToast) showToast('Regra salva neste aparelho');
     return true;
   }
 
@@ -1109,7 +1114,7 @@ const modalContext = {
       if (result.status === 'conflict') {
         revertEntries(snapshot, [id]);
         await syncAfterRefusal(id, result.current);
-        showToast('Isto mudou em outro aparelho e não saiu da lista. Confira e tente de novo.', { duration: 8000 });
+        showToast('Esta anotação mudou em outro aparelho e não saiu da lista. Confira e tente de novo.', { duration: 8000 });
         return false;
       }
       clearSyncedQueueOps((o) => o.kind !== 'settings' && (o.id === id || o.entry?.id === id));
@@ -1175,7 +1180,7 @@ function updateHeaderUserInfo() {
   const ruleLabel = getRuleNameForScreen(settings);
   const mobileRuleEl = document.getElementById('mobileRuleSummary');
   if (mobileRuleEl) {
-    mobileRuleEl.textContent = `${/^regra/i.test(ruleLabel) ? '' : 'Regra: '}${ruleLabel} (${settings.stateUf || 'SP'}), dia de ${formatHHMM(settings.dailyMinutes)}`;
+    mobileRuleEl.textContent = `${/^regra/i.test(ruleLabel) ? '' : 'Regra: '}${ruleLabel} (${settings.stateUf || 'SP'}), ${formatHourWorth((settings.dailyMinutes || 480) / 60)} de trabalho por dia`;
   }
 
   secondScreens.syncContact();
@@ -1529,7 +1534,7 @@ async function handleConfirmRealized(id, btn) {
   if (await keepWhileSending([wanted], () => detectOutdatedEntry(target))) {
     delete btn.dataset.busy;
     btn.disabled = false;
-    showToast('Isto mudou em outro aparelho. A tela já foi atualizada. Confira antes de confirmar.', { duration: 7000 });
+    showToast('Esta anotação mudou em outro aparelho. A tela já foi atualizada. Confira antes de confirmar.', { duration: 7000 });
     return;
   }
 
@@ -1572,7 +1577,7 @@ async function handleConfirmRealized(id, btn) {
     if (result.status === 'conflict') {
       revertEntries(snapshot, [id]);
       await syncAfterRefusal(id, result.current);
-      showToast('Isto mudou em outro aparelho. A tela já foi atualizada. Confira antes de confirmar.', { duration: 7000 });
+      showToast('Esta anotação mudou em outro aparelho. A tela já foi atualizada. Confira antes de confirmar.', { duration: 7000 });
       return;
     }
     adoptVersions({ [id]: result.version });
@@ -1637,7 +1642,7 @@ async function restoreDeletedEntry(deletedItem) {
     if (result.archived) refreshSoon();
     if (result.status === 'conflict') {
       await syncAfterRefusal(deletedItem.id, result.current);
-      showToast('Isto mudou em outro aparelho. A tela já foi atualizada.', { duration: 7000 });
+      showToast('Esta anotação mudou em outro aparelho. A tela já foi atualizada.', { duration: 7000 });
       return;
     }
     adoptVersions({ [deletedItem.id]: result.version });
@@ -1714,14 +1719,14 @@ async function handleDeleteEntry(id, { ask = true } = {}) {
     if (result.status === 'conflict') {
       revertEntries(snapshot, [id]);
       await syncAfterRefusal(id, result.current);
-      showToast('Isto mudou em outro aparelho e continua na lista. Se ainda quiser, exclua de novo.', { duration: 9000 });
+      showToast('Esta anotação mudou em outro aparelho e continua na lista. Se ainda quiser, exclua de novo.', { duration: 9000 });
       return;
     }
     clearSyncedQueueOps((o) => o.kind !== 'settings' && (o.id === id || o.entry?.id === id));
     if (result.missing && (await cloud.fetchArchivedEntries(currentUser.id)).has(id)) {
       // Sem "Desfazer": recriar contaria em dobro
       await refreshFromCloud({ force: true });
-      showToast('Isto já estava num ciclo encerrado. As horas continuam no ciclo novo.', { duration: 9000 });
+      showToast('Esta anotação já estava num ciclo encerrado. As horas continuam no ciclo novo.', { duration: 9000 });
       return;
     }
     showToast(removedText, undoToastOpts);
@@ -1748,7 +1753,7 @@ async function loadExporter() {
     exporter.setBackupCyclesProvider(() => archivedCycles);
     return exporter;
   } catch {
-    throw new Error('Não deu para abrir esta tela. Confira a internet e tente de novo.');
+    throw new Error('Não deu para fazer o arquivo. Confira a internet e tente de novo.');
   }
 }
 
@@ -2249,7 +2254,7 @@ function handleJsonImportChange(event) {
     try {
       await importBackup(JSON.parse(e.target.result));
     } catch {
-      showToast('Este arquivo não é uma cópia do SaldoHoras');
+      showToast('Este arquivo não é uma cópia do SaldoHoras. Escolha o que você salvou aqui no app.');
     } finally {
       event.target.value = '';
     }
@@ -2475,7 +2480,7 @@ function renderCyclesModal() {
           <button type="button" data-cycle-id="${escapeHtml(c.id)}" class="cycle-history-item w-full min-h-[56px] p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center justify-between gap-3 text-left transition">
             <div class="min-w-0 flex-1">
               <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(c.name)}</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${c.ruleSummary ? `${escapeHtml(c.ruleSummary)}, e` : 'E'}ncerrado em ${formatDateBR(c.closedAt)}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${c.ruleSummary ? `${escapeHtml(cycleRuleName(c))}, e` : 'E'}ncerrado em ${formatDateBR(c.closedAt)}</p>
             </div>
             <div class="shrink-0 text-right">
               <span class="font-mono text-xs sm:text-sm font-extrabold tabular-nums ${balCls}">${formatVisibleHHMM(bal, true)}</span>
@@ -2511,7 +2516,7 @@ function openCycleDetailModal(cycle) {
   activeDetailCycle = cycle;
   modals.captureLastFocus();
   document.getElementById('cycleDetailTitle').textContent = cycle.name || 'Ciclo encerrado';
-  document.getElementById('cycleDetailSubtitle').textContent = `${cycle.ruleSummary ? `${cycle.ruleSummary}, de` : 'De'} ${formatDateBR(cycle.startedAt)} até ${formatDateBR(cycle.closedAt)}`;
+  document.getElementById('cycleDetailSubtitle').textContent = `${cycle.ruleSummary ? `${cycleRuleName(cycle)}, de` : 'De'} ${formatDateBR(cycle.startedAt)} até ${formatDateBR(cycle.closedAt)}`;
   const bal = Number(cycle.finalBalanceMinutes) || 0;
   const balEl = document.getElementById('cycleDetailBalance');
   balEl.textContent = formatVisibleHHMM(bal, true);
@@ -2679,7 +2684,7 @@ async function runCycleRollover(mode) {
     showToast(cycleCloudRes?.schemaPending
       ? 'Ciclo encerrado e salvo neste aparelho. A lista de ciclos encerrados ainda não foi para a sua conta.'
       : (deletesPending ? 'Ciclo encerrado. Terminando de salvar na sua conta.' : 'Ciclo encerrado'));
-    if (!cleanupStored) showToast('O aparelho está sem espaço. Confira a lista, pode haver anotações repetidas.', { duration: 9000 });
+    if (!cleanupStored) showToast('O aparelho está sem espaço. Confira a lista: pode haver anotações repetidas.', { duration: 9000 });
   } catch (err) {
     if (isLikelyNetworkError(err)) {
       if (!enqueueRollover()) return void warnNotStored(restoreCycle);
@@ -2731,7 +2736,7 @@ document.getElementById('startNewCycleBtn')?.addEventListener('click', () => {
   const now = new Date();
   const monthShort = now.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
   const capMonth = monthShort.charAt(0).toUpperCase() + monthShort.slice(1);
-  if (nameInput) nameInput.value = `${getActiveRuleSummary(settings)} até ${capMonth}/${now.getFullYear()}`;
+  if (nameInput) nameInput.value = `${getRuleNameForScreen(settings)} até ${capMonth}/${now.getFullYear()}`;
   const hasBalance = summary.realizedMinutes !== 0;
   carryBtn?.classList.toggle('hidden', !hasBalance);
   if (carryTitle) {
@@ -2748,7 +2753,7 @@ document.getElementById('archivedCyclesList')?.addEventListener('click', (e) => 
   if (target) openCycleDetailModal(target);
 });
 function getCycleReport(c) {
-  const rows = Array.isArray(c.entries) ? c.entries : [];
+  const rows = withDeltaMinutes(Array.isArray(c.entries) ? c.entries : []);
   return {
     rows,
     reportSettings: { ...settings, ...(c.settingsSnapshot || {}) },
@@ -2760,7 +2765,7 @@ document.getElementById('cycleDetailPdfBtn')?.addEventListener('click', () => {
   const c = activeDetailCycle;
   const { rows, reportSettings, remainingMap } = getCycleReport(c);
   void savePdfReport(rows, reportSettings, {
-    scopeLabel: `Arquivo: ${c.name} (${formatDateBR(c.startedAt)} a ${formatDateBR(c.closedAt)})`,
+    scopeLabel: `Ciclo encerrado “${c.name}”, de ${formatDateBR(c.startedAt)} até ${formatDateBR(c.closedAt)}`,
     globalChrono: rows,
     remainingMap,
     doneMessage: 'PDF do ciclo baixado'
@@ -2773,7 +2778,7 @@ document.getElementById('cycleDetailExcelBtn')?.addEventListener('click', async 
   try {
     (await loadExporter()).exportExcelXLSX(rows, remainingMap, reportSettings, {
       userEmail: currentUser?.email,
-      scopeLabel: `Arquivo: ${c.name}`,
+      scopeLabel: `Ciclo encerrado “${c.name}”`,
       globalChrono: rows
     });
     showToast('Excel do ciclo baixado');
@@ -3339,7 +3344,7 @@ authController = setupAuth({
       } else {
         console.error('Erro ao carregar dados da nuvem:', err);
         setSyncStatus('error');
-        showToast('Não deu para abrir suas anotações agora');
+        showToast('Não deu para abrir suas anotações agora. Confira a internet e abra o app de novo.');
       }
     } finally {
       authController?.revealLoadingOverlay?.();
@@ -3406,6 +3411,9 @@ function openIosInstallModal() {
   if (!iosInstallModal) return;
   // No iPhone, o app instalado tem armazenamento próprio e abre vazio
   const losesEntries = isGuestMode && entries.some((e) => !e.isDemo) && window.navigator.standalone === false;
+  const android = /Android/i.test(window.navigator.userAgent);
+  document.getElementById('installStepsIphone').classList.toggle('hidden', android);
+  document.getElementById('installStepsAndroid').classList.toggle('hidden', !android);
   document.getElementById('iosInstallGuestNote').classList.toggle('hidden', !losesEntries);
   modals.captureLastFocus();
   openAnimatedModal(iosInstallModal);

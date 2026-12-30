@@ -1,6 +1,6 @@
 import { getAppRedirectUrl } from './config.js';
 import { supabaseClient } from './db.js';
-import { getRuleNameForScreen } from './rules-catalog.js';
+import { formatHourWorth, getRuleNameForScreen } from './rules-catalog.js';
 import {
   evaluatePasswordPolicy,
   formatAuthTimestampBR,
@@ -153,7 +153,7 @@ export function createProfileManager(ctx) {
     document.getElementById('profileCreatedAt').textContent = formatAuthTimestampBR(user?.created_at);
     document.getElementById('profileLastLoginAt').textContent = formatAuthTimestampBR(user?.last_sign_in_at);
     document.getElementById('profileRuleSummary').textContent =
-      `${getRuleNameForScreen(settings)}, dia de ${formatHHMM(settings.dailyMinutes)}`;
+      `${getRuleNameForScreen(settings)}, ${formatHourWorth((settings.dailyMinutes || 480) / 60)} de trabalho por dia`;
   }
 
   function openProfileModal(section = 'perfil') {
@@ -212,7 +212,7 @@ export function createProfileManager(ctx) {
         data: { full_name: cleanName }
       });
       if (error) {
-        showProfileAlert(`Nome salvo aqui, mas a conta avisou: ${mapAuthErrorMessage(error)}`, 'warning');
+        showProfileAlert('O nome foi salvo no app, mas não no cadastro da conta. Tente salvar de novo.', 'warning');
       } else if (data?.user) {
         ctx.setUser(data.user);
       }
@@ -257,7 +257,7 @@ export function createProfileManager(ctx) {
           return;
         }
 
-        if (!(await passSecondStep('Sua conta tem segundo código. Ele é pedido para trocar o e-mail.'))) {
+        if (!(await passSecondStep('Para trocar o e-mail, digite também o segundo código.'))) {
           showProfileAlert('O e-mail não mudou: faltou o segundo código.', 'warning');
           return;
         }
@@ -276,10 +276,10 @@ export function createProfileManager(ctx) {
         emailPwdInput.value = '';
         resetEmailPwdToggle?.();
         showProfileAlert(
-          `Falta confirmar. Abra o link que mandamos por e-mail para trocar para ${nextEmail}.`,
+          `Falta confirmar. Mandamos um link para o e-mail atual e outro para ${nextEmail}. Abra os dois para a troca valer.`,
           'success'
         );
-        ctx.showToast('Link enviado');
+        ctx.showToast('Links enviados');
       } catch {
         showProfileAlert('Sem internet. O e-mail não mudou.', 'error');
       } finally {
@@ -302,7 +302,7 @@ export function createProfileManager(ctx) {
     const revokeOthers = Boolean(document.getElementById('profileRevokeOthersCheckbox')?.checked);
 
     if (!currentPwd) {
-      triggerInlineFieldError(curPwdWrap, curPwdInput, 'Digite sua senha de hoje.');
+      triggerInlineFieldError(curPwdWrap, curPwdInput, 'Digite sua senha atual.');
       return;
     }
 
@@ -333,7 +333,7 @@ export function createProfileManager(ctx) {
           return;
         }
 
-        if (!(await passSecondStep('Sua conta tem segundo código. Ele é pedido para trocar a senha.'))) {
+        if (!(await passSecondStep('Para trocar a senha, digite também o segundo código.'))) {
           showProfileAlert('A senha não mudou: faltou o segundo código.', 'warning');
           return;
         }
@@ -360,8 +360,8 @@ export function createProfileManager(ctx) {
         }
 
         clearSensitiveInputs();
-        showProfileAlert(`Senha alterada${sessionMsg}`, 'success');
-        ctx.showToast('Senha alterada');
+        showProfileAlert(`Senha trocada${sessionMsg}`, 'success');
+        ctx.showToast('Senha trocada');
       } catch {
         showProfileAlert('Sem internet. A senha não mudou.', 'error');
       }
@@ -373,7 +373,7 @@ export function createProfileManager(ctx) {
     if (!user?.email) return;
     const ok = await ctx.confirmDialog({
       title: 'Trocar a senha por e-mail?',
-      message: `Mandamos um link para ${user.email}.`,
+      message: `Vamos mandar um link para ${user.email}.`,
       confirmText: 'Enviar link',
       cancelText: 'Cancelar',
       variant: 'primary'

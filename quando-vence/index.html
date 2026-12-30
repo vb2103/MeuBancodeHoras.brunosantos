@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZKVHXWdWxAomxkj52EsMqxadr4f0/igtPqDF9/oWB/M='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#ffffff" />
-  <meta name="description" content="Informe o dia em que você fez as horas e o prazo do seu acordo e veja até quando dá para usar. A conta é feita no aparelho." />
+  <meta name="description" content="Informe o dia em que você fez hora extra e o prazo do seu acordo. A página mostra até quando dá para usar essas horas." />
   <title>Quando vencem as minhas horas? Prazo do banco de horas</title>
 
   <link rel="icon" type="image/svg+xml" href="../assets/icons/icon.svg" />
@@ -19,7 +19,7 @@
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:site_name" content="SaldoHoras" />
   <meta property="og:title" content="Quando vencem as minhas horas? Prazo do banco de horas" />
-  <meta property="og:description" content="Informe o dia em que você fez as horas e o prazo do seu acordo e veja até quando dá para usar. A conta é feita no aparelho." />
+  <meta property="og:description" content="Informe o dia em que você fez hora extra e o prazo do seu acordo. A página mostra até quando dá para usar essas horas." />
   <meta property="og:url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/quando-vence/" />
   <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
@@ -68,7 +68,7 @@
 
   <link rel="stylesheet" href="../assets/landing.css?v=36" />
   <link rel="stylesheet" href="./pagina.css?v=2" />
-  <script type="module" src="./pagina.js?v=3"></script>
+  <script type="module" src="./pagina.js?v=4"></script>
 </head>
 <body id="topo">
 
@@ -77,7 +77,7 @@
   <header>
     <div class="caixa barra">
       <a class="logo" href="../"><img class="so-claro" src="../assets/icons/logo.svg" alt="SaldoHoras" width="163" height="28" /><img class="so-escuro" src="../assets/icons/logo-escuro.svg" alt="SaldoHoras" width="163" height="28" /></a>
-      <nav aria-label="Páginas e partes">
+      <nav aria-label="Menu">
         <a href="../manuais/">Como usar</a>
         <a href="../#faq">Dúvidas</a>
       </nav>
@@ -92,11 +92,11 @@
     <section class="s qv-inicio">
       <div class="caixa">
         <h1>Quando vencem as minhas horas?</h1>
-        <p class="qv-sub">Diga quando você fez as horas e o prazo do seu acordo. A conta é feita aqui no aparelho e nada é enviado.</p>
+        <p class="qv-sub">No banco de horas, a hora extra tem prazo para virar folga. Informe o dia em que você fez hora extra e o prazo do seu acordo para ver até quando dá para usar.</p>
 
         <div class="qv-conta">
           <div class="qv-form">
-            <label for="qv-dia">Dia em que você fez as horas</label>
+            <label for="qv-dia">Dia em que você fez hora extra</label>
             <input id="qv-dia" type="date" min="2000-01-01" required class="campo" />
 
             <span class="rotulo" id="qv-quanto">Quanto tempo foi <small>(só se quiser anotar no app)</small></span>
@@ -106,7 +106,7 @@
             </div>
             <p id="qv-erro-tempo" class="qv-erro-campo" role="status"></p>
 
-            <span class="rotulo" id="qv-prazo">Prazo do seu acordo</span>
+            <span class="rotulo" id="qv-prazo">Prazo do seu acordo <small>(6 meses é só um exemplo; se não souber o seu, pergunte ao RH)</small></span>
             <div class="qv-prazos" role="group" aria-labelledby="qv-prazo">
               <button type="button" data-prazo="120" data-meses="4" aria-pressed="false">4 meses</button>
               <button type="button" data-prazo="180" data-meses="6" aria-pressed="true">6 meses</button>
@@ -128,7 +128,7 @@
               <p id="qv-falta"></p>
               <p id="qv-passou" class="peq fraca" hidden>Veja no acordo o que acontece com essas horas e converse com o RH. No SaldoHoras elas não somem: continuam no saldo, e a folga desconta delas primeiro.</p>
               <p id="qv-conta" class="peq fraca"></p>
-              <p class="peq fraca">Quer anotar essas horas? O dia e o prazo já vão preenchidos.</p>
+              <p class="peq fraca">Quer anotar essas horas no app? O dia e o prazo já aparecem preenchidos.</p>
               <a class="bt bt-1 ja" href="../app.html">Abrir o app</a>
               <a class="bt bt-1 novo" href="../app.html?mode=guest">Experimentar sem criar conta</a>
               <a class="bt-3 novo" href="../app.html?mode=signup">Criar conta grátis</a>
@@ -136,7 +136,7 @@
           </div>
         </div>
 
-        <p class="qv-a-mao">Para contar à mão, some ao dia em que você fez as horas 120 dias corridos (prazo de 4 meses), 180 (6 meses) ou 365 (12 meses).</p>
+        <p class="qv-a-mao">Para contar no calendário, comece no dia seguinte ao da hora extra e conte 120 dias seguidos (prazo de 4 meses), 180 (6 meses) ou 365 (12 meses).</p>
       </div>
     </section>
 
@@ -145,7 +145,7 @@
       <div class="caixa duas">
         <h2>O que a lei diz sobre o prazo</h2>
         <div class="qv-texto">
-          <p>Pela CLT, o prazo para trocar a hora extra por folga vai do mesmo mês até 1 ano, conforme o tipo de acordo (artigo 59). O seu pode ser menor: confira no seu acordo.</p>
+          <p>Pela CLT, a lei do trabalho, a hora extra tem de virar folga em até 1 ano. Conforme o tipo de acordo, o limite cai para 6 meses ou para o próprio mês (artigo 59). Veja no seu acordo qual é o seu prazo.</p>
           <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm#art59" rel="noopener" class="lk">Ler o artigo 59 no site do Planalto</a>
         </div>
       </div>
@@ -165,9 +165,9 @@
       <div class="caixa duas">
         <h2>Como a conta é feita</h2>
         <div class="qv-texto">
-          <p>Contamos dias corridos, com sábado, domingo e feriado, a partir do dia seguinte ao que você fez as horas. O app faz igual. No dia que aparece na tela ainda dá para usar.</p>
-          <p>Para 4 meses usamos 120 dias; para 6 meses, 180; e para 12 meses, 365. Horas feitas em 10/03/2026 com prazo de 6 meses, por exemplo, vão até 06/09/2026. Pelo calendário podem dar alguns dias a mais, por isso mostramos também essa data.</p>
-          <p>Em alguns acordos o prazo não conta de cada dia: todas as horas são acertadas juntas, numa data fixa. Se for o seu caso, vale a data do acerto.</p>
+          <p>Contamos todos os dias, até sábado, domingo e feriado, a partir do dia seguinte ao da hora extra. O app conta do mesmo jeito. Na data que aparece como limite, ainda dá para usar as horas.</p>
+          <p>Para 4 meses usamos 120 dias; para 6 meses, 180; e para 12 meses, 365. Por exemplo: a hora extra de 10/03/2026, com prazo de 6 meses, vence em 06/09/2026. Se o seu acordo conta os meses pelo calendário, o prazo vai até 10/09/2026. Por isso, quando as duas datas são diferentes, mostramos as duas.</p>
+          <p>Em alguns acordos, o prazo não é contado a partir de cada hora extra: todas as horas vencem juntas, numa data fixa. Se for o seu caso, siga essa data.</p>
           <p>Esta página ajuda na conta, mas não é orientação jurídica. O que vale é o seu acordo.</p>
         </div>
       </div>
@@ -186,7 +186,7 @@
         <button type="button" class="bt-3 tema">Usar tela escura</button>
         <a href="./" aria-current="page">Quando vencem as minhas horas?</a>
       </div>
-      <p class="peq">SaldoHoras é uma anotação pessoal. Não substitui o ponto da empresa.</p>
+      <p class="peq">O SaldoHoras é para anotação pessoal. Não substitui o ponto da empresa.</p>
     </div>
   </footer>
 </body>

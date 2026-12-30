@@ -1,6 +1,6 @@
 // Página inicial: vídeo no lugar da capa, a dúvida pedida pelo endereço e a troca de versão.
-import { montarCabecalho } from './cabecalho.js?v=4';
-import { AVISO_SEM_VIDEO, criarVideo, tocar } from './video.js?v=4';
+import { montarCabecalho } from './cabecalho.js?v=5';
+import { AVISO_SEM_VIDEO, criarVideo, tocar } from './video.js?v=5';
 
 let mexeu = false; // a pessoa já rolou, tocou, digitou ou abriu algo
 
@@ -49,7 +49,7 @@ document.querySelectorAll('.video').forEach((capa) => {
 // Com o app instalado, quem percebe é o sw.js, que manda para #guias-sem-internet.
 function avisarSemInternet() {
   const aviso = document.querySelector('.sem-rede');
-  aviso.textContent = 'Os guias precisam de internet.';
+  aviso.textContent = 'Sem internet, os guias não abrem. Conecte-se e tente de novo.';
   aviso.scrollIntoView({ block: 'center' });
 }
 document.addEventListener('click', (e) => {

@@ -478,7 +478,7 @@ export function createModalManager(ctx) {
       notes.push(`Você já tem folga em ${shown}${repeated.length > 3 ? ` e mais ${repeated.length - 3}` : ''}.`);
     }
     if (after < 0 && before >= 0) {
-      notes.push(ctx.isPrivacyMode?.() ? 'Contando o que está marcado, seu saldo vai ficar negativo.' : `Contando o que está marcado, seu saldo vai ficar em ${formatHHMM(after, true)}.`);
+      notes.push(ctx.isPrivacyMode?.() ? 'Faltam horas: com esta folga, você vai ficar devendo.' : `Faltam horas: com esta folga e o que já está marcado, você vai ficar devendo ${formatHHMM(Math.abs(after))}.`);
     }
     if (!notes.length) return true;
     return confirmDialog({
@@ -621,11 +621,11 @@ export function createModalManager(ctx) {
       const formattedDebit = formatHHMM(-getEntryMinutes(type, baseMins, 1.0), true);
       if (liveSummary) {
         liveSummary.innerHTML = baseMins
-          ? `<strong>Vai descontar <span class="s-h s-folga">${escapeHtml(formattedDebit)}</span></strong>`
-          : 'Escolha quanto tempo foi.';
+          ? `<strong>${statusVal === 'planned' ? 'Folga de' : 'Vai descontar'} <span class="s-h s-folga">${escapeHtml(statusVal === 'planned' ? formatHHMM(baseMins) : formattedDebit)}</span></strong>`
+          : 'Escolha quanto tempo de folga.';
       }
       if (liveSub) {
-        const subText = statusVal === 'planned' ? 'Só desconta depois que você confirmar que tirou' : '';
+        const subText = statusVal === 'planned' ? 'Ainda não sai do saldo. Depois da folga, toque nela no Início e em Já tirei.' : '';
         liveSub.textContent = subText;
         liveSub.classList.toggle('hidden', !subText);
       }
@@ -1201,7 +1201,11 @@ export function createModalManager(ctx) {
     const workedMinutes = readEntryDuration();
 
     if (workedMinutes <= 0) {
-      triggerInlineFieldError('entryDurationWrap', 'entryHoursPart', 'Falta dizer quanto tempo foi.');
+      const punchOpen = !document.getElementById('punchCalcPanel').classList.contains('hidden') && getPunchCalcResult();
+      const punchHint = getPunchWholeDay() === null
+        ? `Escolha “Do meu dia inteiro” ou “${document.getElementById('punchOnlyExtraLabel').textContent}” e toque em Usar.`
+        : 'Toque em Usar antes de salvar.';
+      triggerInlineFieldError('entryDurationWrap', 'entryHoursPart', punchOpen ? punchHint : 'Falta dizer quanto tempo foi.');
       return;
     }
 
@@ -1351,7 +1355,7 @@ export function createModalManager(ctx) {
     const summaryEl = document.getElementById('writeOffSummaryText');
     if (summaryEl) {
       summaryEl.textContent =
-        `“${entryItem.title}”, de ${formatDateBR(entryItem.date)}, ainda tem ${formatHHMM(remMins)}. Elas só saem do seu saldo se você encerrar. O que aconteceu?`;
+        `“${entryItem.title}”, de ${formatDateBR(entryItem.date)}, ainda tem ${formatHHMM(remMins)} no seu saldo. Essas horas só saem se você encerrar. O que aconteceu?`;
     }
     syncWriteOffReasonUI();
     const modal = document.getElementById('writeOffModal');
@@ -1414,7 +1418,7 @@ export function createModalManager(ctx) {
       if (ok) {
         draftIds.clear();
         closeWriteOffModal();
-        ctx.showToast(`${formatHHMM(remainingMinutes)} encerradas`, {
+        ctx.showToast(`${formatHHMM(remainingMinutes)} saíram do seu saldo`, {
           actionLabel: 'Desfazer',
           duration: 8000,
           onAction: () => ctx.undoNewEntries([writeOffEntry.id])

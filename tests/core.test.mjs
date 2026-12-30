@@ -424,6 +424,13 @@ test('buildExpiryAlertSummary e formatUrgentExpiryCardNote exibem mensagens exat
   assert.equal(filteredObj.actionLabel, 'Mostrar tudo');
   assert.equal(filteredObj.tone, 'filtered');
 
+  // Vencidas e perto de vencer juntas: cada parte com a sua soma
+  const both = computeChronologicalAndFIFO([
+    { id: 'v', date: '2026-04-01', title: 'Vencida', type: 'credit', minutes: 240, status: 'realized', expiry: '2026-10-03' },
+    { id: 'p', date: '2026-06-10', title: 'Perto', type: 'credit', minutes: 360, status: 'realized', expiry: '2026-12-05' }
+  ], '2026-11-26');
+  assert.equal(buildExpiryAlertSummary(both.urgentItems, { isFilteredExpiring: false, summaryProjectedMinutes: 600 }).text, '04:00 já venceram e 06:00 vencem em breve');
+
   // Card 1 parcial expirado -> 3a linha mostra Restam 09:36 • Venceu em 03/10/2026
   const c1Note = formatUrgentExpiryCardNote(chrono[0], remainingMap.get('c1'), '2026-11-26');
   assert.equal(c1Note.text, 'Restam 09:36. Venceu em 03/10/2026');
@@ -667,6 +674,9 @@ test('modo teste local (guest), exemplos isDemo, migração inteligente e erros 
   assert.equal(demoList.length, 5);
   assert.equal(demoList.every((e) => e.isDemo === true), true);
   assert.equal(partitionGuestEntries(demoList).hasOnlyDemo, true);
+  // O feriado do exemplo é um feriado de verdade, e as folgas caem em dia de trabalho
+  assert.equal(demoList.find((e) => e.category === 'holiday').date, '2026-11-20');
+  assert.deepEqual(createDemoEntries({ dailyMinutes: 480, expiryDays: 180, stateUf: 'SP' }, '2026-12-30').slice(2).map((e) => e.date), ['2026-12-25', '2026-12-24', '2027-01-11']);
 
   // Cenário A: só exemplos -> migração silenciosa
   assert.equal(computeGuestMigrationPlan({ guestEntries: demoList, cloudEntries: [] }).action, 'silent');
@@ -746,8 +756,8 @@ test('PWA offline: sw.js, manifest shortcuts, limpeza de sessão no logout e RLS
   });
 
   // 4. Mensagem de proteção contra perda de alterações offline no logout
-  assert.match(formatPendingLogoutWarning(1), /1 alteração ainda não enviada para a nuvem.*ela será perdida/);
-  assert.match(formatPendingLogoutWarning(3), /3 alterações ainda não enviadas para a nuvem.*elas serão perdidas/);
+  assert.match(formatPendingLogoutWarning(1), /1 mudança que ainda não foi para a sua conta.*ela se perde/);
+  assert.match(formatPendingLogoutWarning(3), /3 mudanças que ainda não foram para a sua conta.*elas se perdem/);
 
   // 5. Higiene total de sessão em localStorage/sessionStorage e IndexedDB no logout
   const createMockWebStorage = (initialEntries) => {
@@ -894,7 +904,7 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(landingHtml, /href="\.\/assets\/landing\.css\?v=36"/);
   assert.doesNotMatch(landingHtml, /cdn\.tailwindcss\.com/);
   for (const foto of ['anotar', 'somou', 'pediu']) {
-    for (const cor of ['claro', 'escuro']) assert.ok(landingHtml.includes(`src="./assets/shots/${foto}-${cor}-480.webp?v=2"`), foto);
+    for (const cor of ['claro', 'escuro']) assert.match(landingHtml, new RegExp(`src="\\./assets/shots/${foto}-${cor}-480\\.webp\\?v=\\d+"`), foto);
   }
   assert.match(landingHtml, /sb-opctsxkugbljvghcgnvj-auth-token/);
   // Entrou ou saiu em outra aba, ou voltou do app: as três páginas releem a sessão e o uso sem conta

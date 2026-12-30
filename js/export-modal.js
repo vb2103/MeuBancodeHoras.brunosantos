@@ -10,13 +10,14 @@ import {
   exportStructuredXML,
   renderPrintReportSheet
 } from './export.js';
+import { formatDateBR } from './config.js';
 import { formatHHMM } from './time.js';
 import { closeAnimatedModal, openAnimatedModal, renderLucideIcons } from './ui-motion.js';
 import { ensureJsPdf } from './vendor-loader.js';
 
 const SCOPE_TEXT = {
   all: { name: 'Tudo', hint: 'Tudo o que você anotou.' },
-  realized: { name: 'Só para o RH', hint: 'Só o que já aconteceu.' },
+  realized: { name: 'Só o que já aconteceu', hint: 'Sem o que está marcado para depois.' },
   screen: { name: 'Só o que está na lista', hint: 'A busca que você fez no Início.' },
   custom: { name: 'Por período', hint: '' }
 };
@@ -48,7 +49,7 @@ export function createExportModalManager(ctx) {
     const { chrono, remainingMap, filtered, hasActiveFilters } = ctx.getExportContext();
     const scope = getActiveScope();
     let rows = chrono;
-    let scopeLabel = `Extrato completo (${chrono.length} lançamentos)`;
+    let scopeLabel = `Tudo (${countNotes(chrono.length)})`;
     // Sem os previstos, o acumulado precisa ser refeito
     let running = 0;
     const realizedOnly = chrono
@@ -58,11 +59,11 @@ export function createExportModalManager(ctx) {
     if (scope === 'screen') {
       rows = filtered;
       scopeLabel = hasActiveFilters
-        ? `Filtros ativos da tela (${rows.length} de ${chrono.length} lançamentos)`
-        : `Extrato completo (${rows.length} lançamentos)`;
+        ? `Só o que está na lista (${rows.length} de ${countNotes(chrono.length)})`
+        : `Tudo (${countNotes(rows.length)})`;
     } else if (scope === 'realized') {
       rows = realizedOnly;
-      scopeLabel = `Só realizados (${rows.length} de ${chrono.length} lançamentos)`;
+      scopeLabel = `Só o que já aconteceu (${rows.length} de ${countNotes(chrono.length)})`;
     } else if (scope === 'custom') {
       const from = dateFromEl?.value || '';
       const to = dateToEl?.value || '';
@@ -72,8 +73,8 @@ export function createExportModalManager(ctx) {
         if (to && e.date > to) return false;
         return true;
       });
-      const rangeNote = from || to ? `${from || 'início'} até ${to || 'hoje'}` : 'todo o período';
-      scopeLabel = `Período ${rangeNote}${onlyRealized ? ' (só realizados)' : ''} (${rows.length} de ${chrono.length})`;
+      const rangeNote = from && to ? `De ${formatDateBR(from)} até ${formatDateBR(to)}` : from ? `De ${formatDateBR(from)} em diante` : to ? `Até ${formatDateBR(to)}` : 'Todo o período';
+      scopeLabel = `${rangeNote}${onlyRealized ? ', só o que já aconteceu' : ''} (${rows.length} de ${chrono.length})`;
     }
 
     return { chrono, remainingMap, rows, scopeLabel, hasActiveFilters };
@@ -109,9 +110,9 @@ export function createExportModalManager(ctx) {
     if (countEl) {
       const kindsEl = document.getElementById('exportPreviewKinds');
       const balanceEl = document.getElementById('exportPreviewBalance');
-      if (!rows.length) countEl.textContent = 'Nada anotado nesse período';
+      if (!rows.length) countEl.textContent = 'Nada para pôr no relatório';
       else countEl.textContent = rows.length === chrono.length ? countNotes(rows.length) : `${rows.length} de ${countNotes(chrono.length)}`;
-      kindsEl.textContent = rows.length ? `${recSum.creditsCount} de horas ganhas e ${recSum.debitsCount} de folga` : '';
+      kindsEl.textContent = rows.length ? `Horas ganhas: ${countNotes(recSum.creditsCount)}. Folgas: ${countNotes(recSum.debitsCount)}.` : '';
       balanceEl.classList.toggle('hidden', balancesDiffer || !rows.length);
       balanceEl.firstElementChild.textContent = balanceName(recSum, 'Saldo');
       balanceEl.lastElementChild.textContent = formatHHMM(recSum.projectedMinutes, true);
@@ -209,7 +210,7 @@ export function createExportModalManager(ctx) {
 
   // Sem nada para baixar, avisa e para
   function warnIfEmpty(rows) {
-    if (!rows.length) ctx.showToast('Nada anotado nesse período para baixar');
+    if (!rows.length) ctx.showToast('Não há nada anotado para baixar');
     return !rows.length;
   }
 

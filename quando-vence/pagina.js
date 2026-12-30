@@ -1,5 +1,5 @@
 import { addDaysToISO, formatDateBR, getLocalDateISO, isValidISODate } from '../js/config.js';
-import { montarCabecalho } from '../js/cabecalho.js?v=4';
+import { montarCabecalho } from '../js/cabecalho.js?v=5';
 
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
@@ -17,7 +17,7 @@ export function diasEntre(deISO, ateISO) {
 
 /** Frase sobre quanto falta. No último dia as horas ainda valem, como no app. */
 export function dizerQuantoFalta(faltam) {
-  if (faltam === 0) return 'É hoje. Amanhã o prazo já terá passado.';
+  if (faltam === 0) return 'É hoje o último dia para usar.';
   if (faltam === 1) return 'Falta 1 dia.';
   if (faltam > 1) return `Faltam ${faltam} dias.`;
   return faltam === -1 ? 'O prazo passou ontem.' : `O prazo passou há ${-faltam} dias.`;
@@ -72,8 +72,8 @@ function iniciar() {
     marcarErro(horas, horasRuins);
     marcarErro(minutos, minutosRuins);
     let erro = '';
-    if (horasRuins || (h === 24 && m > 0)) erro = 'As horas vão de 0 a 24, sem vírgula. Corrija para levar ao app.';
-    else if (minutosRuins) erro = 'Os minutos vão de 0 a 59. Corrija para levar ao app.';
+    if (horasRuins || (h === 24 && m > 0)) erro = 'O tempo vai até 24 horas, sem vírgula. Corrija para ele já aparecer preenchido no app.';
+    else if (minutosRuins) erro = 'Os minutos vão de 0 a 59. Corrija para o tempo já aparecer preenchido no app.';
     if (id('qv-erro-tempo').textContent !== erro) id('qv-erro-tempo').textContent = erro;
     return erro ? 0 : h * 60 + m;
   }
@@ -89,7 +89,7 @@ function iniciar() {
     const semPrazo = !Number.isInteger(prazo) || prazo < 1 || prazo > 730;
     marcarErro(dia, semData || dia.value > hoje);
     marcarErro(outro, semPrazo);
-    if (semData) return mostrarErro('Escolha o dia em que você fez as horas.');
+    if (semData) return mostrarErro('Escolha o dia em que você fez hora extra.');
     if (dia.value > hoje) return mostrarErro('Escolha hoje ou um dia que já passou.');
     if (semPrazo) return mostrarErro('Escreva o prazo em dias, de 1 a 730.');
     mostrarErro('');
@@ -106,8 +106,8 @@ function iniciar() {
     const meses = Number(escolha.dataset.meses);
     const mesAMes = meses && somarMeses(dia.value, meses);
     id('qv-conta').textContent = meses
-      ? `Contamos ${meses} meses como ${prazo} dias corridos, igual ao app.${mesAMes === limite ? '' : ` Se o seu acordo conta mês a mês, a data é ${formatDateBR(mesAMes)}.`}`
-      : `${prazo} ${prazo === 1 ? 'dia corrido' : 'dias corridos'} depois do dia em que você fez as horas.`;
+      ? `Contamos ${meses} meses como ${prazo} dias corridos, igual ao app.${mesAMes === limite ? '' : ` Se o seu acordo conta os meses pelo calendário, a data é ${formatDateBR(mesAMes)}.`}`
+      : `${prazo} ${prazo === 1 ? 'dia corrido' : 'dias corridos'} depois do dia em que você fez hora extra.`;
 
     levar({ dia: dia.value, prazo, minutos: tempo });
     return undefined;

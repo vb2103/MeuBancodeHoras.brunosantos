@@ -309,13 +309,13 @@ export function setupAuth({
           showAuthAlert(`Se houver conta com <strong>${escapeHtml(email)}</strong>, mandamos um link para trocar a senha. Veja também o spam.`, 'success');
         }
       } else if (authMode === 'update_password') {
-        if (!(await passSecondStep('Sua conta tem segundo código. Ele é pedido para trocar a senha.'))) {
+        if (!(await passSecondStep('Para trocar a senha, digite também o segundo código.'))) {
           showAuthAlert('A senha não mudou: faltou o segundo código.', 'warning');
           return;
         }
         const { data, error } = await supabaseClient.auth.updateUser({ password });
         if (error) {
-          showAuthAlert('Não deu para trocar a senha: ' + mapAuthErrorMessage(error), 'error');
+          showAuthAlert('Não deu para trocar a senha. ' + mapAuthErrorMessage(error), 'error');
         } else {
           pwdInput.value = '';
           if (confirmInput) confirmInput.value = '';
@@ -358,7 +358,7 @@ export function setupAuth({
         options: { emailRedirectTo: redirectTo }
       });
       if (error) {
-        showAuthAlert('Não deu para mandar de novo: ' + mapAuthErrorMessage(error), 'error');
+        showAuthAlert('Não deu para mandar de novo. ' + mapAuthErrorMessage(error), 'error');
       } else {
         showAuthAlert(`Mandamos outro e-mail de confirmação para <strong>${escapeHtml(email)}</strong>.`, 'success');
         resendBtn.classList.add('hidden');
@@ -612,7 +612,7 @@ export function setupAuth({
   async function consumeLinkSession() {
     // Espera a tela inicial se montar, senão ela fecharia a pergunta
     await firstEventHandled;
-    const failMessage = 'Este link não abriu. Ele pode ter vencido ou você está sem internet.';
+    const failMessage = 'Este link não abriu. Confira a internet. Se não resolver, peça outro link.';
     try {
       const { data, error } = await supabaseClient.auth.getUser(db.linkSession.accessToken);
       if (error || !data?.user) {

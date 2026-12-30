@@ -1,7 +1,7 @@
 {
   "name": "SaldoHoras: banco de horas e folgas",
   "short_name": "SaldoHoras",
-  "description": "Anote hora extra, feriado e folga. Veja seu saldo e o que vence primeiro.",
+  "description": "Anote hora extra, feriado trabalhado e folga. Veja seu saldo e quais horas vencem primeiro.",
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",

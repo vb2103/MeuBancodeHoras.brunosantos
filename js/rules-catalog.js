@@ -20,7 +20,7 @@ export const UNION_CATALOG = [
   },
   {
     code: 'ti_sindpd',
-    name: 'SINDPD / TI — Referência Nacional',
+    name: 'SINDPD / TI — Tecnologia da Informação (outros estados)',
     sector: 'tecnologia',
     stateUf: 'SP',
     dailyMinutes: 480,
@@ -130,7 +130,7 @@ export const UNION_CATALOG = [
   },
   {
     code: 'clt_individual',
-    name: 'Acordo Individual CLT (Art. 59 §5º — 1:1)',
+    name: 'Acordo individual com a empresa',
     sector: 'servicos',
     stateUf: 'SP',
     dailyMinutes: 480,
@@ -235,7 +235,7 @@ export const SECTOR_CATALOG = [
   },
   {
     code: 'publico',
-    label: 'Setor Público / Autarquia (1:1)',
+    label: 'Setor público',
     unionCode: 'clt_individual',
     dailyMinutes: 480,
     overtimeMultiplier: 1.0,
@@ -245,7 +245,7 @@ export const SECTOR_CATALOG = [
   },
   {
     code: 'outro',
-    label: 'Outro Ramo / Personalizado',
+    label: 'Outra área',
     unionCode: 'outro',
     dailyMinutes: 480,
     overtimeMultiplier: 1.0,

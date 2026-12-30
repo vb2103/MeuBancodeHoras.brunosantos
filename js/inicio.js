@@ -79,7 +79,7 @@ async function recover() {
   } catch (err) {
     console.error('Atualização incompleta:', err);
   }
-  showStatus('Não deu para abrir. Confira a internet. Seus lançamentos continuam guardados.', () => {
+  showStatus('Não deu para abrir. Confira a internet. O que você anotou continua guardado.', () => {
     tries(0);
     void recover();
   });

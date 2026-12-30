@@ -19,7 +19,7 @@ test('prazos: vencida vem antes de perto de vencer, e nunca se diz que a hora su
   assert.equal(expired.title, '02:00 já venceram');
   assert.match(expired.text, /continuam no seu saldo/);
   assert.equal(describeDeadlines(summary([credit('b', '2027-01-05')])).title, '02:00 vencem em breve');
-  assert.equal(describeDeadlines(summary([credit('c', '2027-05-28', 90)])).text, 'As próximas são 01:30, em 28/05/2027.');
+  assert.equal(describeDeadlines(summary([credit('c', '2027-05-28', 90)])).text, 'As próximas a vencer são 01:30, em 28/05/2027.');
 });
 
 test('prazos: sem nada para vencer, a frase diz o motivo certo', () => {

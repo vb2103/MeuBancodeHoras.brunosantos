@@ -130,7 +130,7 @@ test('janela: botão final desligado, foco seguro e opção escondida até o ban
 test('privacidade: o app e a página contam a mesma coisa sobre quem consegue ver as horas', () => {
   for (const f of ['app.html', 'index.html']) {
     const texto = read(f).replace(/\s+/g, ' ');
-    assert.match(texto, /O painel não mostra as horas nem as observações, mas quem cuida do servidor consegue chegar até elas\./, f);
+    assert.match(texto, /As horas e as observações não aparecem para ela no dia a dia, mas ela consegue abrir, porque também cuida do servidor onde tudo fica guardado\./, f);
     assert.doesNotMatch(texto, /sem abrir lançamentos/, f);
   }
 });

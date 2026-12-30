@@ -9,7 +9,7 @@ const app = read('app.html');
 const part = (name) => app.split(`TELA ${name}: começo`)[1].split(`TELA ${name}: fim`)[0];
 
 test('a frase sobre quem consegue ver os dados é a mesma na Ajuda e na página inicial', () => {
-  const sentence = 'O painel não mostra as horas nem as observações, mas quem cuida do servidor consegue chegar até elas.';
+  const sentence = 'As horas e as observações não aparecem para ela no dia a dia, mas ela consegue abrir, porque também cuida do servidor onde tudo fica guardado.';
   assert.ok(part('ajuda').includes(sentence));
   assert.ok(read('index.html').includes(sentence));
 });
