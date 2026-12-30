@@ -75,7 +75,7 @@ export function createFirstScreens(ctx) {
   function describeHoliday(h) {
     const parts = [];
     if (h.isToday) parts.push('Hoje');
-    else if (!h.isPast && h.daysDiff <= 45) parts.push(h.daysDiff === 1 ? 'Em 1 dia' : `Em ${h.daysDiff} dias`);
+    else if (!h.isPast && h.daysDiff <= 45) parts.push(h.daysDiff === 1 ? 'Amanhã' : `Em ${h.daysDiff} dias`);
     const scope = String(h.scope || 'Nacional');
     const uf = scope.match(/\b[A-Z]{2}\b/)?.[0];
     if (scope.startsWith('Facultativo')) parts.push(`Ponto facultativo${uf ? ` ${withState('em', uf)}` : ''}`);
@@ -136,7 +136,7 @@ export function createFirstScreens(ctx) {
           <button type="button" data-recent-holiday="${h.date}" aria-label="Trabalhei em ${escapeHtml(h.name)}">Trabalhei</button>
         </li>`).join('')}
       </ul>
-      <p class="s-fraco">Anota 1 dia, ${formatHHMM(journey)}, e soma ${ctx.formatHours(credited, true)}. Fez outro horário? Corrija depois de salvar.</p>`;
+      <p class="s-fraco">O botão Trabalhei anota 1 dia, ${formatHHMM(journey)}, e soma ${ctx.formatHours(credited, true)}. Fez outro horário? Corrija depois, no Início.</p>`;
   }
 
   document.getElementById('recentHolidaysBox')?.addEventListener('click', async (e) => {
@@ -253,7 +253,7 @@ export function createFirstScreens(ctx) {
     const modal = document.getElementById('holidaysModal');
     clearAllInlineErrors(modal);
     document.getElementById('holidayUfSelect').innerHTML = '<option value="NONE">Só nacionais</option>'
-      + BRAZIL_UFS.map((u) => `<option value="${u.code}">${u.code} — ${escapeHtml(u.name)}</option>`).join('');
+      + BRAZIL_UFS.map((u) => `<option value="${u.code}">${escapeHtml(u.name)} (${u.code})</option>`).join('');
     holidayYear = new Date().getFullYear();
     holidayFilter = 'upcoming';
     showAllHolidays = false;
@@ -530,13 +530,15 @@ export function createFirstScreens(ctx) {
 
     const planned = ctx.getEntries().filter((item) => item.status === 'planned');
     const note = document.getElementById('simPlannedNote');
-    note.textContent = planned.some((item) => item.type === 'credit') ? 'Já conta o que está marcado.' : 'Já conta as folgas marcadas.';
+    note.textContent = planned.some((item) => item.type === 'credit')
+      ? 'Essa conta já inclui o que você marcou para depois.'
+      : `Essa conta já tirou ${ctx.formatHours(planned.reduce((sum, item) => sum + Number(item.minutes), 0))} de folgas que você já marcou.`;
     note.classList.toggle('hidden', !planned.length);
 
     const negWarning = document.getElementById('simNegativeWarning');
     if (negWarning) {
       if (remainingMins < 0) {
-        negWarning.textContent = `Falta hora para essa folga. Você ficaria devendo ${ctx.formatHours(Math.abs(remainingMins))}.`;
+        negWarning.textContent = `Faltam horas para essa folga. Você ficaria devendo ${ctx.formatHours(Math.abs(remainingMins))}.`;
         negWarning.classList.remove('hidden');
       } else {
         negWarning.classList.add('hidden');

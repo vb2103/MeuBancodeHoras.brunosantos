@@ -1,5 +1,5 @@
 import { escapeHtml, formatDateBR } from './config.js';
-import { computeChronologicalAndFIFO, computeAnalyticsSummary, formatDaysFromMinutes, formatHHMM, maskPrivacyHours } from './time.js';
+import { computeChronologicalAndFIFO, computeAnalyticsSummary, formatDaysForScreen as formatDaysFromMinutes, formatHHMM, maskPrivacyHours } from './time.js';
 
 let balanceChartInstance = null;
 let monthlyChartInstance = null;
@@ -28,7 +28,7 @@ export function describeDeadlines(analytics, formatHours = formatHHMM) {
     return {
       tone: 'is-vencida',
       title: `${formatHours(analytics.expiredMinutes)} já venceram`,
-      text: 'Elas continuam no seu saldo e são as primeiras a sair na próxima folga. Combine logo com a empresa.'
+      text: 'Elas continuam no seu saldo e são as primeiras a sair na próxima folga. Combine logo uma folga com a empresa.'
     };
   }
   if (analytics.expiringSoonMinutes > 0) {
@@ -43,7 +43,7 @@ export function describeDeadlines(analytics, formatHours = formatHHMM) {
     return {
       tone: '',
       title: 'Nenhuma hora perto de vencer',
-      text: `As próximas são ${formatHours(next.remainingMinutes)}, em ${formatDateBR(next.expiry)}.`
+      text: `As próximas a vencer são ${formatHours(next.remainingMinutes)}, em ${formatDateBR(next.expiry)}.`
     };
   }
   let text = '';
@@ -88,6 +88,8 @@ function renderFifoExpiryTimeline(analytics, formatHours, showAll) {
   const moreBtn = document.getElementById('deadlinesMoreBtn');
   document.getElementById('deadlinesSection').classList.toggle('hidden', !buckets.length);
   moreBtn.classList.toggle('hidden', !hiddenCount);
+  // A frase sobre encerrar só aparece quando o botão está na lista
+  document.getElementById('writeoffHint').classList.toggle('hidden', !buckets.some(({ badge }) => badge.isExpired || badge.isAlert));
   moreBtn.textContent = hiddenCount === 1 ? 'Mostrar mais 1' : `Mostrar as outras ${hiddenCount}`;
 
   document.getElementById('expiryBreakdownContainer').innerHTML = buckets.slice(0, visible).map((bucket) => {
@@ -410,9 +412,9 @@ function renderRatioSummary(analytics, chronoEntries, mode, privacyMode = false)
     : [
       { label: 'Já venceram, use primeiro', mins: parts.expired, tone: 'is-expired' },
       { label: 'Vencem em breve', mins: parts.soon, tone: 'is-soon' },
-      { label: 'Com prazo longe', mins: parts.safe, tone: 'is-safe' },
+      { label: 'Longe de vencer', mins: parts.safe, tone: 'is-safe' },
       { label: 'Para folgas marcadas', mins: parts.reserved, tone: 'is-reserved' },
-      { label: 'Já usadas em folgas', mins: parts.used, tone: 'is-used' },
+      { label: 'Já usadas ou encerradas', mins: parts.used, tone: 'is-used' },
       { label: 'Horas marcadas para depois', mins: parts.upcoming, tone: 'is-upcoming' }
     ]).filter((item) => item.mins > 0);
   const total = items.reduce((sum, item) => sum + item.mins, 0);

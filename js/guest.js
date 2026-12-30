@@ -1,5 +1,6 @@
-import { STORAGE_KEYS, addDaysToISO, generateUUID, getLocalDateISO } from './config.js';
+import { STORAGE_KEYS, addDaysToISO, generateUUID, getLocalDateISO, isWeekendISO } from './config.js';
 import { createDefaultSettings } from './db.js';
+import { getHolidayNameForDate } from './holidays.js';
 import { applyMultiplierToMinutes, computeChronologicalAndFIFO } from './time.js';
 
 function getSafeStorage(storageOverride) {
@@ -90,6 +91,22 @@ export function clearGuestState(storageOverride) {
   } catch { /* ignore */ }
 }
 
+/** Dia de trabalho mais perto da data, andando de um em um no sentido pedido. */
+function nearestWorkday(dateISO, step, uf) {
+  let day = dateISO;
+  while (isWeekendISO(day) || getHolidayNameForDate(day, uf)) day = addDaysToISO(day, step);
+  return day;
+}
+
+/** Último feriado em dia de semana antes da data. Sem nenhum dentro do prazo, fica a data de 10 dias atrás. */
+function lastHolidayBefore(dateISO, uf, maxDays) {
+  for (let back = 1; back <= maxDays; back += 1) {
+    const day = addDaysToISO(dateISO, -back);
+    if (!isWeekendISO(day) && getHolidayNameForDate(day, uf)) return day;
+  }
+  return addDaysToISO(dateISO, -10);
+}
+
 /**
  * Gera 5 lançamentos realistas de exemplo marcados com isDemo: true.
  */
@@ -101,15 +118,16 @@ export function createDemoEntries(settings = createDefaultSettings(), baseDateIS
 
   const dPastExpiring = addDaysToISO(baseDateISO, -(expDays - 14));
   const dPastExtra = addDaysToISO(baseDateISO, -22);
-  const dPastHol = addDaysToISO(baseDateISO, -10);
-  const dPastLeave = addDaysToISO(baseDateISO, -5);
-  const dPlanned = addDaysToISO(baseDateISO, 12);
+  const uf = settings?.stateUf || 'SP';
+  const dPastHol = lastHolidayBefore(baseDateISO, uf, Math.max(10, expDays - 15));
+  const dPastLeave = nearestWorkday(addDaysToISO(baseDateISO, -5), -1, uf);
+  const dPlanned = nearestWorkday(addDaysToISO(baseDateISO, 12), 1, uf);
 
   return [
     {
       id: generateUUID(),
       date: dPastExpiring,
-      title: 'Plantão de implantação',
+      title: 'Plantão',
       type: 'credit',
       minutes: applyMultiplierToMinutes(180, otMult),
       workedMinutes: 180,
@@ -117,14 +135,14 @@ export function createDemoEntries(settings = createDefaultSettings(), baseDateIS
       category: 'overtime',
       status: 'realized',
       expiry: addDaysToISO(dPastExpiring, expDays),
-      notes: 'Exemplo demonstrativo',
+      notes: 'Isto é só um exemplo',
       isDemo: true,
       createdAt: new Date().toISOString()
     },
     {
       id: generateUUID(),
       date: dPastExtra,
-      title: 'Hora extra fechamento',
+      title: 'Fechamento do mês',
       type: 'credit',
       minutes: applyMultiplierToMinutes(120, otMult),
       workedMinutes: 120,
@@ -132,7 +150,7 @@ export function createDemoEntries(settings = createDefaultSettings(), baseDateIS
       category: 'overtime',
       status: 'realized',
       expiry: addDaysToISO(dPastExtra, expDays),
-      notes: 'Exemplo demonstrativo',
+      notes: 'Isto é só um exemplo',
       isDemo: true,
       createdAt: new Date().toISOString()
     },
@@ -147,14 +165,14 @@ export function createDemoEntries(settings = createDefaultSettings(), baseDateIS
       category: 'holiday',
       status: 'realized',
       expiry: addDaysToISO(dPastHol, expDays),
-      notes: 'Exemplo demonstrativo',
+      notes: 'Isto é só um exemplo',
       isDemo: true,
       createdAt: new Date().toISOString()
     },
     {
       id: generateUUID(),
       date: dPastLeave,
-      title: 'Saída antecipada',
+      title: 'Saí mais cedo',
       type: 'debit',
       minutes: Math.round(daily / 2),
       workedMinutes: Math.round(daily / 2),
@@ -162,14 +180,14 @@ export function createDemoEntries(settings = createDefaultSettings(), baseDateIS
       category: 'time_off',
       status: 'realized',
       expiry: '',
-      notes: 'Exemplo demonstrativo',
+      notes: 'Isto é só um exemplo',
       isDemo: true,
       createdAt: new Date().toISOString()
     },
     {
       id: generateUUID(),
       date: dPlanned,
-      title: 'Folga planejada',
+      title: 'Folga',
       type: 'debit',
       minutes: daily,
       workedMinutes: daily,
@@ -177,7 +195,7 @@ export function createDemoEntries(settings = createDefaultSettings(), baseDateIS
       category: 'time_off',
       status: 'planned',
       expiry: '',
-      notes: 'Exemplo demonstrativo',
+      notes: 'Isto é só um exemplo',
       isDemo: true,
       createdAt: new Date().toISOString()
     }

@@ -109,6 +109,12 @@ textarea.s-campo { padding: .75rem; line-height: 1.5; resize: vertical; }
 .s-tag.is-neutra { background: var(--linha); color: var(--tinta2); }
 .s-titulo { font-size: 1.25rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.25; }
 .s-dupla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: .75rem; }
+/* Pergunta de uma linha ao lado de outra de duas: os campos ficam na mesma altura */
+@supports (grid-template-rows: subgrid) {
+  #settingsAdvancedBox { row-gap: 0; }
+  #settingsAdvancedBox > div { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; align-items: start; padding-bottom: .75rem; }
+  #settingsAdvancedBox .s-rotulo { align-self: end; }
+}
 
 /* ---------- Linhas de lista e de menu ---------- */
 .s-linhas > :not(.hidden) ~ * { border-top: 1px solid var(--linha); }

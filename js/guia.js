@@ -1,7 +1,7 @@
 // Guia com imagem interativa da página Como usar (manuais/).
 // O texto dos passos vem do HTML da página; aqui só se monta a tela que avança,
 // a troca entre celular e computador e o vídeo.
-import { AVISO_SEM_VIDEO, criarVideo, tocar } from './video.js?v=4';
+import { AVISO_SEM_VIDEO, criarVideo, tocar } from './video.js?v=5';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const GUARDADO = 'saldohoras_tela';

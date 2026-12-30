@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VgDErl/DVLxP3AT52bvRakxYZ8NnNP7S0mZhbdHqBew='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#ffffff" />
-  <meta name="description" content="Anote a hora extra, veja quantos dias de folga já juntou e até quando usar. Sem anúncio." />
+  <meta name="description" content="Anote a hora extra, veja quantos dias de folga já juntou e até quando pode usar. Sem anúncio." />
   <title>SaldoHoras: anote hora extra e folga do banco de horas</title>
 
   <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
@@ -23,7 +23,7 @@
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:site_name" content="SaldoHoras" />
   <meta property="og:title" content="SaldoHoras: anote sua hora extra e veja sua folga" />
-  <meta property="og:description" content="Anote a hora extra, veja quantos dias de folga já juntou e até quando usar. Sem anúncio." />
+  <meta property="og:description" content="Anote a hora extra, veja quantos dias de folga já juntou e até quando pode usar. Sem anúncio." />
   <meta property="og:url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/" />
   <meta property="og:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
   <meta property="og:image:secure_url" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
@@ -33,7 +33,7 @@
   <meta property="og:image:alt" content="Tela do SaldoHoras no celular, com o saldo de horas e a frase: Anote sua hora extra e saiba quanta folga você tem" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="SaldoHoras: anote sua hora extra e veja sua folga" />
-  <meta name="twitter:description" content="Anote a hora extra, veja quantos dias de folga já juntou e até quando usar. Sem anúncio." />
+  <meta name="twitter:description" content="Anote a hora extra, veja quantos dias de folga já juntou e até quando pode usar. Sem anúncio." />
   <meta name="twitter:image" content="https://vb2103.github.io/MeuBancodeHoras.brunosantos/assets/og-cover.jpg" />
 
   <!-- Letras guardadas no próprio site: a página não espera outro servidor para aparecer -->
@@ -70,7 +70,7 @@
   </script>
 
   <link rel="stylesheet" href="./assets/landing.css?v=36" />
-  <script type="module" src="./js/inicial.js?v=4"></script>
+  <script type="module" src="./js/inicial.js?v=5"></script>
 </head>
 <body id="topo">
 
@@ -79,7 +79,7 @@
   <header>
     <div class="caixa barra">
       <a class="logo" href="#topo"><img class="so-claro" src="./assets/icons/logo.svg" alt="SaldoHoras" width="163" height="28" /><img class="so-escuro" src="./assets/icons/logo-escuro.svg" alt="SaldoHoras" width="163" height="28" /></a>
-      <nav aria-label="Páginas e partes">
+      <nav aria-label="Menu">
         <a href="./manuais/">Como usar</a>
         <a href="#faq">Dúvidas</a>
       </nav>
@@ -96,48 +96,48 @@
       <div class="caixa">
         <section class="dizer">
           <h1>Anote sua hora extra e saiba quanta folga você tem</h1>
-          <p class="lide">Você marca o tempo que ficou a mais. O app soma, mostra até quando usar e deixa pronta a mensagem para o RH.</p>
+          <p class="lide">Você anota o tempo que ficou a mais no trabalho. O app soma, mostra até quando você pode usar essas horas e deixa pronta a mensagem para o RH.</p>
           <div class="agir">
             <!-- Para trocar o botão principal: mude de lugar o link "mode=guest" e o link "mode=signup" -->
             <a class="bt bt-1 novo" href="app.html?mode=guest">Experimentar sem criar conta</a>
             <a class="bt bt-1 ja" href="app.html">Abrir o app</a>
             <p class="sem novo">Sem conta, suas horas ficam só neste aparelho e podem se perder. Com conta, ficam guardadas na internet.</p>
-            <p class="sem com-conta">Você já entrou neste aparelho.</p>
+            <p class="sem com-conta">Você já entrou na sua conta neste aparelho.</p>
             <p class="sem sem-conta">Você já usa o app sem conta neste aparelho. Crie a conta para não perder o que anotou.</p>
             <div class="pe-agir">
               <a class="bt-3 menos-conta" href="app.html?mode=signup">Criar conta grátis</a>
-              <span class="peq">Sem anúncio.</span>
+              <span class="peq">O app é grátis e não tem anúncio.</span>
             </div>
           </div>
         </section>
 
         <!-- #recursos e #simulador: endereços antigos que ainda circulam -->
         <section class="historia" id="recursos" aria-labelledby="titulo-passos">
-          <h2 class="so-voz" id="titulo-passos">Anotou, somou, pediu a folga</h2>
-          <p class="frase" id="simulador">No banco de horas, a hora extra vira folga em vez de dinheiro.</p>
+          <h2 class="so-voz" id="titulo-passos">Como o app funciona</h2>
+          <p class="frase" id="simulador">Banco de horas é quando a empresa troca a hora extra por folga, em vez de pagar. Não sabe se é o seu caso? Pergunte ao RH. O app ajuda em três passos:</p>
           <ol class="tres">
             <li>
-              <h3>Anotou</h3>
-              <p>Toque em Anotar e marque quanto tempo você ficou a mais.</p>
+              <h3>1. Anote</h3>
+              <p>No app, toque em Anotar e escolha quanto tempo você ficou a mais.</p>
               <div class="moldura pedaco p-anotar">
-                <img class="so-claro" src="./assets/shots/anotar-claro-480.webp?v=2" srcset="./assets/shots/anotar-claro-480.webp?v=2 480w, ./assets/shots/anotar-claro-780.webp?v=2 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela de anotar hora extra, com 2 horas marcadas." />
-                <img class="so-escuro" src="./assets/shots/anotar-escuro-480.webp?v=2" srcset="./assets/shots/anotar-escuro-480.webp?v=2 480w, ./assets/shots/anotar-escuro-780.webp?v=2 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela de anotar hora extra, com 2 horas marcadas." />
+                <img class="so-claro" src="./assets/shots/anotar-claro-480.webp?v=3" srcset="./assets/shots/anotar-claro-480.webp?v=3 480w, ./assets/shots/anotar-claro-780.webp?v=3 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela de anotar hora extra, com 2 horas marcadas." />
+                <img class="so-escuro" src="./assets/shots/anotar-escuro-480.webp?v=3" srcset="./assets/shots/anotar-escuro-480.webp?v=3 480w, ./assets/shots/anotar-escuro-780.webp?v=3 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela de anotar hora extra, com 2 horas marcadas." />
               </div>
             </li>
             <li>
-              <h3>Somou</h3>
-              <p>O app mostra seu saldo e quantos dias de folga ele dá. Aqui, 14 horas mais 2 dão 16: são 2 dias de folga.</p>
+              <h3>2. Veja o saldo</h3>
+              <p>O app soma tudo e mostra quantos dias de folga você tem. Neste exemplo, eram 14 horas. Com mais 2, são 16, ou 2 dias de folga.</p>
               <div class="moldura pedaco p-somou">
                 <img class="so-claro" src="./assets/shots/somou-claro-480.webp?v=2" srcset="./assets/shots/somou-claro-480.webp?v=2 480w, ./assets/shots/somou-claro-780.webp?v=2 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela com o saldo de 16 horas, 2 dias de folga, e a hora extra de 2 horas no começo da lista." />
                 <img class="so-escuro" src="./assets/shots/somou-escuro-480.webp?v=2" srcset="./assets/shots/somou-escuro-480.webp?v=2 480w, ./assets/shots/somou-escuro-780.webp?v=2 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Tela com o saldo de 16 horas, 2 dias de folga, e a hora extra de 2 horas no começo da lista." />
               </div>
             </li>
             <li>
-              <h3>Pediu a folga</h3>
-              <p>Marque o dia e o app escreve a mensagem. Quem manda para o RH é você, pelo WhatsApp ou por e-mail.</p>
+              <h3>3. Peça a folga</h3>
+              <p>Anote o dia da folga. Em Mensagem para o RH, o texto já está pronto: você confere e manda pelo WhatsApp ou por e-mail.</p>
               <div class="moldura pedaco p-pediu">
-                <img class="so-claro" src="./assets/shots/pediu-claro-480.webp?v=2" srcset="./assets/shots/pediu-claro-480.webp?v=2 480w, ./assets/shots/pediu-claro-780.webp?v=2 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Mensagem pronta para o WhatsApp, com o saldo de 16 horas, a folga de 28 de dezembro e a pergunta: Podemos confirmar essas datas?" />
-                <img class="so-escuro" src="./assets/shots/pediu-escuro-480.webp?v=2" srcset="./assets/shots/pediu-escuro-480.webp?v=2 480w, ./assets/shots/pediu-escuro-780.webp?v=2 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Mensagem pronta para o WhatsApp, com o saldo de 16 horas, a folga de 28 de dezembro e a pergunta: Podemos confirmar essas datas?" />
+                <img class="so-claro" src="./assets/shots/pediu-claro-480.webp?v=3" srcset="./assets/shots/pediu-claro-480.webp?v=3 480w, ./assets/shots/pediu-claro-780.webp?v=3 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Mensagem pronta para o WhatsApp, com o saldo de 16 horas, a folga de 28 de dezembro e a pergunta: Podemos confirmar essas datas?" />
+                <img class="so-escuro" src="./assets/shots/pediu-escuro-480.webp?v=3" srcset="./assets/shots/pediu-escuro-480.webp?v=3 480w, ./assets/shots/pediu-escuro-780.webp?v=3 780w" sizes="(min-width: 100em) 390px, (min-width: 60em) 330px, (min-width: 40em) 30vw, calc(100vw - 54px)" width="780" height="1688" loading="lazy" decoding="async" alt="Mensagem pronta para o WhatsApp, com o saldo de 16 horas, a folga de 28 de dezembro e a pergunta: Podemos confirmar essas datas?" />
               </div>
             </li>
           </ol>
@@ -152,18 +152,27 @@
 
     <!-- ==================== GUIAS ==================== -->
     <section class="s" id="manuais">
-      <div class="caixa duas">
-        <h2>Veja como usar</h2>
-        <div class="passo-a-passo">
-          <p class="ap">Cada guia mostra a tela do app e onde tocar.</p>
+      <div class="caixa ver">
+        <div class="txt">
+          <h2>Veja funcionando</h2>
+          <p class="ap">Como anotar uma hora extra, do começo ao fim.</p>
           <ul class="guias">
             <li><a href="./manuais/#comecar">Primeiros passos</a></li>
-            <li><a href="./manuais/#hora-extra">Anotar uma hora extra</a></li>
             <li><a href="./manuais/#folga">Anotar uma folga</a></li>
             <li><a href="./manuais/#rh">Mandar o saldo ao RH</a></li>
             <li><a href="./manuais/">Ver todos os guias</a></li>
           </ul>
           <p class="sem-rede" role="status"></p>
+        </div>
+        <div class="vid">
+            <a class="moldura video v-cel" href="./manuais/video/hora-extra.mp4?v=3" data-legenda="./manuais/video/hora-extra.vtt?v=3" data-nome="Vídeo: Anotar uma hora extra">
+              <img src="./manuais/video/hora-extra.webp?v=3" width="720" height="1280" loading="lazy" decoding="async" alt="" />
+              <span class="diz"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg>Ver o vídeo (33 segundos)</span>
+            </a>
+            <a class="moldura video v-pc" href="./manuais/video/pc/hora-extra.mp4?v=3" data-legenda="./manuais/video/pc/hora-extra.vtt?v=3" data-nome="Vídeo: Anotar uma hora extra">
+              <img src="./manuais/video/pc/hora-extra.webp?v=3" width="1280" height="720" loading="lazy" decoding="async" alt="" />
+              <span class="diz"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg>Ver o vídeo (33 segundos)</span>
+            </a>
         </div>
       </div>
     </section>
@@ -171,19 +180,19 @@
     <!-- ==================== TAMBÉM AJUDA COM ==================== -->
     <section class="s claro2">
       <div class="caixa">
-        <h2>Também ajuda com</h2>
+        <h2>O que mais o app faz</h2>
         <dl class="ajuda">
           <div>
-            <dt>O prazo</dt>
-            <dd>O app avisa quando a hora extra está perto de vencer. <a class="lk" href="./quando-vence/">Quando vencem as minhas horas?</a></dd>
+            <dt>Avisa antes de vencer</dt>
+            <dd>A hora extra tem prazo para virar folga. O app mostra quais horas estão perto de vencer. <a class="lk" href="./quando-vence/">Quando vencem as minhas horas?</a></dd>
           </div>
           <div>
-            <dt>O ponto</dt>
-            <dd>Ponha a entrada, a pausa e a saída. O app calcula o que passou do seu horário.</dd>
+            <dt>Calcula pelo ponto</dt>
+            <dd>Escreva a hora da entrada, o intervalo e a hora da saída. O app calcula quanto tempo passou do seu horário.</dd>
           </div>
           <div>
-            <dt>O RH</dt>
-            <dd>Se pedirem um documento, baixe o PDF ou a planilha do Excel.</dd>
+            <dt>Faz o relatório</dt>
+            <dd>Se o RH pedir um documento, baixe o relatório das suas horas em PDF ou em planilha do Excel.</dd>
           </div>
         </dl>
       </div>
@@ -194,11 +203,11 @@
       <div class="caixa duas">
         <h2 id="duvidas">Dúvidas</h2>
         <div class="duvidas">
-          <details><summary>Preciso criar conta?</summary><div class="resp"><p>Não. Sem conta, tudo fica só neste aparelho e pode se perder, por exemplo, se você limpar os dados do navegador. Com conta, fica guardado na internet, aparece no celular e no computador, e dá para levar o que você já anotou.</p></div></details>
-          <details><summary>Quem vê o que eu anoto?</summary><div class="resp"><p>Outros usuários não veem, e a empresa só recebe o que você mandar. Só uma pessoa cuida do app e do servidor. Ela vê seu e-mail, os dias de uso e quantas anotações você fez. O painel não mostra as horas nem as observações, mas quem cuida do servidor consegue chegar até elas.</p>
-          <details><summary>Ver tudo o que fica guardado</summary><ul><li><b>Com conta:</b> seu nome, seu e-mail, o que você anotou e a sua regra. Ficam num servidor da empresa Supabase, com uma cópia no aparelho.</li><li><b>Uso do app:</b> os dias em que você usou, se foi no celular ou no computador, a versão e os erros do app.</li><li><b>Aviso e lembrete, só se você ligar:</b> o código que faz o aviso chegar ao seu aparelho, as datas em que há horas para vencer e os dias e a hora do lembrete.</li><li><b>Ajuda e sugestões:</b> as mensagens que você enviar por lá. Se tiver conta, vão com o seu e-mail.</li><li><b>Lixeira:</b> o que você apagou ou mudou fica 90 dias, para poder recuperar.</li><li><b>Sem conta:</b> o que você anota não sai do aparelho.</li><li><b>Para apagar tudo:</b> no app, abra Mais, Conta e aparelho, Perfil e senha e toque em Excluir minha conta, no fim. Saem o cadastro e tudo o que você anotou, sem volta.</li></ul></details></div></details>
-          <details><summary>Serve como ponto da empresa?</summary><div class="resp"><p>Não. É uma anotação sua, para conferir as horas e conversar com o RH. O registro que vale é o da empresa.</p></div></details>
-          <details><summary>Ele avisa antes de a hora vencer?</summary><div class="resp"><p>Sim. Um alerta aparece no app e, com conta, dá para ligar também um aviso no celular, 15 e 3 dias antes. Se o prazo passar, a hora continua no seu saldo, marcada como vencida.</p><a class="lk" href="./manuais/#aviso">Como ligar o aviso</a></div></details>
+          <details><summary>Preciso criar conta?</summary><div class="resp"><p>Não. Sem conta, o que você anota fica só neste aparelho e pode se perder se você limpar os dados do navegador, por exemplo. Com conta, fica guardado na internet e aparece no celular e no computador. Se criar a conta depois, dá para levar para ela o que você já anotou.</p></div></details>
+          <details><summary>Quem vê o que eu anoto?</summary><div class="resp"><p>Outras pessoas que usam o app não veem nada seu, e a empresa onde você trabalha só recebe o que você mandar. Se você tiver conta, a pessoa que cuida do app vê seu e-mail, os dias em que você usou e quantas anotações fez. As horas e as observações não aparecem para ela no dia a dia, mas ela consegue abrir, porque também cuida do servidor onde tudo fica guardado.</p>
+          <details><summary>Ver tudo o que fica guardado</summary><ul><li><b>Com conta:</b> seu nome, seu e-mail, o que você anotou e a sua regra, como o seu horário e o prazo das horas. Tudo fica num servidor da empresa Supabase, com uma cópia no aparelho.</li><li><b>Uso do app, só com conta:</b> os dias em que você usou, se foi no celular ou no computador, a versão e os erros do app.</li><li><b>Aviso e lembrete, só se você ligar:</b> o código que faz o aviso chegar ao seu aparelho, as datas em que há horas para vencer e os dias e a hora do lembrete.</li><li><b>Sugestões e problemas:</b> as mensagens que você mandar pela Ajuda do app. Se você tiver conta, quem cuida do app vê também o seu e-mail.</li><li><b>Lixeira:</b> o que você apagou ou mudou fica guardado por 90 dias, para você poder recuperar.</li><li><b>Sem conta:</b> o que você anota não sai do aparelho.</li><li><b>Para apagar tudo:</b> no app, toque em <b>Mais</b>, <b>Conta e aparelho</b> e <b>Perfil e senha</b>. No fim da tela, toque em <b>Excluir minha conta</b>. Sua conta e tudo o que você anotou são apagados, e não dá para recuperar.</li></ul></details></div></details>
+          <details><summary>O app substitui o ponto da empresa?</summary><div class="resp"><p>Não. É uma anotação sua, para conferir as horas e conversar com o RH. O registro oficial do ponto continua sendo o da empresa.</p></div></details>
+          <details><summary>O app avisa antes de a hora vencer?</summary><div class="resp"><p>Sim. Quando o prazo está perto, aparece um alerta no app. Com conta, dá para ligar também um aviso no celular, que chega 15 e 3 dias antes. No iPhone, o app precisa estar instalado. Se o prazo passar, a hora continua no seu saldo, marcada como vencida.</p><a class="lk" href="./manuais/#aviso">Como ligar o aviso</a></div></details>
           <details><summary>Funciona sem internet?</summary><div class="resp"><p>Sim, depois da primeira vez que você abrir com internet. Dá para ver e anotar sem sinal. Com conta, o que você anotou é enviado quando a internet volta.</p></div></details>
           <details id="instalar"><summary>Como ponho o app na tela do celular?</summary><div class="resp"><p>Não precisa de loja de aplicativos.</p><h3>Android</h3><ol><li>Abra esta página no <b>Chrome</b> e toque nos três pontinhos, no alto da tela.</li><li>Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b> e confirme em <b>Instalar</b>.</li></ol><h3>iPhone</h3><ol><li>Abra esta página no <b>Safari</b> e toque em <b>Compartilhar</b>, o quadrado com a seta para cima. Se ele não aparecer, toque antes nos três pontinhos.</li><li>Role a lista, toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li></ol><p class="menos-conta">Já anotou algo sem conta? Crie a conta antes. No iPhone, o ícone novo pode abrir sem o que você anotou.</p></div></details>
         </div>
@@ -217,7 +226,7 @@
         <button type="button" class="bt-3 tema">Usar tela escura</button>
         <a href="./quando-vence/">Quando vencem as minhas horas?</a>
       </div>
-      <p class="peq">SaldoHoras é uma anotação pessoal. Não substitui o ponto da empresa.</p>
+      <p class="peq">O SaldoHoras é para anotação pessoal. Não substitui o ponto da empresa.</p>
     </div>
   </footer>
 </body>

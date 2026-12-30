@@ -405,9 +405,9 @@ export async function clearClientUserStorage({
 export function formatPendingLogoutWarning(pendingCount) {
   const count = Math.max(1, Math.round(Number(pendingCount) || 0));
   if (count === 1) {
-    return 'Você tem 1 alteração ainda não enviada para a nuvem. Se sair agora sem internet, ela será perdida.';
+    return 'Você tem 1 mudança que ainda não foi para a sua conta. Se sair agora, ela se perde. Antes de sair, confira a internet e espere o envio.';
   }
-  return `Você tem ${count} alterações ainda não enviadas para a nuvem. Se sair agora sem internet, elas serão perdidas.`;
+  return `Você tem ${count} mudanças que ainda não foram para a sua conta. Se sair agora, elas se perdem. Antes de sair, confira a internet e espere o envio.`;
 }
 
 function waitForWorkerInstalled(worker, timeoutMs = 6000) {
@@ -530,7 +530,7 @@ export function initServiceWorkerUpdates({
 
   async function checkForUpdatesManual() {
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') {
-      onToast?.('Atualizações indisponíveis neste modo.');
+      onToast?.('Neste navegador não dá para verificar. Feche e abra o app.');
       return { status: 'unsupported' };
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -556,7 +556,7 @@ export function initServiceWorkerUpdates({
         return { status: 'update_available' };
       }
 
-      onToast?.(`Verificando atualizações (v${version})...`, { duration: 2200 });
+      onToast?.('Verificando atualizações...', { duration: 2200 });
       await reg.update();
 
       if (reg.installing) {
@@ -568,10 +568,10 @@ export function initServiceWorkerUpdates({
         return { status: 'update_available' };
       }
 
-      onToast?.(`Você já está na versão mais recente (v${version})!`);
+      onToast?.(`Você já tem a versão mais nova (${version}).`);
       return { status: 'up_to_date' };
     } catch {
-      onToast?.('Não foi possível verificar atualizações agora.');
+      onToast?.('Não deu para verificar agora. Tente de novo mais tarde.');
       return { status: 'error' };
     }
   }

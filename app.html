@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-version="1.7.1" lang="pt-BR">
+<html data-version="1.7.2" lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <!-- Proteção contra código estranho (CSP). Editou um script embutido? "node --test tests/plataforma.test.mjs" mostra o novo hash. -->
@@ -77,7 +77,7 @@
 
   <!-- Custom CSS -->
   <link rel="stylesheet" href="./assets/app.css?v=43" />
-  <link rel="stylesheet" href="./assets/simples.css?v=3" />
+  <link rel="stylesheet" href="./assets/simples.css?v=4" />
   <link rel="stylesheet" href="./assets/simples-telas1.css?v=1" />
   <link rel="stylesheet" href="./assets/simples-telas2.css?v=1" />
 
@@ -263,7 +263,7 @@
 
           <div id="demoModeBanner" class="s-faixa hidden">
             <span>Isto é um exemplo.</span>
-            <button type="button" id="clearDemoExamplesBtn" class="s-lk">Limpar</button>
+            <button type="button" id="clearDemoExamplesBtn" class="s-lk">Apagar</button>
           </div>
 
           <!-- Uma vez só, no celular, para quem já usava o app com a barra antiga -->
@@ -332,7 +332,7 @@
 
           <!-- Só no computador; no celular ficam em Mais, Horas que vencem -->
           <section id="asideDeadlines" aria-labelledby="asideDeadlinesTitle" class="s-cartao s-p s-lado-pc hidden">
-            <h2 id="asideDeadlinesTitle" class="s-titulo">Próximos prazos</h2>
+            <h2 id="asideDeadlinesTitle" class="s-titulo">Suas horas, por prazo</h2>
             <p class="s-fraco">A folga desconta primeiro destas horas.</p>
             <ul id="asideDeadlinesList"></ul>
           </section>
@@ -519,8 +519,8 @@
             <p id="analyticsExpiryText">—</p>
           </div>
           <section id="deadlinesSection" aria-labelledby="deadlinesListTitle">
-            <h2 id="deadlinesListTitle" class="s-titulo">Próximos prazos</h2>
-            <p class="s-fraco">A folga desconta primeiro destas horas.</p>
+            <h2 id="deadlinesListTitle" class="s-titulo">Suas horas, por prazo</h2>
+            <p class="s-fraco">A folga desconta primeiro destas horas. <span id="writeoffHint" class="hidden">A empresa já pagou ou não aceita mais? Toque em Encerrar essas horas para tirar do saldo. O app pergunta antes.</span></p>
             <div id="expiryBreakdownContainer" class="s-cartao s-linhas t1-lista"></div>
             <button type="button" id="deadlinesMoreBtn" class="s-lk hidden"></button>
           </section>
@@ -635,6 +635,7 @@
             <button type="button" id="scheduleFromSimBtn" class="s-bt s-bt1 s-cresce">Agendar folga</button>
             <button type="button" id="downloadSimIcsBtn" class="s-bt s-cresce">Salvar na agenda</button>
           </div>
+          <p class="s-fraco">Agendar folga marca aqui no app. Salvar na agenda põe um lembrete na agenda do seu aparelho.</p>
         </section>
 
         <!-- Meta de folga: fechada até tocar; com meta criada, aparece aberta -->
@@ -808,9 +809,9 @@
               <form id="companyCheckForm" novalidate class="s-pilha">
                 <div>
                   <span class="s-rotulo">Saldo que ela mostrou</span>
-                  <div role="group" aria-label="Positivo ou negativo" class="s-fila">
-                    <button type="button" data-check-sign="+" aria-pressed="true" class="s-opcao s-cresce">Positivo</button>
-                    <button type="button" data-check-sign="-" aria-pressed="false" class="s-opcao s-cresce">Negativo</button>
+                  <div role="group" aria-label="Tenho ou devo horas" class="s-fila">
+                    <button type="button" data-check-sign="+" aria-pressed="true" class="s-opcao s-cresce">Tenho horas</button>
+                    <button type="button" data-check-sign="-" aria-pressed="false" class="s-opcao s-cresce">Devo horas</button>
                   </div>
                 </div>
                 <div class="s-dupla">
@@ -881,7 +882,7 @@
             <div id="exportScopePanel" class="hidden s-dentro s-pilha">
               <div id="exportScopeGrid" role="radiogroup" aria-label="O que entra" class="s-fila">
                 <label class="s-opcao s-cresce"><input type="radio" name="exportScope" value="all" checked />Tudo</label>
-                <label class="s-opcao s-cresce"><input type="radio" name="exportScope" value="realized" />Só para o RH</label>
+                <label class="s-opcao s-cresce"><input type="radio" name="exportScope" value="realized" />Só o que já aconteceu</label>
                 <label id="exportScopeScreenLabel" class="hidden s-opcao s-cresce"><input type="radio" name="exportScope" value="screen" />Só o que está na lista</label>
                 <label id="exportScopeCustomLabel" class="s-opcao s-cresce"><input type="radio" name="exportScope" value="custom" />Por período</label>
               </div>
@@ -944,7 +945,7 @@
 
           <section aria-labelledby="exportCopyTitle" class="s-cartao s-p s-pilha">
             <h2 id="exportCopyTitle" class="s-titulo">Guardar uma cópia</h2>
-            <p>Um arquivo com tudo o que você anotou. Restaurar não apaga o que já está aqui.</p>
+            <p>Salvar cópia baixa um arquivo com tudo o que você anotou. No celular, ele costuma ficar em Downloads ou Arquivos. Trocou de aparelho? Leve esse arquivo e toque em Restaurar cópia. O que já está aqui continua.</p>
             <div class="s-fila">
               <button type="button" id="modalDownloadJsonBtn" class="s-bt s-cresce">Salvar cópia</button>
               <label class="s-bt s-cresce s2-arquivo">Restaurar cópia<input type="file" id="exportModalImportJsonInput" accept=".json" /></label>
@@ -962,7 +963,7 @@
         </div>
         <div class="s-pilha">
         <form id="settingsForm" class="s-cartao s-p s-pilha">
-            <p class="s-fraco">Quanto vale a sua hora e até quando usar.</p>
+            <p class="s-fraco">A regra diz quanto vale a sua hora extra e em quanto tempo ela vence.</p>
             <div>
               <label for="settingRule" class="s-rotulo">Sua regra</label>
               <select id="settingRule" class="s-campo"></select>
@@ -972,7 +973,7 @@
               <select id="settingStateUf" class="s-campo"></select>
             </div>
             <div id="unionRuleSummaryCard" class="s-vai">
-              <p>Dia de <span id="ruleSummaryJourney" class="s-h">08:00</span>. As horas vencem em <span id="ruleSummaryExpiry" class="s-forte">180 dias</span>. 1 hora extra vale <span id="ruleSummaryOvertime" class="s-h">01:00</span>. 1 dia no feriado vale <span id="ruleSummaryHoliday" class="s-h">08:00</span>.</p>
+              <p>Você trabalha <span id="ruleSummaryJourney" class="s-forte">8 horas</span> por dia. As horas vencem em <span id="ruleSummaryExpiry" class="s-forte">180 dias</span>. Cada hora extra dá <span id="ruleSummaryOvertime" class="s-forte">1 hora</span> de folga. Um feriado trabalhado dá <span id="ruleSummaryHoliday" class="s-forte">8 horas</span>.</p>
               <p id="unionRuleHint" class="s-fraco"></p>
             </div>
 
@@ -981,7 +982,7 @@
               <div id="settingsAdvancedPanel" class="hidden">
                 <div id="settingsAdvancedBox" class="s-dupla s2-acima">
                 <div id="settingDailyWrap" class="t-input-wrap">
-                  <label for="settingDailyHHMM" class="s-rotulo">Seu horário por dia</label>
+                  <label for="settingDailyHHMM" class="s-rotulo">Quantas horas você trabalha por dia</label>
                   <input id="settingDailyHHMM" type="text" placeholder="08:00" required class="t-input s-campo" />
                   <p class="t-error-msg" aria-live="polite"></p>
                 </div>
@@ -991,12 +992,12 @@
                   <p class="t-error-msg" aria-live="polite"></p>
                 </div>
                 <div>
-                  <label for="settingOvertimeMult" class="s-rotulo">1 hora extra vale quantas? (1,5 é 1h30)</label>
+                  <label for="settingOvertimeMult" class="s-rotulo">Quanto de folga dá 1 hora extra? (1 é 1 hora, 1,5 é 1h30)</label>
                   <input id="settingOvertimeMult" type="number" step="any" min="0.5" max="5" required class="s-campo" />
                   <span id="overtimeMultHint" class="s-fraco"></span>
                 </div>
                 <div>
-                  <label for="settingHolidayMult" class="s-rotulo">1 hora no feriado vale quantas? (2 é o dobro)</label>
+                  <label for="settingHolidayMult" class="s-rotulo">Quanto de folga dá 1 hora no feriado? (2 é o dobro)</label>
                   <input id="settingHolidayMult" type="number" step="any" min="0.5" max="5" required class="s-campo" />
                   <span id="holidayMultHint" class="s-fraco"></span>
                 </div>
@@ -1016,6 +1017,7 @@
             <button type="button" id="openCyclesBtn" class="s-linha">
               <span class="s-meio">
                 <b>Ciclos</b>
+                <small>Virou o ano ou mudou de empresa</small>
               </span>
               <i data-lucide="chevron-right" class="s-ic"></i>
             </button>
@@ -1066,7 +1068,7 @@
           <div class="s-cartao s-linhas">
             <button type="button" id="guestResetToAuthBtn" class="s-linha hidden">
               <span class="s-meio">
-                <b>Ir para a tela de entrada</b>
+                <b>Criar conta ou entrar</b>
               </span>
               <i data-lucide="chevron-right" class="s-ic"></i>
             </button>
@@ -1099,7 +1101,7 @@
             <button type="button" id="checkUpdatesMenuBtn" class="s-linha">
               <span class="s-meio">
                 <b>Verificar atualizações</b>
-                <small><span id="appVersionText">Versão 1.7.1</span></small>
+                <small><span id="appVersionText">Versão 1.7.2</span></small>
               </span>
               <i data-lucide="chevron-right" class="s-ic"></i>
             </button>
@@ -1154,7 +1156,7 @@
             </button>
             <div id="profileEmailPanel" class="hidden s-dentro">
             <form id="profileEmailForm" class="s-pilha">
-              <p class="s-fraco">Mandamos um link para o e-mail novo. A troca só vale depois de abrir o link.</p>
+              <p class="s-fraco">Mandamos um link para o e-mail atual e outro para o novo. A troca só vale depois de abrir os dois.</p>
               <div id="profileNewEmailWrap" class="t-input-wrap">
                 <label for="profileNewEmail" class="s-rotulo">E-mail novo</label>
                 <input type="email" id="profileNewEmail" autocomplete="email" placeholder="novo@empresa.com.br" class="t-input s-campo" />
@@ -1216,7 +1218,7 @@
                 <ul id="profilePwdRequirementsList"></ul>
                 <p id="profilePwdMatchHint" aria-live="polite"></p>
               </div>
-              <label class="s-marcar"><input type="checkbox" id="profileRevokeOthersCheckbox" checked /><span>Sair da conta nos outros aparelhos</span></label>
+              <label class="s-marcar"><input type="checkbox" id="profileRevokeOthersCheckbox" checked /><span>Desconectar os outros aparelhos</span></label>
               <button type="submit" id="profileSavePasswordBtn" class="s-bt s-cheio">Salvar senha</button>
             </form>
             </div>
@@ -1268,7 +1270,7 @@
           <h1 id="trashModalTitle" tabindex="-1">Lixeira</h1>
         </div>
         <div class="s-pilha">
-          <p>O que você apagou ou mudou fica aqui por 90 dias.</p>
+          <p>O que você excluiu ou mudou fica aqui por 90 dias.</p>
           <div id="trashList" role="status"></div>
         </div>
     </section>
@@ -1291,7 +1293,7 @@
             </button>
             <div id="analyticsFaqPanel" class="hidden s-dentro s-pilha">
               <p>A hora extra vira folga em vez de dinheiro. Você anota o tempo que ficou a mais, o app soma e, quando você tira folga, desconta.</p>
-              <p>O que você marcou para depois aparece à parte e só entra na conta quando acontece.</p>
+              <p>A folga marcada para depois aparece à parte e só desconta quando você toca em Já tirei.</p>
             </div>
           </div>
           <div>
@@ -1302,8 +1304,8 @@
               <i data-lucide="chevron-down" class="s-ic s-abre"></i>
             </button>
             <div id="faqAccBody2" class="hidden s-dentro s-pilha">
-              <p>Outras pessoas que usam o app não veem nada seu. Quem administra vê seu e-mail, quando a conta foi usada, o tipo de aparelho, a versão, os erros do app e quantas anotações você tem. O painel não mostra as horas nem as observações, mas quem cuida do servidor consegue chegar até elas.</p>
-              <p>Se você ligar o Aviso de prazo, guardamos o endereço de aviso do aparelho e as datas em que há horas para vencer. No Lembrete para anotar, guardamos o endereço, os dias e a hora escolhidos. Vale até você desligar.</p>
+              <p>Outras pessoas que usam o app não veem nada seu. A pessoa que cuida do app vê seu e-mail, quando a conta foi usada, o tipo de aparelho, a versão, os erros do app e quantas anotações você tem. As horas e as observações não aparecem para ela no dia a dia, mas ela consegue abrir, porque também cuida do servidor onde tudo fica guardado.</p>
+              <p>Se você ligar o Aviso de prazo, guardamos o código que faz o aviso chegar ao aparelho e as datas em que há horas para vencer. No Lembrete para anotar, guardamos esse código, os dias e a hora escolhidos. Tudo isso só fica guardado até você desligar.</p>
               <p>O que você exclui ou muda fica 90 dias na lixeira. Para apagar tudo, vá em <b>Mais</b>, <b>Conta e aparelho</b>, <b>Perfil e senha</b> e toque em <b>Excluir minha conta</b>.</p>
               <p>Sem conta, o que você anota fica só neste aparelho.</p>
             </div>
@@ -1350,7 +1352,7 @@
               <i data-lucide="chevron-down" class="s-ic s-abre"></i>
             </button>
             <div id="faqAccBody1" class="hidden s-dentro s-pilha">
-              <p>Você escolhe em Regra e saldo inicial. Se 1 hora no feriado vale 2 horas, 08:00 trabalhadas viram 16:00 de folga. Na dúvida, veja no seu acordo ou pergunte ao RH.</p>
+              <p>Você escolhe em Regra e saldo inicial. Por exemplo: se cada hora extra dá 1h30 de folga, 2 horas a mais viram 3 horas. No feriado pode ser diferente. Isso está no acordo da sua empresa ou do seu sindicato. Não tem o acordo? Pergunte ao RH.</p>
             </div>
           </div>
         </div>
@@ -1468,7 +1470,7 @@
               <span id="punchSlotCredit"><button type="button" id="togglePunchCalcBtn" aria-expanded="false" aria-controls="punchCalcPanel" class="s-lk">Calcular pelo ponto</button></span>
             </div>
             <div id="durationQuickChips" class="s-tempo">
-              <button type="button" data-quick-mins="30" aria-pressed="false" class="duration-chip s-opcao">30m</button>
+              <button type="button" data-quick-mins="30" aria-pressed="false" class="duration-chip s-opcao">30min</button>
               <button type="button" data-quick-mins="60" aria-pressed="false" class="duration-chip s-opcao">1h</button>
               <button type="button" data-quick-mins="120" aria-pressed="false" class="duration-chip s-opcao">2h</button>
               <button type="button" id="fillHalfJourneyBtn" title="Metade do seu horário" aria-pressed="false" class="duration-chip s-opcao">Meio dia</button>
@@ -1498,7 +1500,7 @@
                 </div>
               </div>
               <fieldset id="punchScopeBox" aria-describedby="punchScopeError">
-                <legend class="s-rotulo">Esse horário é de quê?</legend>
+                <legend class="s-rotulo">A entrada e a saída que você pôs são:</legend>
                 <div class="s-pilha s-junto">
                   <label class="s-escolha"><input type="radio" name="punchScope" id="punchCompareJourney" value="day" /><span>Do meu dia inteiro<small>Desconta o seu horário, <span id="punchJourneyHint" class="s-h">08:00</span>, e anota só o que passou</small></span></label>
                   <label class="s-escolha"><input type="radio" name="punchScope" id="punchOnlyExtra" value="extra" /><span><span id="punchOnlyExtraLabel">Só da hora extra</span><small>Anota o tempo todo</small></span></label>
@@ -1546,7 +1548,7 @@
                 <select id="entryCategory" class="s-campo"></select>
               </div>
               <div id="multiplierWrapper">
-                <label for="entryRulePreset" class="s-rotulo">Quanto vale cada hora</label>
+                <label for="entryRulePreset" class="s-rotulo">Quanto de folga cada hora dá</label>
                 <select id="entryRulePreset" class="s-campo">
                   <option value="union_holiday">Pela sua regra, no feriado</option>
                   <option value="union_overtime">Pela sua regra, na hora extra</option>
@@ -1557,7 +1559,7 @@
                   <option value="custom">Outro valor</option>
                 </select>
                 <div id="customMultiplierBox" class="s-ponto hidden">
-                  <label for="entryCustomMultiplier" class="s-rotulo">1 hora vale quantas? (1,5 é 1h30)</label>
+                  <label for="entryCustomMultiplier" class="s-rotulo">Quanto de folga dá cada hora? (1,5 é 1h30)</label>
                   <input type="number" id="entryCustomMultiplier" step="any" min="0.1" max="5" value="1.4" class="s-campo" />
                 </div>
                 <p id="entryComputedPreview" class="s-fraco"></p>
@@ -1647,7 +1649,7 @@
         <div>
           <p class="s-fato"><span>Quando</span><span id="entryDetailDate">—</span></p>
           <p id="entryDetailCategoryRow" class="s-fato"><span>O que foi</span><span id="entryDetailCategory">—</span></p>
-          <p id="entryDetailCalcRow" class="s-fato"><span>Como entrou</span><span id="entryDetailCalcText">—</span></p>
+          <p id="entryDetailCalcRow" class="s-fato"><span>Como somou</span><span id="entryDetailCalcText">—</span></p>
           <p id="entryDetailExpiryRow" class="s-fato hidden"><span>Vence em</span><span id="entryDetailExpiryText">—</span></p>
           <p class="s-fato"><span>Saldo nesse dia</span><span id="entryDetailRunning" class="s-h">+00:00</span></p>
           <p id="entryDetailNotesRow" class="s-fato hidden"><span>Observações</span><span id="entryDetailNotesText">—</span></p>
@@ -1659,7 +1661,7 @@
             <button type="button" data-leave-stage="requested" class="s-opcao">Já pedi</button>
             <button type="button" data-leave-stage="approved" class="s-opcao">Aprovada</button>
           </div>
-          <p class="s-fraco">É só uma anotação sua. O app não avisa ninguém.</p>
+          <p class="s-fraco">É só uma anotação sua. O app não avisa ninguém. Salvar na agenda põe um lembrete na agenda do seu aparelho.</p>
         </div>
         <div id="entryDetailPlannedActions" class="s-fila hidden">
           <button type="button" id="entryDetailConfirmBtn" class="s-bt s-cresce">Já tirei</button>
@@ -1804,7 +1806,7 @@
       </div>
       <div class="s-jan-meio">
         <div class="s-pilha">
-          <p class="s-fraco">Encerre um período sem perder seu saldo.</p>
+          <p class="s-fraco">Mudou o ano, a regra ou a empresa? Encerre este ciclo e comece outro. O antigo fica guardado.</p>
           <section aria-label="Ciclo atual" class="s-vai s-pilha">
             <div class="s2-ciclo">
               <div class="s-meio">
@@ -1827,7 +1829,7 @@
                 <span><span id="cycleModeCarryTitle">Continuar com minhas horas (+00:00)</span><small>Mudou o ano ou a regra, mas o saldo continua valendo.</small></span>
               </button>
               <button type="button" id="cycleModeZeroBtn" class="s-escolha">
-                <span>Começar do zero (00:00)<small>Mudei de empresa ou a empresa já pagou as horas.</small></span>
+                <span>Começar do zero (00:00)<small>Você mudou de empresa ou ela já pagou as horas.</small></span>
               </button>
             </div>
           </div>
@@ -1895,7 +1897,7 @@
       </div>
       <div class="s-jan-meio">
         <div class="s-pilha">
-          <p class="s-fraco">Para não esquecer de anotar as horas.</p>
+          <p class="s-fraco">Para você não se esquecer de anotar as horas.</p>
           <div id="reminderDaysWrap" class="t-input-wrap">
             <p id="reminderDaysLabel" class="s-rotulo">Em quais dias?</p>
             <div class="s2-dias" role="group" aria-labelledby="reminderDaysLabel">
@@ -1914,7 +1916,7 @@
             <select id="reminderHour" class="s-campo"></select>
           </div>
           <p id="reminderQuestion"></p>
-          <p class="s-fraco">No máximo um por dia. Se você já anotou algo no dia, ele não chega.</p>
+          <p class="s-fraco">Chega no máximo um lembrete por dia. Se você já anotou algo no dia, ele não chega.</p>
         </div>
       </div>
       <div class="s-jan-pe s-fila">
@@ -1945,7 +1947,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: INSTALAR NO CELULAR (iPhone) ==================== -->
+  <!-- ==================== MODAL: INSTALAR NO CELULAR ==================== -->
   <div id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle" class="t-modal s-janela hidden">
     <div class="sh-modal-panel sh-sheet-panel s-caixa">
       <div class="s-jan-topo">
@@ -1955,11 +1957,16 @@
       <div class="s-jan-meio">
         <div class="s-pilha">
           <p id="iosInstallGuestNote" class="hidden s-vai">O app instalado abre vazio: o que você anotou aqui não vai junto. Antes, crie uma conta ou guarde uma cópia em Mais, Relatório e cópia.</p>
-          <p class="s-fraco">Assim ele abre como os outros aplicativos, em 3 passos.</p>
-          <ol class="s-cartao s-linhas">
+          <p class="s-fraco">São 3 passos. Depois, o app abre como os outros aplicativos.</p>
+          <ol id="installStepsIphone" class="s-cartao s-linhas">
             <li class="s-linha"><b class="s2-passo" aria-hidden="true">1</b><span class="s-meio">Toque no botão <strong>Compartilhar</strong><small>Fica na parte de baixo ou de cima do Safari.</small></span><i data-lucide="share" class="s-ic"></i></li>
             <li class="s-linha"><b class="s2-passo" aria-hidden="true">2</b><span class="s-meio">Desça e toque em <strong>Adicionar à Tela de Início</strong></span><i data-lucide="plus-square" class="s-ic"></i></li>
             <li class="s-linha"><b class="s2-passo" aria-hidden="true">3</b><span class="s-meio">Depois toque em <strong>Adicionar</strong> no canto superior direito.</span></li>
+          </ol>
+          <ol id="installStepsAndroid" class="hidden s-cartao s-linhas">
+            <li class="s-linha"><b class="s2-passo" aria-hidden="true">1</b><span class="s-meio">Abra o menu do navegador<small>No Chrome, são os três pontinhos no alto da tela.</small></span></li>
+            <li class="s-linha"><b class="s2-passo" aria-hidden="true">2</b><span class="s-meio">Toque em <strong>Adicionar à tela inicial</strong> ou em <strong>Instalar app</strong></span></li>
+            <li class="s-linha"><b class="s2-passo" aria-hidden="true">3</b><span class="s-meio">Confirme em <strong>Instalar</strong> ou <strong>Adicionar</strong>.</span></li>
           </ol>
         </div>
       </div>

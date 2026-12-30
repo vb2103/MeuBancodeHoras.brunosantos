@@ -5,7 +5,7 @@ import { submitFeedbackToCloud } from './db.js';
 import { buildCommunicationTemplates, copyElementText, getOwnerName, normalizeWhatsAppNumber } from './messages.js';
 import { runWithButtonLoading } from './modals.js';
 import { clearPendingRulePreset, loadPendingRulePreset } from './pwa.js';
-import { SECTOR_CATALOG, UNION_CATALOG, findSectorByCode, findUnionByCode } from './rules-catalog.js';
+import { SECTOR_CATALOG, UNION_CATALOG, findSectorByCode, findUnionByCode, formatHourWorth } from './rules-catalog.js';
 import { setFoldOpen, setScreenOpener } from './telas.js';
 import { applyMultiplierToMinutes, computeChronologicalAndFIFO, formatHHMM, isInitialBalanceEntry, maskPrivacyTemplateText, parseDurationToMinutes } from './time.js';
 import {
@@ -185,7 +185,7 @@ export function createSecondScreens(ctx) {
     const { chrono, remainingMap } = computeChronologicalAndFIFO(ctx.getEntries());
     const realizedRows = chrono.filter((e) => e.status === 'realized');
     void ctx.savePdfReport(realizedRows, ctx.getSettings(), {
-      scopeLabel: `Só realizados (${realizedRows.length} de ${chrono.length} lançamentos)`,
+      scopeLabel: `Só o que já aconteceu (${realizedRows.length} de ${chrono.length} anotações)`,
       globalChrono: chrono,
       remainingMap,
       doneMessage: 'PDF baixado, com o que já aconteceu'
@@ -208,14 +208,14 @@ export function createSecondScreens(ctx) {
     const group = (label, options) => `<optgroup label="${label}">${options}</optgroup>`;
     document.getElementById('settingRule').innerHTML = [
       group('Sindicato ou acordo', UNION_CATALOG.filter((u) => u.code !== 'outro')
-        .map((u) => `<option value="union:${u.code}">${escapeHtml(u.name)}</option>`).join('')),
+        .map((u) => `<option value="union:${u.code}">${escapeHtml(u.name.split(' — ').reverse().join(', '))}</option>`).join('')),
       group('Pela área de trabalho', SECTOR_CATALOG
         .map((s) => `<option value="sector:${s.code}">${escapeHtml(s.label)}</option>`).join('')),
-      group('Outra regra', '<option value="custom">Preencher à mão</option>')
+      group('Outra regra', '<option value="custom">Regra própria</option>')
     ].join('');
 
     const ufOptions = BRAZIL_UFS.map(
-      (u) => `<option value="${u.code}">${u.code} — ${escapeHtml(u.name)}</option>`
+      (u) => `<option value="${u.code}">${escapeHtml(u.name)} (${u.code})</option>`
     ).join('');
     document.getElementById('settingStateUf').innerHTML = ufOptions;
   }
@@ -235,10 +235,10 @@ export function createSecondScreens(ctx) {
     const otOneHour = formatHHMM(applyMultiplierToMinutes(60, otMult));
     const holOneDay = formatHHMM(applyMultiplierToMinutes(dailyMins, holMult));
 
-    document.getElementById('ruleSummaryJourney').textContent = day;
+    document.getElementById('ruleSummaryJourney').textContent = formatHourWorth(dailyMins / 60);
     document.getElementById('ruleSummaryExpiry').textContent = `${expDays} dias`;
-    document.getElementById('ruleSummaryOvertime').textContent = otOneHour;
-    document.getElementById('ruleSummaryHoliday').textContent = holOneDay;
+    document.getElementById('ruleSummaryOvertime').textContent = formatHourWorth(otMult);
+    document.getElementById('ruleSummaryHoliday').textContent = formatHourWorth(applyMultiplierToMinutes(dailyMins, holMult) / 60);
     document.getElementById('overtimeMultHint').textContent = `1 hora extra soma ${otOneHour}`;
     document.getElementById('holidayMultHint').textContent = `${day} no feriado somam ${holOneDay}`;
   }
@@ -253,7 +253,7 @@ export function createSecondScreens(ctx) {
     const { preset } = getSelectedRule();
     document.getElementById('unionRuleHint').textContent = preset
       ? 'Confira no seu acordo e mude o que for diferente.'
-      : 'Preencha o seu horário, quanto vale cada hora e o prazo.';
+      : 'Preencha quantas horas você trabalha por dia, quanto de folga cada hora dá e o prazo.';
   }
 
   function applyRulePreset() {
@@ -317,7 +317,7 @@ export function createSecondScreens(ctx) {
     const parsedMins = parseDurationToMinutes(document.getElementById('settingDailyHHMM').value, { min: 60, max: 1440 });
     if (parsedMins === null) {
       setSettingsAdvancedOpen(true);
-      triggerInlineFieldError('settingDailyWrap', 'settingDailyHHMM', 'Escreva o horário entre 01:00 e 24:00, ex.: 08:00.');
+      triggerInlineFieldError('settingDailyWrap', 'settingDailyHHMM', 'Escreva quantas horas, de 01:00 a 24:00. Para 8 horas, escreva 08:00.');
       return;
     }
 
@@ -366,8 +366,8 @@ export function createSecondScreens(ctx) {
   function updateInitRuleHint() {
     const u = findUnionByCode(document.getElementById('initUnionSelect')?.value);
     document.getElementById('initUnionHint').textContent = u
-      ? `Dia de ${formatHHMM(u.dailyMinutes)}. As horas vencem em ${u.expiryDays} dias. Confira no seu acordo e mude o que for diferente.`
-      : 'Começa simples: dia de 08:00, cada hora vale 1 hora e o prazo é de 180 dias. Mude quando quiser em Regra e saldo inicial.';
+      ? `São ${formatHourWorth(u.dailyMinutes / 60)} de trabalho por dia. As horas vencem em ${u.expiryDays} dias. Confira no seu acordo e mude o que for diferente.`
+      : 'Começa simples: 8 horas de trabalho por dia, cada hora extra dá 1 hora de folga, o prazo é de 180 dias e os feriados são os de São Paulo. Mude quando quiser em Regra e saldo inicial.';
   }
   document.getElementById('initUnionSelect')?.addEventListener('change', updateInitRuleHint);
 
@@ -381,7 +381,7 @@ export function createSecondScreens(ctx) {
     if (titleEl && subtitleEl) {
       if (isStep1Visible) {
         titleEl.textContent = 'Qual é a sua regra?';
-        subtitleEl.textContent = 'É o que diz quanto vale a hora extra e até quando usar. Se não souber, siga em frente: dá para mudar depois.';
+        subtitleEl.textContent = 'A regra diz quanto vale a hora extra e em quanto tempo ela vence. Se não souber, siga em frente: dá para mudar depois.';
         document.getElementById('initNextToStep2Btn').textContent = step1.dataset.ruleOnly === '1' ? 'Começar' : 'Continuar';
       } else {
         titleEl.textContent = 'Saldo inicial';
@@ -408,7 +408,7 @@ export function createSecondScreens(ctx) {
     const unionSel = document.getElementById('initUnionSelect');
     if (unionSel) {
       unionSel.innerHTML = '<option value="">Não sei ainda</option>'
-        + UNION_CATALOG.filter((u) => u.code !== 'outro').map((u) => `<option value="${u.code}">${escapeHtml(u.name)}</option>`).join('');
+        + UNION_CATALOG.filter((u) => u.code !== 'outro').map((u) => `<option value="${u.code}">${escapeHtml(u.name.split(' — ').reverse().join(', '))}</option>`).join('');
       unionSel.value = chosenRule;
       updateInitRuleHint();
     }

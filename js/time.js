@@ -74,6 +74,19 @@ export function formatDaysFromMinutes(totalMinutes, dailyMinutes = 480) {
   return `${days.toFixed(1).replace(/^-(0\.0)$/, '$1').replace('.', ',')} dias`;
 }
 
+/** Ciclo encerrado é guardado sem o que cada linha somou ou descontou; o PDF e o Excel precisam disso. */
+export function withDeltaMinutes(rows) {
+  return rows.map((row) => {
+    const mins = Number(row.minutes) || 0;
+    return { ...row, deltaMinutes: row.type === 'credit' ? mins : -mins };
+  });
+}
+
+/** Na tela, na mensagem e nos arquivos: "1 dia", "2 dias", "1,8 dias". */
+export function formatDaysForScreen(totalMinutes, dailyMinutes = 480) {
+  return formatDaysFromMinutes(totalMinutes, dailyMinutes).replace(/^(-?)1,0 dias$/, '$11 dia').replace(',0 ', ' ');
+}
+
 /** 1.4 vira "1,4x"; 1 vira "1,0x". */
 export function formatMultiplier(multiplier) {
   const mult = Number(multiplier);
@@ -211,7 +224,7 @@ export function buildExpiryAlertSummary(urgentItems = [], { isFilteredExpiring =
       text = `${formatHHMM(totalUrgentMinutes)} vencem em breve`;
     }
   } else {
-    text = `${formatHHMM(totalUrgentMinutes)} já venceram ou vencem em breve`;
+    text = `${formatHHMM(expiredItems.reduce((sum, item) => sum + item.remainingMinutes, 0))} já venceram e ${formatHHMM(upcomingItems.reduce((sum, item) => sum + item.remainingMinutes, 0))} vencem em breve`;
   }
 
   return {

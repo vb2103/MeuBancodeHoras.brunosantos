@@ -49,4 +49,4 @@ export function tocar(video) {
   video.play()?.catch(() => { /* o navegador pediu outro toque: os controles estão à vista */ });
 }
 
-export const AVISO_SEM_VIDEO = 'O vídeo não abriu. Confira a internet e toque de novo.';
+export const AVISO_SEM_VIDEO = 'O vídeo não abriu. Confira a internet e tente de novo.';

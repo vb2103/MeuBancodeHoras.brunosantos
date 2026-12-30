@@ -15,7 +15,7 @@ const sw = ler('sw.js');
 const GRUPOS = {
   'Começar': ['comecar', 'aviso'],
   'Dia a dia': ['hora-extra', 'ponto', 'folga', 'feriado', 'vencimento', 'simular', 'rh'],
-  'Saiba mais': ['regra', 'copia', 'ciclo', 'ordem', 'dados']
+  'De vez em quando': ['regra', 'copia', 'ciclo', 'ordem', 'dados']
 };
 const IDS = Object.values(GRUPOS).flat();
 const TELAS = { cel: { pasta: '', medida: [780, 1688] }, pc: { pasta: 'pc/', medida: [1600, 1000] } };

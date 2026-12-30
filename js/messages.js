@@ -1,7 +1,7 @@
 // Mensagens prontas para o RH. Fica separado de export.js, que só é carregado quando a pessoa exporta algo.
 import { formatDateBR, getLeaveStage, getLocalDateISO } from './config.js';
 import { getRuleNameForScreen } from './rules-catalog.js';
-import { formatDaysFromMinutes, formatHHMM } from './time.js';
+import { formatDaysForScreen, formatHHMM } from './time.js';
 
 /**
  * Número para o link wa.me, que exige o código do país. Devolve '' se vazio e null se inválido.
@@ -35,7 +35,7 @@ export function buildCommunicationTemplates(chronoEntries, settings) {
   const plannedLines = plannedDebits
     .map((p) => `- ${formatDateBR(p.date)}: ${p.title} (${formatHHMM(-p.minutes)})${getLeaveStage(p) === 'approved' ? ', já aprovada' : ''}`)
     .join('\n');
-  const balance = (mins) => `${formatHHMM(mins, true)} (${formatDaysFromMinutes(mins, settings.dailyMinutes)})`;
+  const balance = (mins) => `${formatHHMM(mins, true)} (${formatDaysForScreen(mins, settings.dailyMinutes)})`;
   const today = formatDateBR(getLocalDateISO());
 
   const summary = [
@@ -53,7 +53,7 @@ Segue o meu banco de horas.
 
 ${summary}
 
-Meu horário: ${formatHHMM(settings.dailyMinutes)} por dia (${ruleLabel}).
+Horas de trabalho por dia: ${formatHHMM(settings.dailyMinutes)} (${ruleLabel}).
 
 ${closing}${senderName ? `\n\n${senderName}` : ''}`;
 

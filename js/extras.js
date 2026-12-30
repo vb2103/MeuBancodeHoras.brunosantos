@@ -149,7 +149,7 @@ export function findDifferenceReasons({ entries, cycles, settings, dateISO, diff
     const total = credits.reduce((sum, entry) => sum + Math.max(0, bonusOf(entry)), 0);
     if (single.length) {
       const [entry] = single;
-      add('adicional', true, `Aqui 1 hora vale ${formatHourWorth(entry.multiplier)}. Se cada hora valesse 1 hora, seriam ${formatHHMM(entry.workedMinutes)} em vez de ${formatHHMM(entry.minutes)}. É o tamanho da diferença.`, [entry]);
+      add('adicional', true, `Aqui 1 hora vale ${formatHourWorth(entry.multiplier)}. Se cada hora valesse 1 hora, seriam ${formatHHMM(entry.workedMinutes)} em vez de ${formatHHMM(entry.minutes)}. A diferença é exatamente essa.`, [entry]);
     } else if (total === gap) {
       add('adicional', true, `O que a sua regra dá a mais soma ${formatHHMM(total)}, o tamanho da diferença. A empresa pode contar cada hora como 1 hora.`);
     }
@@ -157,7 +157,7 @@ export function findDifferenceReasons({ entries, cycles, settings, dateISO, diff
     const withRule = (entry) => applyMultiplierToMinutes(entry.minutes, isHolidayEntry(entry) ? settings.holidayMultiplier : settings.overtimeMultiplier);
     const entry = credits.find((item) => item.notes !== CARRIED_NOTE && ['holiday', 'overtime'].includes(item.category) && bonusOf(item) === 0 && withRule(item) - item.minutes === gap);
     if (entry) {
-      add('adicional', true, `Pela sua regra, isto valeria ${formatHHMM(withRule(entry))} em vez de ${formatHHMM(entry.minutes)}. É o tamanho da diferença.`, [entry]);
+      add('adicional', true, `Pela sua regra, isto valeria ${formatHHMM(withRule(entry))} em vez de ${formatHHMM(entry.minutes)}. A diferença é exatamente essa.`, [entry]);
     }
   }
 
@@ -166,7 +166,7 @@ export function findDifferenceReasons({ entries, cycles, settings, dateISO, diff
     const expired = chrono.filter((entry) => entry.type === 'credit' && entry.expiry && entry.expiry < dateISO && remainingMap.get(entry.id) > 0);
     const minutes = expired.reduce((sum, entry) => sum + remainingMap.get(entry.id), 0);
     if (minutes) {
-      add('vencidas', minutes === gap, `${formatHHMM(minutes)} já tinham vencido nesse dia e continuam no seu saldo. A empresa pode ter tirado.`, expired.sort(recentFirst));
+      add('vencidas', minutes === gap, `${formatHHMM(minutes)} já tinham vencido nesse dia e continuam no seu saldo. A empresa pode ter tirado essas horas.`, expired.sort(recentFirst));
     }
   } else {
     const firstDate = until.at(-1)?.date || dateISO;
@@ -195,9 +195,9 @@ export function buildCheckMessage({ dateISO, companyMinutes, appMinutes, setting
   const owner = getOwnerName(settings);
   return `Olá, tudo bem?
 
-Conferi o meu banco de horas em ${formatDateBR(dateISO)}. Pelas minhas anotações o saldo é ${formatHHMM(appMinutes, true)} e no sistema da empresa aparece ${formatHHMM(companyMinutes, true)}, uma diferença de ${formatHHMM(Math.abs(appMinutes - companyMinutes))}.
+Conferi o meu banco de horas. Em ${formatDateBR(dateISO)}, pelas minhas anotações, o saldo era ${formatHHMM(appMinutes, true)} e no sistema da empresa aparecia ${formatHHMM(companyMinutes, true)}, uma diferença de ${formatHHMM(Math.abs(appMinutes - companyMinutes))}.
 
-Pode me enviar a lista de horas desse período para eu comparar com a minha, por favor?${owner ? `\n\n${owner}` : ''}`;
+Pode me enviar a lista das minhas horas até essa data para eu comparar com as minhas anotações, por favor?${owner ? `\n\n${owner}` : ''}`;
 }
 
 // ==================== META DE FOLGA ====================
