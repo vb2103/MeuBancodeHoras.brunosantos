@@ -353,9 +353,9 @@ test('XML estruturado, Excel OOXML (.xlsx), CSV acentuado, sanitização PDF e d
   assert.match(xlsxText, /state="frozen"/);
   assert.match(xlsxText, /customWidth="1"/);
   assert.match(xlsxText, /Descrição/);
-  assert.match(xlsxText, /Já usado/);
-  assert.match(xlsxText, /TOTAL GERAL/);
-  assert.match(xlsxText, /TOTAL DISPONÍVEL/);
+  assert.match(xlsxText, /name="Resumo"/);
+  assert.match(xlsxText, /Já usadas/);
+  assert.match(xlsxText, /Total</);
 
   const csv = generateCsvContent(chrono, { includeSummary: true });
   assert.equal(csv.charCodeAt(0), 0xfeff);

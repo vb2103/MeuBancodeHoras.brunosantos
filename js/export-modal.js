@@ -164,7 +164,7 @@ export function createExportModalManager(ctx) {
       remainingMap,
       includeFifo: Boolean(document.getElementById('exportOptIncludeFifo')?.checked),
       includeSignatures: Boolean(document.getElementById('exportOptIncludeSignatures')?.checked),
-      orientation: document.getElementById('exportOptOrientation')?.value || 'landscape',
+      orientation: document.getElementById('exportOptOrientation')?.value || 'portrait',
       integrityCode
     };
   }

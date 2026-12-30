@@ -16,7 +16,7 @@
 - `js/modals.js`: Modais próprios acessíveis (confirmação sem `window.confirm`, lançamento, parâmetros), suporte a `ESC`, backdrop e tema claro/escuro.
 - `js/charts.js`: Gráficos Chart.js em `HH:MM` adaptados ao tema.
 - `js/links.js` e `js/rule-link.js`: O que chega por link (regra de um colega em `?regra=`, horas da página de prazo em `?dia=`, `?prazo=`, `?h=` e `?m=`) e a janela de passar ou receber uma regra. É dado de fora: só entra o que passa na validação, e nada é aplicado sem a pessoa confirmar.
-- `js/export.js` e `js/export-modal.js`: Exportação PDF, CSV, Excel, JSON com validação rigorosa. Só são baixados quando a pessoa exporta ou importa.
+- `js/export.js` e `js/export-modal.js`: Exportação PDF, CSV, Excel, JSON com validação rigorosa. Só são baixados quando a pessoa exporta ou importa. PDF, Excel e impressão saem do mesmo `buildReport`: mudou uma frase ou conta ali, muda nos três. No Excel, hora vai como hora de verdade; saldo, que pode ser negativo, vai como texto e em decimal. No ciclo encerrado, `closedOn` faz os prazos contarem do dia do encerramento.
 - `js/messages.js`: Textos de e-mail e WhatsApp para o RH e cópia para a área de transferência.
 - `js/quick-entry.js`: Último ponto usado (guardado só no aparelho, por conta) e "Repetir o último".
 - `js/past-planned.js`: Cartão "Você tirou essa folga?", para previstos cuja data já passou. Só a pessoa confirma, muda ou exclui.

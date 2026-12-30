@@ -644,6 +644,14 @@ export function isWriteOffEntry(entry) {
   return Boolean(entry?.category === 'adjustment' && /^(?:Baixa por vencimento|Fechamento de ciclo)/i.test(String(entry.title || '').trim()));
 }
 
+/** Título das horas encerradas como o app mostra. O gravado não muda: é por ele que o app as reconhece. */
+export function getWriteOffTitle(title) {
+  const rename = (label) => (part) => (/—/.test(part) ? `${label}: ` : label);
+  return String(title || '').trim()
+    .replace(/^Baixa por vencimento(?:\s+—\s+(?=\S)|$)/i, rename('Venceram sem usar'))
+    .replace(/^Fechamento de ciclo(?:\s+—\s+(?=\S)|$)/i, rename('A empresa pagou'));
+}
+
 /** Nome da soma de saídas: baixa não é folga, mas também sai do saldo. */
 export function getDebitsLabel(list = []) {
   return list.some((entry) => entry.type === 'debit' && entry.status !== 'planned' && isWriteOffEntry(entry)) ? 'Folgas e horas encerradas' : 'Folgas tiradas';
