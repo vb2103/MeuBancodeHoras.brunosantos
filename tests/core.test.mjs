@@ -891,10 +891,10 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   assert.match(landingHtml, /href="app\.html\?mode=login"/);
   assert.match(landingHtml, /href="app\.html\?mode=signup"/);
   assert.match(landingHtml, /href="app\.html\?mode=guest"/);
-  assert.match(landingHtml, /href="\.\/assets\/landing\.css\?v=35"/);
+  assert.match(landingHtml, /href="\.\/assets\/landing\.css\?v=36"/);
   assert.doesNotMatch(landingHtml, /cdn\.tailwindcss\.com/);
   for (const foto of ['anotar', 'somou', 'pediu']) {
-    for (const cor of ['claro', 'escuro']) assert.ok(landingHtml.includes(`src="./assets/shots/${foto}-${cor}-480.webp"`), foto);
+    for (const cor of ['claro', 'escuro']) assert.ok(landingHtml.includes(`src="./assets/shots/${foto}-${cor}-480.webp?v=2"`), foto);
   }
   assert.match(landingHtml, /sb-opctsxkugbljvghcgnvj-auth-token/);
   // Entrou ou saiu em outra aba, ou voltou do app: as três páginas releem a sessão e o uso sem conta
@@ -960,7 +960,7 @@ test('Landing page (index.html), rotas app.html (?mode=, ?preset=), redirectTo S
   // 5. sw.js inclui landing + landing.css + app.html + assets/og-cover.jpg e distingue rota app.html no fallback offline
   assert.match(swSource, /'\.\/app\.html'/);
   assert.match(swSource, /'\.\/index\.html'/);
-  assert.match(swSource, /'\.\/assets\/landing\.css\?v=35'/);
+  assert.match(swSource, /'\.\/assets\/landing\.css\?v=36'/);
   assert.match(swSource, /'\.\/assets\/app\.css\?v=43'/);
   assert.match(swSource, /'\.\/assets\/og-cover\.jpg'/);
   assert.match(swSource, /isAppRoute/);

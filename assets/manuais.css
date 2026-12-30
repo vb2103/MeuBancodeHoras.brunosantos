@@ -93,6 +93,8 @@ html:not(.com-js) .mn-secao { margin-top: var(--e4); padding-top: var(--e4); bor
   .mn-fala { margin-bottom: .625rem; }
   .mn-tela { --fora: 22.5rem; }
 }
+/* Celular baixo: alguns guias têm frase de quatro linhas */
+@media (max-width: 27em) and (max-height: 45em) { .mn-tela { --fora: 23.9375rem; min-height: 16.0625rem; } }
 
 /* Vídeo no lugar da tela */
 .vendo .mn-tela, .vendo .mn-lupa, .vendo .mn-fala, .vendo .mn-botoes, .vendo .mn-ver svg { display: none; }

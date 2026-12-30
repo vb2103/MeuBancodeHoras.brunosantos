@@ -1,5 +1,5 @@
 import { addDaysToISO, formatDateBR, getLocalDateISO, isValidISODate } from '../js/config.js';
-import { montarCabecalho } from '../js/cabecalho.js?v=3';
+import { montarCabecalho } from '../js/cabecalho.js?v=4';
 
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
